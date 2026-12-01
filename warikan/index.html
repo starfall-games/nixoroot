@@ -1,0 +1,1628 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f9d74">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="わりかん">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>わりかんメモ</title>
+<!--
+  わりかんメモ（割り勘の計算と、お金の貸し借りメモ）
+  ・本当のお金は動かさない（送金・決済・口座とはつながない）。メモと計算だけ
+  ・名前などのデータは、このスマホの中（localStorage）だけに保存。外へは何も送らない
+  ・外の通信なし（CDN も使わない）・広告なし・課金なし
+  ・テスト：?test で計算の自動チェックを画面に出す（window.W.selfTest）
+-->
+<style>
+:root{
+  --bg:#f3f6f5; --card:#ffffff; --ink:#1d2a26; --sub:#62726d; --line:#dfe7e4;
+  --main:#0f9d74; --main2:#e3f5ee; --red:#d9534f; --red2:#fdecec; --blue:#2f6fd6; --blue2:#e8f0fd;
+  --yellow:#fff6d8; --shadow:0 1px 3px rgba(0,0,0,.08);
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#111816; --card:#1b2421; --ink:#e8f0ed; --sub:#9aaba5; --line:#2d3a36;
+    --main:#2bbf92; --main2:#183a2f; --red:#ff7b74; --red2:#3a1f1f; --blue:#7aa8ff; --blue2:#1c2a44;
+    --yellow:#3a3420; --shadow:none;
+  }
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;font-size:16px}
+body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+button,input,select,textarea{font:inherit;color:inherit}
+header{position:sticky;top:0;z-index:5;background:var(--main);color:#fff;
+  padding:calc(10px + env(safe-area-inset-top)) 16px 10px;display:flex;align-items:center;gap:8px;min-height:52px}
+header h1{font-size:18px;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header button{background:rgba(255,255,255,.18);border:0;color:#fff;border-radius:10px;padding:6px 10px}
+main{max-width:640px;margin:0 auto;padding:12px 16px}
+.card{background:var(--card);border-radius:14px;padding:14px;margin:0 0 12px;box-shadow:var(--shadow);border:1px solid var(--line)}
+.card h2{font-size:15px;margin:0 0 10px;color:var(--sub);font-weight:600}
+.row{display:flex;align-items:center;gap:8px}
+.grow{flex:1;min-width:0}
+.sub{color:var(--sub);font-size:13px}
+.big{font-size:22px;font-weight:700}
+.btn{border:0;border-radius:12px;padding:12px 14px;background:var(--main);color:#fff;font-weight:700;width:100%}
+.btn.sec{background:var(--main2);color:var(--main)}
+.btn.red{background:var(--red2);color:var(--red)}
+.btn.sm{width:auto;padding:8px 12px;font-size:14px}
+.btn:disabled{opacity:.4}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:7px 12px;font-size:15px}
+.chip.on{background:var(--main);border-color:var(--main);color:#fff}
+.chip .x{margin-left:6px;opacity:.6}
+input[type=text],input[type=number],input[type=date],input[inputmode],select,textarea{
+  width:100%;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:10px;font-size:16px}
+label.f{display:block;font-size:13px;color:var(--sub);margin:12px 0 4px}
+.list .item{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.list .item:first-child{border-top:0}
+.money{font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}
+.plus{color:var(--blue)} .minus{color:var(--red)}
+.seg{display:flex;background:var(--bg);border-radius:10px;padding:3px;gap:3px}
+.seg button{flex:1;border:0;background:transparent;border-radius:8px;padding:8px 4px;font-size:14px}
+.seg button.on{background:var(--card);box-shadow:0 1px 2px rgba(0,0,0,.15);font-weight:700}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:7px 4px;text-align:right;border-top:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--sub);font-weight:600;border-top:0}
+.tr{display:flex;align-items:center;gap:10px;padding:10px;border-radius:12px;background:var(--main2);margin-top:8px}
+.tr.done{opacity:.45;text-decoration:line-through}
+.tr .arrow{color:var(--sub)}
+.check{width:28px;height:28px;border-radius:50%;border:2px solid var(--main);background:transparent;flex:none;color:#fff;font-size:15px;padding:0}
+.check.on{background:var(--main)}
+.note{background:var(--yellow);border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.6}
+.err{color:var(--red);font-size:14px;margin-top:6px}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;background:var(--card);border-top:1px solid var(--line);
+  padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs button{flex:1;border:0;background:transparent;padding:8px 0 10px;font-size:12px;color:var(--sub)}
+nav.tabs button b{display:block;font-size:22px;font-weight:400}
+nav.tabs button.on{color:var(--main);font-weight:700}
+.empty{text-align:center;color:var(--sub);padding:24px 8px;line-height:1.7}
+/* 下から出てくる入力シート */
+.sheetBg{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--card);width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;
+  padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
+.sheet h3{margin:0 0 4px;font-size:18px}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:#222;color:#fff;padding:10px 16px;border-radius:999px;
+  z-index:30;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
+.toast.show{opacity:.92}
+.overdue{color:var(--red);font-weight:700}
+
+.trc{border:1px solid var(--line);border-radius:12px;padding:10px;margin-top:10px;background:var(--main2)}
+.trc.paid{opacity:.7}
+.trrow{display:flex;align-items:center;gap:8px;font-size:17px}
+.trc .arrow{color:var(--sub)}
+.two{display:flex;gap:8px;margin-top:10px}
+.two .cf{flex:1;border:2px solid var(--main);background:var(--card);border-radius:12px;padding:8px 4px;display:flex;flex-direction:column;align-items:center;gap:1px;min-width:0}
+.two .cf small{font-size:11px;color:var(--sub);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.two .cf.on{background:var(--main);color:#fff}
+.two .cf.on small{color:#e8fff6}
+.st{margin-top:8px;font-size:13px;color:var(--sub)}
+.st-paid{color:var(--main);font-weight:700}
+.st-wait-recv,.st-wait-pay{color:#b76e00;font-weight:700}
+.warn{color:var(--red);font-weight:700}
+.okk{color:var(--main);font-weight:700;font-size:12px}
+.cashm{border-top:1px solid var(--line);padding:8px 0}
+.cgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+.cgrid label{font-size:12px;color:var(--sub)}
+.cgrid input{margin-top:2px;padding:8px}
+.code{font-family:ui-monospace,Menlo,monospace;font-size:20px;font-weight:700;letter-spacing:.03em;margin:8px 0;word-break:break-all}
+#testOut{white-space:pre-wrap;font-family:ui-monospace,Menlo,monospace;font-size:12px}
+</style>
+</head>
+<body>
+<header id="hd"></header>
+<main id="app"></main>
+<nav class="tabs" id="tabs">
+  <button data-tab="events"><b>🧾</b>わりかん</button>
+  <button data-tab="loans"><b>🤝</b>貸し借り</button>
+  <button data-tab="settings"><b>⚙️</b>せってい</button>
+</nav>
+<div class="toast" id="toast"></div>
+
+<!-- ===================== 計算のしくみ（画面とは別。テストもここ） ===================== -->
+<script id="core">
+// 計算のしくみはぜんぶ「整数の円」でやる（小数を使うと 0.1+0.2 のようなズレが出るため）
+var W = (function(){
+  'use strict';
+
+  // お札・硬貨の種類（大きい順）
+  var DENOMS = [10000, 5000, 1000, 500, 100, 50, 10, 5, 1];
+  var UNITS = [1, 10, 50, 100];   // まるめの単位
+
+  // 重み（×0.5 や ×1.5）は 100倍して整数にする
+  function wInt(w){ return Math.max(0, Math.round(Number(w) * 100)); }
+  function isYen(n){ return Number.isInteger(n) && n >= 0 && n <= 100000000; }
+
+  // ---- 1つの支払いを、みんなの「負担（使った分）」に分ける（1円まで） ----
+  // p = { amount:金額, payer:払った人のid, people:[だれの分のid], mode:'equal'|'weight'|'items',
+  //       weights:{id:重み}, fixed:{id:その人だけの金額} }
+  // 返り値 { ok:true, shares:{id:円} } か { ok:false, error:'…' }
+  // （10円・100円などへのまるめは、イベント全体の「さしひき」で行う → finalBalances）
+  function calcShares(p){
+    var amount = p.amount;
+    if (!isYen(amount)) return {ok:false, error:'金額は 0〜1億円の整数で入れてね'};
+    if (!p.payer) return {ok:false, error:'払った人をえらんでね'};
+    var people = (p.people || []).filter(function(id, i, a){ return a.indexOf(id) === i; });
+    if (!people.length) return {ok:false, error:'だれの分か、1人以上えらんでね'};
+
+    // 分子 num[i] / 分母 D が、その人の「ぴったりの負担」
+    var num = {}, D, i, id;
+    if (p.mode === 'items') {
+      var fixedSum = 0;
+      for (i = 0; i < people.length; i++) {
+        var f = Number((p.fixed || {})[people[i]] || 0);
+        if (!isYen(f)) return {ok:false, error:'その人の分の金額は 0 以上の整数で入れてね'};
+        fixedSum += f;
+      }
+      if (fixedSum > amount) return {ok:false, error:'その人の分の合計（' + fixedSum + '円）が、金額より多いよ'};
+      var rest = amount - fixedSum;            // 残りはみんなで同じに分ける
+      D = people.length;
+      for (i = 0; i < people.length; i++) {
+        id = people[i];
+        num[id] = Number((p.fixed || {})[id] || 0) * D + rest;
+      }
+    } else {
+      var ws = {}, sumW = 0;
+      for (i = 0; i < people.length; i++) {
+        id = people[i];
+        ws[id] = p.mode === 'weight' ? wInt((p.weights || {})[id] == null ? 1 : p.weights[id]) : 100;
+        sumW += ws[id];
+      }
+      if (sumW <= 0) return {ok:false, error:'重みがぜんぶ 0 だよ'};
+      D = sumW;
+      for (i = 0; i < people.length; i++) num[people[i]] = amount * ws[people[i]];
+    }
+
+    // まず切り捨てて、残った数円を「あまりが大きい人」から1円ずつ（同じなら並び順）
+    var shares = {}, total = 0, rems = [];
+    for (i = 0; i < people.length; i++) {
+      id = people[i];
+      shares[id] = Math.floor(num[id] / D);
+      total += shares[id];
+      rems.push({id:id, r:num[id] % D, k:i});
+    }
+    var left = amount - total;
+    rems.sort(function(a, b){ return b.r - a.r || a.k - b.k; });
+    for (i = 0; i < left; i++) shares[rems[i].id] += 1;
+    return {ok:true, shares:shares};
+  }
+
+  // ---- イベント全体の「払った・使った・さしひき」（1円まで） ----
+  // 返り値 { paid:{id}, used:{id}, bal:{id}（+ はもらう / − は払う）, errors:[支払いの番号] , total }
+  function balances(ev){
+    var paid = {}, used = {}, bal = {}, errors = [], total = 0;
+    (ev.members || []).forEach(function(m){ paid[m.id] = 0; used[m.id] = 0; });
+    (ev.payments || []).forEach(function(p, idx){
+      var r = calcShares(p);
+      if (!r.ok) { errors.push(idx); return; }
+      if (!(p.payer in paid)) { errors.push(idx); return; }
+      for (var id in r.shares) if (!(id in used)) { errors.push(idx); return; }
+      paid[p.payer] += p.amount; total += p.amount;
+      for (id in r.shares) used[id] += r.shares[id];
+    });
+    for (var id in paid) bal[id] = paid[id] - used[id];
+    return {paid:paid, used:used, bal:bal, errors:errors, total:total};
+  }
+
+  // ---- まるめ：さしひきを 10円・50円・100円単位にそろえる ----
+  // ほかの人は「いちばん近い単位」に。まるめたぶんのさは、えらばれた1人が持つ（合計は 0 のまま）
+  function roundTo(v, unit){ var s = v < 0 ? -1 : 1; return s * Math.round(Math.abs(v) / unit) * unit; }
+  // だれが持つか：'top'＝いちばんたくさん払った人 / 'me'＝自分 / 'turn'＝持ち回り / 'pick'＝えらんだ人
+  function pickBearer(ev, paid){
+    var members = ev.members || [], ids = members.map(function(m){ return m.id; });
+    if (!ids.length) return null;
+    var mode = ev.bearer || 'top';
+    if (mode === 'me') { var me = members.filter(function(m){ return m.me; })[0]; if (me) return me.id; }
+    else if (mode === 'pick') { if (ids.indexOf(ev.bearerId) >= 0) return ev.bearerId; }
+    else if (mode === 'turn') { return ids[Math.abs(ev.turn || 0) % ids.length]; }
+    var best = ids[0];
+    ids.forEach(function(id){ if (paid[id] > paid[best]) best = id; });
+    return best;
+  }
+  // 返り値 balances と同じ ＋ { raw:まるめる前, bal:まるめたあと, diff:まるめの差, bearer, unit }
+  function finalBalances(ev){
+    var b = balances(ev), unit = UNITS.indexOf(ev.unit) >= 0 ? ev.unit : 1;
+    var bal = {}, diff = {}, id, bearer = pickBearer(ev, b.paid);
+    for (id in b.bal) bal[id] = b.bal[id];
+    if (unit > 1 && bearer) {
+      var s = 0;
+      for (id in b.bal) if (id !== bearer) { bal[id] = roundTo(b.bal[id], unit); s += bal[id]; }
+      bal[bearer] = -s;
+    }
+    for (id in bal) diff[id] = bal[id] - b.bal[id];
+    return {paid:b.paid, used:b.used, raw:b.bal, bal:bal, diff:diff, bearer:bearer, unit:unit, errors:b.errors, total:b.total};
+  }
+
+  // ---- 合計 0 のグループに分ける（できるだけたくさん） ----
+  // 考え方：グループの数が多いほど、やりとりの回数（＝人数−グループ数）が少なくなる。
+  // 16人までは全部の組み合わせを調べる（ビットDP）。それより多いときは全員を1グループにする。
+  function groupsOf(bal){
+    var ids = [], vals = [];
+    for (var id in bal) if (bal[id] !== 0) { ids.push(id); vals.push(bal[id]); }
+    var n = ids.length;
+    if (!n) return [];
+    var groups;
+    if (n <= 16) {
+      var N = 1 << n, sums = new Float64Array(N), dp = new Int8Array(N), mask, i, low;
+      for (mask = 1; mask < N; mask++) {
+        low = 31 - Math.clz32(mask & -mask);
+        sums[mask] = sums[mask & (mask - 1)] + vals[low];
+      }
+      for (mask = 1; mask < N; mask++) {
+        var best = 0;
+        for (i = 0; i < n; i++) if (mask >> i & 1) { var v = dp[mask ^ (1 << i)]; if (v > best) best = v; }
+        dp[mask] = best + (sums[mask] === 0 ? 1 : 0);
+      }
+      // どの順に人を足していったかを、うしろからたどる
+      var order = []; mask = N - 1;
+      while (mask) {
+        var add = sums[mask] === 0 ? 1 : 0;
+        for (i = 0; i < n; i++) if ((mask >> i & 1) && dp[mask ^ (1 << i)] + add === dp[mask]) break;
+        order.push(i); mask ^= 1 << i;
+      }
+      order.reverse();
+      groups = []; var cur = [], cm = 0;
+      order.forEach(function(k){ cur.push(k); cm |= 1 << k; if (sums[cm] === 0) { groups.push(cur); cur = []; } });
+      if (cur.length) groups.push(cur);   // （ここには来ないはず）
+    } else {
+      groups = [ids.map(function(_, k){ return k; })];
+    }
+    return groups.map(function(g){ return g.map(function(k){ return {id:ids[k], v:vals[k]}; }); });
+  }
+
+  // 1グループを「いちばんもらう人 × いちばん払う人」で組む（かんたんな方法）
+  function greedyEdges(g){
+    var out = [], cred = [], debt = [];
+    g.forEach(function(x){ if (x.v > 0) cred.push({id:x.id, v:x.v}); else debt.push({id:x.id, v:-x.v}); });
+    while (cred.length && debt.length) {
+      cred.sort(function(a, b){ return b.v - a.v; });
+      debt.sort(function(a, b){ return b.v - a.v; });
+      var c = cred[0], d = debt[0], x = Math.min(c.v, d.v);
+      out.push({from:d.id, to:c.id, amount:x});
+      c.v -= x; d.v -= x;
+      if (!c.v) cred.shift();
+      if (!d.v) debt.shift();
+    }
+    return out;
+  }
+
+  // ---- 「だれがだれに返すか」を、回数がいちばん少なくなるように ----
+  function settle(bal){
+    var out = [];
+    groupsOf(bal).forEach(function(g){ greedyEdges(g).forEach(function(t){ out.push(t); }); });
+    return out;
+  }
+
+  // ---- 手持ちのお札・硬貨で「お釣りなし」で払えるか ----
+  function stockTotal(st){ var t = 0; DENOMS.forEach(function(d){ t += d * ((st && st[d]) | 0); }); return t; }
+  function hasStock(st){ return !!st && stockTotal(st) > 0; }
+  function gcd(a, b){ return b ? gcd(b, a % b) : a; }
+  // ちょうど x 円を、持っているお金で、いちばん少ない枚数で。できなければ null
+  function exactPay(st, x){
+    var n = DENOMS.length, cap = [], i;
+    cap[n] = 0;
+    for (i = n - 1; i >= 0; i--) cap[i] = cap[i + 1] + DENOMS[i] * (st[DENOMS[i]] | 0);
+    var memo = {};
+    function f(i, rem){
+      if (rem === 0) return {n:0, c:[]};
+      if (i >= n || rem > cap[i]) return null;
+      var key = i + ':' + rem;
+      if (key in memo) return memo[key];
+      var d = DENOMS[i], mx = Math.min(st[d] | 0, Math.floor(rem / d)), best = null;
+      for (var t = mx; t >= 0; t--) {
+        var r = f(i + 1, rem - t * d);
+        if (!r) continue;
+        if (!best || r.n + t < best.n) best = {n:r.n + t, c:[t].concat(r.c)};
+      }
+      memo[key] = best;
+      return best;
+    }
+    var r = f(0, x);
+    if (!r) return null;
+    var pieces = {};
+    for (i = 0; i < n; i++) if (r.c[i]) pieces[DENOMS[i]] = r.c[i];
+    return {pieces:pieces, n:r.n};
+  }
+  // x 円を払う。st が空（入れていない人）なら「なんでも持っている」として、いちばん少ない枚数で
+  // 返り値 { ok, pieces:{額:枚数}, n:枚数, change:お釣り, short:手持ちが足りない }
+  function payWith(st, x){
+    if (x <= 0) return {ok:true, pieces:{}, n:0, change:0};
+    if (!hasStock(st)) {
+      var rem = x, p = {}, n = 0;
+      DENOMS.forEach(function(d){ var t = Math.floor(rem / d); if (t) { p[d] = t; n += t; rem -= t * d; } });
+      return {ok:true, pieces:p, n:n, change:0, free:true};
+    }
+    var total = stockTotal(st);
+    if (total < x) return {ok:false, short:true, pieces:{}, n:0, change:0};
+    // 持っているお金の最大公約数ごとに、x 以上でいちばん近い払える金額をさがす（お釣り＝その差）
+    var g = 0;
+    DENOMS.forEach(function(d){ if ((st[d] | 0) > 0) g = gcd(g, d); });
+    var y = Math.ceil(x / g) * g;
+    for (var tries = 0; tries < 3000 && y <= total; tries++, y += g) {
+      var r = exactPay(st, y);
+      if (r) return {ok:true, pieces:r.pieces, n:r.n, change:y - x};
+    }
+    return {ok:false, short:true, pieces:{}, n:0, change:0};
+  }
+  // やりとりの点数（小さいほどよい）：[回数, お釣りが要る回数, お釣りの合計, 「通り道」の数, 枚数]
+  // 「通り道」＝自分がもらう側の人が払う／自分が払う側の人がもらう（人を1人はさむ）やりとり。
+  // お釣りをなくすのに役立つときだけ使いたいので、お釣りの次に少ないほうをえらぶ。
+  function scoreTransfers(trs, cash, bal){
+    var unpay = 0, change = 0, pieces = 0, pass = 0;
+    trs.forEach(function(t){
+      var r = payWith(cash && cash[t.from], t.amount);
+      if (!r.ok) { unpay++; change += t.amount; }
+      else { if (r.change > 0) { unpay++; change += r.change; } pieces += r.n; }
+      if (bal) pass += (bal[t.from] > 0 ? 1 : 0) + (bal[t.to] < 0 ? 1 : 0);
+    });
+    return [trs.length, unpay, change, pass, pieces];
+  }
+  function cmpScore(a, b){ for (var i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] - b[i]; return 0; }
+
+  // ---- ぜんぶの「木」（人どうしのつなぎ方）を調べて、お釣りが出ない払い方をさがす ----
+  // 合計0のグループ（人数 k）は、k−1 回のやりとりが最小。やりとりのつなぎ方は木（k^(k−2) 通り）で、
+  // 木が決まると、各やりとりの金額は 1 通りに決まる。
+  function pruferEdges(seq, k){
+    var deg = [], i, edges = [];
+    for (i = 0; i < k; i++) deg[i] = 1;
+    seq.forEach(function(x){ deg[x]++; });
+    seq.forEach(function(x){
+      for (var j = 0; j < k; j++) if (deg[j] === 1) { edges.push([j, x]); deg[j]--; deg[x]--; break; }
+    });
+    var rest = [];
+    for (i = 0; i < k; i++) if (deg[i] === 1) rest.push(i);
+    edges.push([rest[0], rest[1]]);
+    return edges;
+  }
+  function forEachTree(k, cb){
+    if (k === 2) { cb([[0, 1]]); return; }
+    var len = k - 2, seq = [], i;
+    for (i = 0; i < len; i++) seq.push(0);
+    while (true) {
+      cb(pruferEdges(seq, k));
+      i = len - 1;
+      while (i >= 0 && seq[i] === k - 1) { seq[i] = 0; i--; }
+      if (i < 0) return;
+      seq[i]++;
+    }
+  }
+  // 木から、やりとりを決める（子の側の合計がプラスなら、親から子へ。マイナスなら子から親へ）
+  function treeTransfers(g, edges){
+    var k = g.length, adj = [], i;
+    for (i = 0; i < k; i++) adj[i] = [];
+    edges.forEach(function(e){ adj[e[0]].push(e[1]); adj[e[1]].push(e[0]); });
+    var par = [], order = [0], seen = [true];
+    for (i = 0; i < k; i++) par[i] = -1;
+    for (i = 0; i < order.length; i++) adj[order[i]].forEach(function(nb){ if (!seen[nb]) { seen[nb] = true; par[nb] = order[i]; order.push(nb); } });
+    var sub = g.map(function(x){ return x.v; }), out = [];
+    for (i = k - 1; i > 0; i--) {
+      var nd = order[i], s = sub[nd];
+      sub[par[nd]] += s;
+      if (s > 0) out.push({from:g[par[nd]].id, to:g[nd].id, amount:s});
+      else if (s < 0) out.push({from:g[nd].id, to:g[par[nd]].id, amount:-s});
+    }
+    return out;
+  }
+  var TREE_MAX = 7;   // 7人までは木ぜんぶ（16807通り）。それより多いグループはかんたんな方法
+  // cash = { id:{額:枚数} }（入れていない人は「なんでも持っている」）
+  // 返り値 [{from,to,amount, pay:{額:枚数}, n:枚数, change:お釣り, short:手持ち不足}]
+  function settleCash(bal, cash){
+    var cache = {}, out = [];
+    function pw(from, x){ var key = from + ':' + x; return cache[key] || (cache[key] = payWith(cash && cash[from], x)); }
+    function score(trs){
+      var unpay = 0, change = 0, pieces = 0, pass = 0;
+      trs.forEach(function(t){
+        var r = pw(t.from, t.amount);
+        if (!r.ok) { unpay++; change += t.amount; }
+        else { if (r.change > 0) { unpay++; change += r.change; } pieces += r.n; }
+        pass += (bal[t.from] > 0 ? 1 : 0) + (bal[t.to] < 0 ? 1 : 0);
+      });
+      return [trs.length, unpay, change, pass, pieces];
+    }
+    groupsOf(bal).forEach(function(g){
+      var best = null, bestS = null;
+      if (g.length >= 2 && g.length <= TREE_MAX) {
+        forEachTree(g.length, function(edges){
+          var trs = treeTransfers(g, edges), s = score(trs);
+          if (!bestS || cmpScore(s, bestS) < 0) { best = trs; bestS = s; }
+        });
+      }
+      if (!best) best = greedyEdges(g);
+      best.forEach(function(t){ out.push(t); });
+    });
+    return out.map(function(t){
+      var r = pw(t.from, t.amount);
+      return {from:t.from, to:t.to, amount:t.amount, pay:r.pieces, n:r.n, change:r.change || 0, short:!!r.short};
+    });
+  }
+
+  // ---- 貸し借りメモの合計（相手ごと。+ は返してもらう / − は返す） ----
+  function loanTotals(loans){
+    var t = {};
+    (loans || []).forEach(function(l){
+      if (l.done) return;
+      var left = l.amount - (l.back || 0);
+      if (left <= 0) return;
+      var key = (l.who || '').trim() || '（名前なし）';
+      t[key] = (t[key] || 0) + (l.dir === 'lend' ? left : -left);
+    });
+    return t;
+  }
+
+  function yen(n){ return (n < 0 ? '−' : '') + Math.abs(n).toLocaleString('ja-JP') + '円'; }
+
+  // ---- 払いずみは「払う人」と「受け取る人」の両方のチェックがそろったとき ----
+  // done[やりとりの名前] = { p:払う人がチェックした時刻, r:受け取る人がチェックした時刻 }（0 = まだ）
+  function confirmStatus(done, key){
+    var d = done && done[key], p = d && d.p, r = d && d.r;
+    return p && r ? 'paid' : p ? 'wait-recv' : r ? 'wait-pay' : 'none';
+  }
+  function setConfirm(done, key, side, ts){
+    var d = done[key] = done[key] || {p:0, r:0};
+    d[side] = ts;
+    if (!d.p && !d.r) delete done[key];
+  }
+  // 確認コード：べつのスマホで「チェックしたよ」を伝える短い文字。サーバーは使わない
+  function hash36(s){
+    var h = 0x811c9dc5;
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+    return ('0000000' + h.toString(36)).slice(-7);
+  }
+  // 'r'＝受け取りコード / 'p'＝払ったコード。例：R-LQ3ZX8AB-K2M9FD
+  function makeCode(evId, key, side, ts){
+    var t = Math.floor(ts).toString(36);
+    return (side === 'r' ? 'R' : 'P') + '-' + t.toUpperCase() + '-' + hash36(evId + '|' + key + '|' + side + '|' + t).slice(-6).toUpperCase();
+  }
+  function verifyCode(evId, key, code){
+    var c = String(code || '').toLowerCase().replace(/[^0-9a-z]/g, '');
+    if (c.length < 9) return null;
+    var side = c[0] === 'r' ? 'r' : c[0] === 'p' ? 'p' : null;
+    if (!side) return null;
+    var t = c.slice(1, -6), chk = c.slice(-6);
+    if (!t || hash36(evId + '|' + key + '|' + side + '|' + t).slice(-6) !== chk) return null;
+    var ts = parseInt(t, 36);
+    return Number.isFinite(ts) && ts > 0 ? {side:side, ts:ts} : null;
+  }
+  // コードを読みこむ：読みこんだ人は、自分の側もチェックしたことになる（両方 ✅）
+  function readCode(ev, key, code, now){
+    var v = verifyCode(ev.id, key, code);
+    if (!v) return {ok:false};
+    ev.done = ev.done || {};
+    var d = ev.done[key] = ev.done[key] || {p:0, r:0}, other = v.side === 'p' ? 'r' : 'p';
+    d[v.side] = v.ts;
+    if (!d[other]) d[other] = now;
+    return {ok:true, side:v.side, ts:v.ts};
+  }
+
+  // ---- お小遣い帳に入れる記録（「自分」の財布から実際に出入りしたお金だけ） ----
+  // ・自分が立て替えた支払い → ＋（使った）…払った日（イベントの日付）
+  // ・自分が人に返したお金 → ＋（使った）／返してもらったお金 → −（もどってきた）…両方チェックが入った日
+  // 1行ごとに src（わりかん・種類・行のID）をつけて、お小遣い帳側で二重に入らないようにする
+  function dateOf(ts){ var d = new Date(ts); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function kozukaiRows(ev, opt){
+    opt = opt || {};
+    var me = (ev.members || []).filter(function(m){ return m.me; })[0];
+    if (!me) return null;
+    var wallet = opt.wallet === 'paypay' ? 'paypay' : 'cash', date0 = ev.date || opt.today || '', rows = [];
+    function nm(id){ var m = (ev.members || []).filter(function(x){ return x.id === id; })[0]; return m ? m.name : '？'; }
+    (ev.payments || []).forEach(function(p, i){
+      if (p.payer !== me.id || !calcShares(p).ok || !p.amount) return;
+      rows.push({src:'warikan:' + ev.id + ':p:' + (p.pid || 'i' + i), amount:p.amount, cat:'割り勘', wallet:wallet, date:date0,
+        memo:clip(ev.name + (p.title ? '・' + p.title : '') + '（立て替え）', 60)});
+    });
+    var fb = finalBalances(ev);
+    settleCash(fb.bal, ev.cash || {}).forEach(function(x){
+      if (x.from !== me.id && x.to !== me.id) return;
+      var key = x.from + '>' + x.to + ':' + x.amount, d = (ev.done || {})[key];
+      if (confirmStatus(ev.done || {}, key) !== 'paid') return;   // 両方チェックが入ったものだけ
+      var ts = Math.max(d.p, d.r), out = x.from === me.id;
+      rows.push({src:'warikan:' + ev.id + ':t:' + key, amount:out ? x.amount : -x.amount, cat:'割り勘', wallet:wallet, date:ts > 100000 ? dateOf(ts) : date0,
+        memo:clip(ev.name + (out ? '（' + nm(x.to) + 'に返した）' : '（' + nm(x.from) + 'から返してもらった）'), 60)});
+    });
+    return rows;
+  }
+
+  // ---- イベントを「共有コード」にして、べつのスマホに送る（サーバーなし。LINE などで文として送る） ----
+  function clip(s, n){ return String(s == null ? '' : s).slice(0, n); }
+  var ID_RE = /^[0-9a-z]{1,40}$/;
+  // 読みこんだ中身を 1つずつ確かめて、決まった形のものだけ取り出す（ここを通らないものは使わない）
+  function normEvent(o){
+    if (!o || typeof o !== 'object') return null;
+    var id = clip(o.id, 40);
+    if (!ID_RE.test(id)) return null;
+    if (!Array.isArray(o.members) || o.members.length < 1 || o.members.length > 30) return null;
+    if (!Array.isArray(o.payments) || o.payments.length > 200) return null;
+    var seen = {}, members = [], i, j;
+    for (i = 0; i < o.members.length; i++) {
+      var m = o.members[i], mid = clip(m && m.id, 40);
+      if (!ID_RE.test(mid) || seen[mid]) return null;
+      seen[mid] = 1;
+      members.push({id:mid, name:clip(m.name, 12) || '？'});
+    }
+    var payments = [];
+    for (i = 0; i < o.payments.length; i++) {
+      var p = o.payments[i];
+      if (!p || typeof p !== 'object' || !Array.isArray(p.people) || !seen[p.payer]) return null;
+      var people = [];
+      for (j = 0; j < p.people.length; j++) {
+        if (!seen[p.people[j]]) return null;
+        if (people.indexOf(p.people[j]) < 0) people.push(p.people[j]);
+      }
+      var mode = ['equal', 'weight', 'items'].indexOf(p.mode) >= 0 ? p.mode : 'equal';
+      var q = {pid:ID_RE.test(clip(p.pid, 40)) ? p.pid : '', title:clip(p.title, 30), amount:Number(p.amount), payer:p.payer, people:people, mode:mode, weights:{}, fixed:{}};
+      people.forEach(function(pid){
+        if (mode === 'weight' && p.weights && p.weights[pid] != null) { var w = Number(p.weights[pid]); if (isFinite(w) && w >= 0 && w <= 100) q.weights[pid] = w; }
+        if (mode === 'items' && p.fixed && p.fixed[pid]) { var fx = Number(p.fixed[pid]); if (isYen(fx)) q.fixed[pid] = fx; }
+      });
+      if (!calcShares(q).ok) return null;
+      payments.push(q);
+    }
+    var cash = {};
+    members.forEach(function(mm){
+      var src = o.cash && o.cash[mm.id], c = {};
+      if (!src || typeof src !== 'object') return;
+      DENOMS.forEach(function(d){ var n = Math.floor(Number(src[d])); if (n > 0 && n <= 99) c[d] = n; });
+      if (Object.keys(c).length) cash[mm.id] = c;
+    });
+    var turn = Math.floor(Number(o.turn)) || 0;
+    return {
+      id:id, name:clip(o.name, 30) || 'わりかん', date:/^\d{4}-\d{2}-\d{2}$/.test(o.date) ? o.date : '',
+      members:members, payments:payments,
+      unit:UNITS.indexOf(o.unit) >= 0 ? o.unit : 1,
+      bearer:['top', 'me', 'turn', 'pick'].indexOf(o.bearer) >= 0 ? o.bearer : 'top',
+      bearerId:seen[o.bearerId] ? o.bearerId : '', turn:turn >= 0 && turn < 100000 ? turn : 0, cash:cash
+    };
+  }
+  function b64enc(s){ return btoa(unescape(encodeURIComponent(s))); }
+  function b64dec(s){ return decodeURIComponent(escape(atob(s))); }
+  function encodeEvent(ev){
+    var n = normEvent(ev);
+    return n ? 'WK1:' + b64enc(JSON.stringify(n)) : '';
+  }
+  function decodeEvent(str){
+    try {
+      // まわりに別の文があってもよい（「WK1:」から、英数字と + / = がつづくところまでを読む）
+      var m = /WK1:\s*([A-Za-z0-9+\/=\s]+)/.exec(String(str || ''));
+      if (!m) return null;
+      var body = m[1].replace(/\s+/g, '');
+      return normEvent(JSON.parse(b64dec(body)));
+    } catch (e) { return null; }
+  }
+
+  // ======================= 自動チェック =======================
+  // 乱数は毎回同じになるように（seed つき）
+  function rng(seed){ var s = seed >>> 0 || 1; return function(){ s ^= s << 13; s >>>= 0; s ^= s >> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }
+
+  // 回数の最小を、DPとは別の方法（ぜんぶの分け方をためす）で数える。8人までのチェック用
+  function bruteMin(vals){
+    vals = vals.filter(function(v){ return v !== 0; });
+    function maxGroups(arr){
+      if (!arr.length) return 0;
+      var first = arr[0], rest = arr.slice(1), best = -1, m = rest.length;
+      for (var s = 0; s < (1 << m); s++) {
+        var sum = first, outG = [];
+        for (var i = 0; i < m; i++) { if (s >> i & 1) { sum += rest[i]; } else outG.push(rest[i]); }
+        if (sum !== 0) continue;
+        var g = 1 + maxGroups(outG);
+        if (g > best) best = g;
+      }
+      return best;
+    }
+    return vals.length - maxGroups(vals);
+  }
+
+  // 木の最良の点数を、Prüfer とは別の方法（辺の選び方ぜんぶ＋木かどうかの判定）で出す。5人までのチェック用
+  function bruteBestScore(g, cash){
+    var k = g.length, pairs = [], i, j, gbal = {};
+    g.forEach(function(x){ gbal[x.id] = x.v; });
+    for (i = 0; i < k; i++) for (j = i + 1; j < k; j++) pairs.push([i, j]);
+    var best = null;
+    (function pick(start, chosen){
+      if (chosen.length === k - 1) {
+        var uf = []; for (i = 0; i < k; i++) uf[i] = i;
+        var find = function(x){ while (uf[x] !== x) x = uf[x]; return x; };
+        for (i = 0; i < chosen.length; i++) {
+          var a = find(chosen[i][0]), b = find(chosen[i][1]);
+          if (a === b) return;
+          uf[a] = b;
+        }
+        var s = scoreTransfers(treeTransfers(g, chosen), cash, gbal);
+        if (!best || cmpScore(s, best) < 0) best = s;
+        return;
+      }
+      for (var q = start; q < pairs.length; q++) pick(q + 1, chosen.concat([pairs[q]]));
+    })(0, []);
+    return best;
+  }
+  // 払い方を、ぜんぶの組み合わせで調べる（持ち物が少ないときのチェック用）
+  function brutePay(stock, x){
+    var best = null;   // {y, n}
+    (function rec(i, sum, n){
+      if (i === DENOMS.length) {
+        if (sum >= x && (!best || sum < best.y || (sum === best.y && n < best.n))) best = {y:sum, n:n};
+        return;
+      }
+      var d = DENOMS[i], c = stock[d] | 0;
+      for (var t = 0; t <= c; t++) rec(i + 1, sum + t * d, n + t);
+    })(0, 0, 0);
+    return best;
+  }
+
+  function selfTest(rounds, seed){
+    rounds = rounds || 3000;
+    var R = rng(seed || 12345), fails = [], checks = 0;
+    function ri(a, b){ return a + Math.floor(R() * (b - a + 1)); }
+    function ok(cond, msg){ checks++; if (!cond && fails.length < 30) fails.push(msg); }
+    function eq(a, b, msg){ ok(JSON.stringify(a) === JSON.stringify(b), msg + ' → ' + JSON.stringify(a) + ' / 正解 ' + JSON.stringify(b)); }
+    function sumPieces(p){ var s = 0; for (var d in p) s += Number(d) * p[d]; return s; }
+    function addV(a, b){ return a.map(function(v, i){ return v + b[i]; }); }
+    var id;
+
+    // --- 手で答えを確かめた問題 ---
+    var P = function(o){ return Object.assign({payer:'a', people:['a','b','c'], mode:'equal'}, o); };
+    eq(calcShares(P({amount:3000})).shares, {a:1000,b:1000,c:1000}, '3000円を3人');
+    eq(calcShares(P({amount:1000})).shares, {a:334,b:333,c:333}, '1000円を3人（1円まで）');
+    eq(calcShares(P({amount:3000, mode:'weight', weights:{a:1,b:1,c:0.5}})).shares, {a:1200,b:1200,c:600}, '子どもは半分');
+    eq(calcShares(P({amount:5000, mode:'items', fixed:{a:1000,b:0,c:500}})).shares, {a:2167,b:1167,c:1666}, '食べた物だけ＋残り等分');
+    eq(calcShares(P({amount:2000, payer:'d'})).shares, {a:667,b:667,c:666}, '払った人が入っていない');
+    ok(!calcShares(P({amount:-5})).ok, 'マイナスの金額はだめ');
+    ok(!calcShares(P({amount:10.5})).ok, '小数の金額はだめ');
+    ok(!calcShares(P({amount:100, people:[]})).ok, 'だれの分も無しはだめ');
+    ok(!calcShares(P({amount:100, mode:'items', fixed:{a:200}})).ok, 'その人の分が金額より多いのはだめ');
+    ok(!calcShares(P({amount:100, mode:'items', fixed:{a:-5}})).ok, 'その人の分がマイナスはだめ');
+    ok(!calcShares(P({amount:100, mode:'items', fixed:{a:10.5}})).ok, 'その人の分が小数はだめ');
+    eq(calcShares(P({amount:0})).shares, {a:0,b:0,c:0}, '0円');
+    eq(settle({a:1000,b:-500,c:-500}).length, 2, '1人が払った・2人が返す');
+    eq(settle({a:500,b:-500,c:300,d:-300}).length, 2, '2組に分かれる');
+    eq(settle({a:0,b:0}), [], 'だれも返さない');
+    eq(loanTotals([{who:'たろう',dir:'lend',amount:1000},{who:'たろう',dir:'borrow',amount:300},{who:'はな',dir:'lend',amount:500,done:true},{who:'はな',dir:'lend',amount:800,back:300}]),
+       {'たろう':700,'はな':500}, '貸し借りの合計');
+
+    // まるめ（手計算）：1000円を3人 → さしひき a:+666 b:−333 c:−333
+    var ev0 = {members:[{id:'a'},{id:'b'},{id:'c'}], payments:[{amount:1000, payer:'a', people:['a','b','c'], mode:'equal'}], unit:100, bearer:'top'};
+    var f0 = finalBalances(ev0);
+    eq(f0.bal, {a:600,b:-300,c:-300}, '100円単位（たくさん払った人が持つ）');
+    eq(f0.diff, {a:-66,b:33,c:33}, 'まるめの差');
+    ev0.bearer = 'pick'; ev0.bearerId = 'c';
+    eq(finalBalances(ev0).bal, {a:700,b:-300,c:-400}, '100円単位（cが持つ）');   // a:666→700, b:−333→−300, c:−400
+    ev0.unit = 10; ev0.bearer = 'turn'; ev0.turn = 4;   // 4 % 3 = 1 → b
+    eq(finalBalances(ev0).bal, {a:670,b:-340,c:-330}, '10円単位（持ち回りで b）');
+    ev0.unit = 50; ev0.bearer = 'me'; ev0.members[2].me = true;
+    eq(finalBalances(ev0).bal, {a:650,b:-350,c:-300}, '50円単位（自分 c が持つ）');
+    // 払う方法（手計算）
+    eq(payWith({1000:1}, 800), {ok:true, pieces:{1000:1}, n:1, change:200}, '千円札しかない → お釣り200');
+    eq(payWith({500:2, 100:3}, 800).pieces, {500:1, 100:3}, '500+100×3 でちょうど');
+    eq(payWith({500:2, 100:3}, 800).change, 0, '500+100×3 でお釣りなし');
+    ok(payWith({100:3}, 800).short, '手持ちがたりない');
+    eq(payWith(undefined, 1650).pieces, {1000:1, 500:1, 100:1, 50:1}, '入れていない人は、枚数が少ない払い方');
+    // 手計算：A:−1000, B:+800, C:+200。A は千円札1枚・B は100円玉2枚 → A→B 千円、B→C 200円
+    var ch = settleCash({A:-1000, B:800, C:200}, {A:{1000:1}, B:{100:2}}).map(function(t){ return t.from + '>' + t.to + ':' + t.amount; }).sort();
+    eq(ch, ['A>B:1000', 'B>C:200'], 'お釣りが出ないつなぎ方をえらぶ');
+    ok(settleCash({A:-1000, B:800, C:200}, {A:{1000:1}, B:{100:2}}).every(function(t){ return t.change === 0; }), 'お釣りなし');
+    // 手計算：手持ちを入れていないときは、人をはさまず直接払う（A:−300, B:−300, C:+600 → A→C 300・B→C 300）
+    var dr = settleCash({A:-300, B:-300, C:600}, {}).map(function(t){ return t.from + '>' + t.to + ':' + t.amount; }).sort();
+    eq(dr, ['A>C:300', 'B>C:300'], '入れていないときは直接');
+    // お釣りがどうしても要る
+    var chg = settleCash({A:-300, B:300}, {A:{1000:1}});
+    ok(chg.length === 1 && chg[0].change === 700, 'お釣り700円と表示する');
+    // 確認コード（手）
+    var cd = makeCode('abc123', 'x>y:500', 'r', 1700000000000);
+    eq(verifyCode('abc123', 'x>y:500', cd), {side:'r', ts:1700000000000}, 'コードを読める');
+    eq(verifyCode('abc123', 'x>y:500', cd.toLowerCase().replace(/-/g, ' ')), {side:'r', ts:1700000000000}, '小文字・空白・ハイフンなしでも読める');
+    eq(verifyCode('abc123', 'x>y:600', cd), null, '金額がちがうとだめ');
+    eq(verifyCode('zzz', 'x>y:500', cd), null, 'わりかんがちがうとだめ');
+    eq(confirmStatus({k:{p:1,r:0}}, 'k'), 'wait-recv', '払う人だけ → 確認待ち');
+    eq(confirmStatus({k:{p:0,r:5}}, 'k'), 'wait-pay', '受け取る人だけ → 確認待ち');
+    eq(confirmStatus({k:{p:5,r:5}}, 'k'), 'paid', '両方 → 払いずみ');
+    eq(confirmStatus({}, 'k'), 'none', 'まだ');
+
+    // --- ランダムな問題をたくさん ---
+    for (var t = 0; t < rounds; t++) {
+      var n = ri(1, t % 10 === 0 ? 20 : 8), members = [];
+      for (var i = 0; i < n; i++) members.push({id:'m' + i, name:'人' + i});
+      var unit = UNITS[ri(0, 3)], bearerMode = ['top', 'me', 'turn', 'pick'][ri(0, 3)];
+      if (R() < 0.5) members[ri(0, n - 1)].me = true;
+      var ev = {id:'ev' + t, members:members, payments:[], unit:unit, bearer:bearerMode, bearerId:'m' + ri(0, n - 1), turn:ri(0, 50)};
+      var np = ri(0, 6);
+      for (var j = 0; j < np; j++) {
+        var people = members.filter(function(){ return R() < 0.7; }).map(function(m){ return m.id; });
+        if (!people.length) people = [members[ri(0, n - 1)].id];
+        var amount = R() < 0.2 ? ri(0, 20) : (R() < 0.1 ? ri(1, 99999999) : ri(1, 60000));
+        var mode = ['equal','weight','items'][ri(0,2)], weights = {}, fixed = {};
+        people.forEach(function(pid){ weights[pid] = [0,0.5,1,1,1.5,2,3][ri(0,6)]; });
+        if (mode === 'weight' && people.every(function(pid){ return !weights[pid]; })) weights[people[0]] = 1;
+        if (mode === 'items') { var room = amount; people.forEach(function(pid){ var f = R() < 0.5 ? ri(0, Math.floor(room / 2)) : 0; fixed[pid] = f; room -= f; }); }
+        var p = {amount:amount, payer:members[ri(0, n - 1)].id, people:people, mode:mode, weights:weights, fixed:fixed};
+        ev.payments.push(p);
+
+        // ① 1つの支払いのチェック（1円まで）
+        var r = calcShares(p), tag = '#' + t + '-' + j + ' ' + mode + ' ' + amount + '円';
+        ok(r.ok, tag + ' 計算できない: ' + r.error);
+        if (!r.ok) continue;
+        var s = 0;
+        for (id in r.shares) { s += r.shares[id]; ok(Number.isInteger(r.shares[id]), tag + ' 整数じゃない'); }
+        ok(s === amount, tag + ' 負担の合計が金額と合わない ' + s);
+        var exact = {}, k;
+        if (mode === 'items') { var fx = 0; people.forEach(function(q){ fx += fixed[q] || 0; }); people.forEach(function(q){ exact[q] = (fixed[q] || 0) + (amount - fx) / people.length; }); }
+        else { var sw = 0; people.forEach(function(q){ sw += mode === 'weight' ? weights[q] : 1; }); people.forEach(function(q){ exact[q] = amount * (mode === 'weight' ? weights[q] : 1) / sw; }); }
+        for (k in r.shares) {
+          ok(Math.abs(r.shares[k] - (exact[k] || 0)) < 1 + 1e-6, tag + ' 1円よりずれた ' + k);
+          ok(r.shares[k] >= 0, tag + ' 負担がマイナス');
+        }
+      }
+
+      // ② イベント全体のチェック
+      var b = balances(ev), sumBal = 0, sumPaid = 0, sumUsed = 0;
+      ok(b.errors.length === 0, '#' + t + ' 計算できない支払いがある');
+      for (id in b.bal) { sumBal += b.bal[id]; sumPaid += b.paid[id]; sumUsed += b.used[id]; }
+      ok(sumBal === 0, '#' + t + ' さしひきの合計が 0 じゃない');
+      ok(sumPaid === sumUsed && sumPaid === b.total, '#' + t + ' 払った合計と使った合計がちがう');
+
+      // ③ まるめのチェック
+      var fb = finalBalances(ev), sumFb = 0, sumDiff = 0;
+      for (id in fb.bal) {
+        sumFb += fb.bal[id]; sumDiff += fb.diff[id];
+        ok(fb.bal[id] % unit === 0, '#' + t + ' まるめたさしひきが' + unit + '円単位じゃない');
+        if (id !== fb.bearer) ok(Math.abs(fb.diff[id]) * 2 <= unit, '#' + t + ' まるめの差が単位の半分をこえた');
+        ok(fb.raw[id] === b.bal[id], '#' + t + ' もとのさしひきがかわった');
+      }
+      ok(sumFb === 0, '#' + t + ' まるめたあとの合計が 0 じゃない');
+      ok(sumDiff === 0, '#' + t + ' まるめの差の合計が 0 じゃない');
+      ok(ev.members.some(function(m){ return m.id === fb.bearer; }), '#' + t + ' 持つ人がメンバーにいない');
+      if (bearerMode === 'pick') ok(fb.bearer === ev.bearerId, '#' + t + ' えらんだ人が持っていない');
+      if (bearerMode === 'turn') ok(fb.bearer === members[ev.turn % n].id, '#' + t + ' 持ち回りの人がちがう');
+      if (bearerMode === 'top') ok(members.every(function(m){ return b.paid[fb.bearer] >= b.paid[m.id]; }), '#' + t + ' いちばん払った人じゃない');
+      if (unit === 1) for (id in fb.diff) ok(fb.diff[id] === 0, '#' + t + ' 1円単位なのに差がある');
+
+      // ④ 返すお金のチェック（まるめたあとのさしひきで）
+      var tr = settle(fb.bal), after = Object.assign({}, fb.bal), moving = 0;
+      tr.forEach(function(x){
+        ok(x.from !== x.to, '#' + t + ' 自分に返している');
+        ok(Number.isInteger(x.amount) && x.amount > 0, '#' + t + ' 返す金額がおかしい ' + x.amount);
+        ok(x.amount % unit === 0, '#' + t + ' 返す金額が' + unit + '円単位じゃない');
+        ok(fb.bal[x.from] < 0 && fb.bal[x.to] > 0, '#' + t + ' もらう人が払っている');
+        after[x.from] += x.amount; after[x.to] -= x.amount;
+      });
+      for (id in after) { ok(after[id] === 0, '#' + t + ' 返したあと、' + id + ' が ' + after[id] + '円 ずれている'); if (fb.bal[id]) moving++; }
+      ok(tr.length <= Math.max(0, moving - 1), '#' + t + ' 回数が 人数−1 より多い');
+      var minCount = null;
+      if (moving <= 8) {
+        var vs = []; for (id in fb.bal) vs.push(fb.bal[id]);
+        minCount = bruteMin(vs);
+        ok(tr.length === minCount, '#' + t + ' 回数が最小じゃない ' + tr.length + ' / 最小 ' + minCount);
+      }
+
+      // ⑤ お釣りが出ない払い方（手持ちのお札・硬貨を、ランダムに入れて）
+      if (t % 4 === 0 && moving <= 8) {
+        var cash = {};
+        members.forEach(function(m){
+          if (R() < 0.5) cash[m.id] = {1000:ri(0,3), 500:ri(0,2), 100:ri(0,5), 50:ri(0,2), 10:ri(0,5), 5:ri(0,2), 1:ri(0,3)};
+        });
+        var sc = settleCash(fb.bal, cash), af2 = Object.assign({}, fb.bal);
+        sc.forEach(function(x){
+          af2[x.from] += x.amount; af2[x.to] -= x.amount;
+          ok(sumPieces(x.pay) === x.amount + x.change && x.change >= 0 || x.short, '#' + t + ' 払う枚数の合計がおかしい');
+          if (!x.short) {
+            var stc = cash[x.from];
+            if (hasStock(stc)) for (var dd in x.pay) ok(x.pay[dd] <= (stc[dd] | 0), '#' + t + ' 持っていない枚数を使った');
+            else ok(x.change === 0, '#' + t + ' 入れていない人にお釣りが出た');
+          } else ok(hasStock(cash[x.from]), '#' + t + ' 入れていない人が手持ち不足になった');
+        });
+        for (id in af2) ok(af2[id] === 0, '#' + t + ' お釣り版：返したあと ' + id + ' が ' + af2[id] + '円 ずれている');
+        ok(sc.length === tr.length, '#' + t + ' お釣り版で回数がふえた');
+        ok(cmpScore(scoreTransfers(sc.map(function(x){ return {from:x.from, to:x.to, amount:x.amount}; }), cash, fb.bal), scoreTransfers(tr, cash, fb.bal)) <= 0, '#' + t + ' かんたんな方法より悪い');
+      }
+    }
+
+    // ⑥ 合計 0 のグループが多い、むずかしい形（回数の最小が大事になる）
+    for (t = 0; t < rounds / 3; t++) {
+      var vals = [], g = ri(1, 4);
+      for (var gi = 0; gi < g; gi++) {
+        var a = ri(1, 9) * 100, c = ri(1, 9) * 100;
+        if (R() < 0.5) vals.push(a + c, -a, -c); else vals.push(a, -a);
+      }
+      if (vals.length > 12) vals = vals.slice(0, 12);
+      var sm = vals.reduce(function(x, y){ return x + y; }, 0); if (sm) vals.push(-sm);
+      for (i = vals.length - 1; i > 0; i--) { var q = ri(0, i), tmp = vals[i]; vals[i] = vals[q]; vals[q] = tmp; }
+      var bal = {}; vals.forEach(function(v, idx){ bal['p' + idx] = v; });
+      var tr2 = settle(bal), af = Object.assign({}, bal);
+      tr2.forEach(function(x){ af[x.from] += x.amount; af[x.to] -= x.amount; });
+      ok(Object.keys(af).every(function(k2){ return af[k2] === 0; }), 'グループ問題 #' + t + ' 返しきれていない');
+      if (vals.filter(function(v){ return v; }).length <= 9) ok(tr2.length === bruteMin(vals), 'グループ問題 #' + t + ' 回数が最小じゃない ' + JSON.stringify(vals));
+    }
+
+    // ⑦ 木の最良を、べつの方法（辺のえらびかたぜんぶ）で照合（5人までのグループ）
+    for (t = 0; t < rounds / 10; t++) {
+      var kk = ri(2, 5), bv = [], tot = 0;
+      for (i = 0; i < kk - 1; i++) { var vv = ri(-30, 30) * [1, 10, 50, 100][ri(0, 3)]; bv.push(vv); tot += vv; }
+      bv.push(-tot);
+      var bb = {}, cs = {};
+      bv.forEach(function(v, idx){
+        bb['q' + idx] = v;
+        if (R() < 0.7) cs['q' + idx] = {1000:ri(0,2), 500:ri(0,2), 100:ri(0,4), 50:ri(0,2), 10:ri(0,4)};
+      });
+      var groups = groupsOf(bb), want = [0, 0, 0, 0, 0];
+      groups.forEach(function(gr){ want = addV(want, gr.length >= 2 ? bruteBestScore(gr, cs) : [0, 0, 0, 0, 0]); });
+      var got = scoreTransfers(settleCash(bb, cs).map(function(x){ return {from:x.from, to:x.to, amount:x.amount}; }), cs, bb);
+      eq(got, want, '木の最良（べつの方法で照合）' + JSON.stringify(bv));
+    }
+
+    // ⑧ 払い方（ちょうど・お釣り・枚数）を、ぜんぶの組み合わせで照合
+    for (t = 0; t < rounds / 5; t++) {
+      var stk = {1000:ri(0,3), 500:ri(0,3), 100:ri(0,3), 50:ri(0,3), 10:ri(0,3)}, x = ri(1, 4000) * [1, 10, 50][ri(0, 2)];
+      var pr = payWith(stk, x);
+      if (!hasStock(stk)) continue;
+      var bp = stockTotal(stk) >= x ? brutePay(stk, x) : null;
+      if (!bp) { ok(pr.short, '払い方 手持ち不足のはず ' + JSON.stringify(stk) + ' ' + x); continue; }
+      ok(pr.ok && pr.change === bp.y - x, '払い方 お釣りがちがう ' + JSON.stringify(stk) + ' ' + x + ' → ' + pr.change + ' / ' + (bp.y - x));
+      ok(pr.ok && pr.n === bp.n, '払い方 枚数が最小じゃない ' + JSON.stringify(stk) + ' ' + x);
+    }
+
+    // ⑨ 貸し借りの合計を、別の方法で数えなおす
+    for (t = 0; t < rounds / 3; t++) {
+      var loans = [], names = ['あ','い','う','え'], expect = {};
+      for (i = ri(0, 12); i > 0; i--) {
+        var l = {who:names[ri(0,3)], dir:R() < 0.5 ? 'lend' : 'borrow', amount:ri(1, 9999), back:R() < 0.3 ? ri(0, 5000) : 0, done:R() < 0.3};
+        loans.push(l);
+        var lf = l.done ? 0 : Math.max(0, l.amount - l.back);
+        if (lf) expect[l.who] = (expect[l.who] || 0) + (l.dir === 'lend' ? lf : -lf);
+      }
+      var got2 = loanTotals(loans);
+      ok(names.every(function(nm){ return (got2[nm] || 0) === (expect[nm] || 0); }), '貸し借り #' + t + ' 合計がちがう');
+    }
+
+    // ⑩ 確認コードと、両方チェックのきまり
+    for (t = 0; t < rounds / 3; t++) {
+      var eid = 'ev' + ri(1, 999999).toString(36), key = 'm' + ri(0, 19) + '>m' + ri(0, 19) + ':' + ri(1, 99999), side = R() < 0.5 ? 'r' : 'p', ts = ri(1, 2000000000) * 1000 + ri(0, 999);
+      var code = makeCode(eid, key, side, ts), vr = verifyCode(eid, key, code);
+      ok(vr && vr.side === side && vr.ts === ts, 'コード #' + t + ' 読めない ' + code);
+      ok(verifyCode(eid, key + '0', code) === null, 'コード #' + t + ' ちがうやりとりで通った');
+      ok(verifyCode(eid + 'x', key, code) === null, 'コード #' + t + ' ちがうわりかんで通った');
+      var pos = ri(2, code.length - 1), chA = code[pos];
+      if (chA !== '-') {
+        var bad = code.slice(0, pos) + (chA === 'A' ? 'B' : 'A') + code.slice(pos + 1);
+        ok(verifyCode(eid, key, bad) === null, 'コード #' + t + ' 書きかえが通った ' + bad);
+      }
+      var evd = {id:eid, done:{}}, rr = readCode(evd, key, code, 555);
+      ok(rr.ok && evd.done[key][side] === ts && evd.done[key][side === 'r' ? 'p' : 'r'] === 555 && confirmStatus(evd.done, key) === 'paid', 'コード #' + t + ' 読みこんで両方チェックにならない');
+      var d2 = {};
+      setConfirm(d2, key, 'p', 10); ok(confirmStatus(d2, key) === 'wait-recv', 'きまり #' + t + ' 片方だけで払いずみになった');
+      setConfirm(d2, key, 'r', 20); ok(confirmStatus(d2, key) === 'paid', 'きまり #' + t + ' 両方なのに払いずみじゃない');
+      setConfirm(d2, key, 'r', 0); ok(confirmStatus(d2, key) === 'wait-recv', 'きまり #' + t + ' 受け取りをはずしても払いずみのまま');
+      setConfirm(d2, key, 'p', 0); ok(confirmStatus(d2, key) === 'none' && !(key in d2), 'きまり #' + t + ' 両方はずしても残った');
+    }
+
+    // ⑪ 共有コード（書き出して読みこむと同じになる・こわれたものは読まない）
+    for (t = 0; t < rounds / 10; t++) {
+      var nm = ri(1, 6), mm = [];
+      for (i = 0; i < nm; i++) mm.push({id:'u' + i + 'z', name:['たろう','はなこ','けん','😀','a<b>"c','ながいなまえのひとです'][ri(0,5)]});
+      var e1 = {id:'e' + ri(1, 99999).toString(36), name:'土曜の「カラオケ」&<>', date:'2026-11-17', members:mm, payments:[], unit:UNITS[ri(0,3)], bearer:['top','me','turn','pick'][ri(0,3)], bearerId:mm[0].id, turn:ri(0, 9), cash:{}};
+      for (j = ri(0, 4); j > 0; j--) e1.payments.push({title:'支払い' + j, amount:ri(0, 50000), payer:mm[ri(0, nm - 1)].id, people:mm.map(function(m){ return m.id; }), mode:'weight', weights:{u0z:ri(0, 3)}, fixed:{}});
+      e1.payments.forEach(function(pp){ if (pp.people.every(function(pid){ return !(pid in pp.weights) || pp.weights[pid] === 0; }) && Object.keys(pp.weights).length === pp.people.length) pp.weights.u0z = 1; });
+      e1.cash[mm[0].id] = {1000:ri(0, 3), 100:ri(0, 5)};
+      var ne = normEvent(e1);
+      if (!ne) { ok(false, '共有 #' + t + ' ふつうのわりかんが読めない'); continue; }
+      var txt = encodeEvent(ne), dec = decodeEvent('これを送るね\n' + txt + '\nよろしく');
+      if (!dec) { ok(false, '共有 #' + t + ' 書き出したのに読めない ' + txt.length); continue; }
+      eq(dec, ne, '共有 #' + t + ' 書き出して読みこむと同じ');
+      ok(JSON.stringify(finalBalances(dec).bal) === JSON.stringify(finalBalances(ne).bal), '共有 #' + t + ' 計算がかわった');
+      ok(decodeEvent('WK1:' + '!!!!') === null, '共有 #' + t + ' ごみが通った');
+    }
+    ok(decodeEvent('') === null && decodeEvent('hello') === null && decodeEvent('WK1:e30=') === null, '共有 からっぽやへんな文が通った');
+    ok(decodeEvent('WK1:' + b64enc(JSON.stringify({id:'a1', members:[{id:'x1', name:'a'}], payments:[{amount:100, payer:'zz', people:['x1']}]}))) === null, '共有 いない人が払ったのが通った');
+    ok(decodeEvent('WK1:' + b64enc(JSON.stringify({id:'a1', members:[{id:'x1', name:'a'}], payments:[{amount:-5, payer:'x1', people:['x1']}]}))) === null, '共有 マイナスの金額が通った');
+    ok(decodeEvent('WK1:' + b64enc(JSON.stringify({id:'A<1>', members:[{id:'x1', name:'a'}], payments:[]}))) === null, '共有 へんなIDが通った');
+
+    // ⑫ お小遣い帳に入れる記録：自分の財布の出入りが、ぴったり合うか
+    for (t = 0; t < rounds / 5; t++) {
+      var kn = ri(2, 6), km = [];
+      for (i = 0; i < kn; i++) km.push({id:'k' + i + 'q', name:'人' + i});
+      km[ri(0, kn - 1)].me = true;
+      var kev = {id:'kev' + t, name:'わりかん' + t, date:'2026-11-17', members:km, payments:[], unit:UNITS[ri(0, 3)], bearer:'top', bearerId:'', turn:0, cash:{}, done:{}};
+      for (j = ri(0, 4); j > 0; j--) kev.payments.push({pid:'p' + j + 'x', title:R() < 0.5 ? '' : 'おかし', amount:ri(0, 30000), payer:km[ri(0, kn - 1)].id, people:km.map(function(m){ return m.id; }), mode:'equal', weights:{}, fixed:{}});
+      var kme = km.filter(function(m){ return m.me; })[0], kfb = finalBalances(kev);
+      var ktr = settleCash(kfb.bal, {});
+      var r0 = kozukaiRows(kev, {wallet:'paypay'});
+      ok(r0.every(function(w){ return w.src.indexOf(':p:') > 0; }), '小遣い帳 #' + t + ' 払いずみじゃないのに返済の行が出た');
+      var mine = kev.payments.filter(function(pp){ return pp.payer === kme.id && pp.amount > 0; });
+      ok(r0.length === mine.length, '小遣い帳 #' + t + ' 立て替えの行の数がちがう');
+      ktr.forEach(function(x){ if (R() < 0.8) kev.done[x.from + '>' + x.to + ':' + x.amount] = {p:1700000000000, r:1700000100000}; else if (R() < 0.5) kev.done[x.from + '>' + x.to + ':' + x.amount] = {p:1700000000000, r:0}; });
+      var rows = kozukaiRows(kev, {wallet:'cash'}), srcs = {}, net = 0;
+      rows.forEach(function(w){
+        ok(!srcs[w.src], '小遣い帳 #' + t + ' srcがかぶった'); srcs[w.src] = 1;
+        ok(Number.isInteger(w.amount) && w.amount !== 0 && w.cat === '割り勘' && w.wallet === 'cash' && /^\d{4}-\d{2}-\d{2}$/.test(w.date) && w.memo.length <= 60, '小遣い帳 #' + t + ' 行の形がおかしい');
+        net += w.amount;
+      });
+      // 返済がぜんぶ済んでいるときは、自分の財布からの出入りの合計＝自分の負担（払った − さしひき）
+      var allPaid = ktr.every(function(x){ return confirmStatus(kev.done, x.from + '>' + x.to + ':' + x.amount) === 'paid'; });
+      if (allPaid) ok(net === kfb.paid[kme.id] - kfb.bal[kme.id], '小遣い帳 #' + t + ' 出入りの合計が自分の負担とちがう ' + net + ' / ' + (kfb.paid[kme.id] - kfb.bal[kme.id]));
+      // 返済の行は、払いずみのものだけ・自分がかかわるものだけ
+      var nTr = ktr.filter(function(x){ return (x.from === kme.id || x.to === kme.id) && confirmStatus(kev.done, x.from + '>' + x.to + ':' + x.amount) === 'paid'; }).length;
+      ok(rows.length === mine.length + nTr, '小遣い帳 #' + t + ' 行の数がちがう');
+      var again = kozukaiRows(kev, {wallet:'cash'});
+      ok(JSON.stringify(again) === JSON.stringify(rows), '小遣い帳 #' + t + ' もう一度出すと同じにならない');
+    }
+    var noMe = {id:'x1', name:'a', date:'2026-11-17', members:[{id:'a1', name:'a'}], payments:[], done:{}};
+    ok(kozukaiRows(noMe) === null, '小遣い帳 自分がいないときは出さない');
+
+    return {ok:fails.length === 0, checks:checks, fails:fails};
+  }
+
+  return {calcShares:calcShares, balances:balances, finalBalances:finalBalances, settle:settle, settleCash:settleCash, groupsOf:groupsOf,
+    payWith:payWith, scoreTransfers:scoreTransfers, loanTotals:loanTotals, yen:yen, selfTest:selfTest, bruteMin:bruteMin,
+    confirmStatus:confirmStatus, setConfirm:setConfirm, makeCode:makeCode, verifyCode:verifyCode, readCode:readCode,
+    kozukaiRows:kozukaiRows, encodeEvent:encodeEvent, decodeEvent:decodeEvent, normEvent:normEvent, DENOMS:DENOMS, UNITS:UNITS, hasStock:hasStock};
+})();
+if (typeof module !== 'undefined') module.exports = W;
+</script>
+
+<!-- ===================== 画面 ===================== -->
+<script>
+'use strict';
+var KEY = 'warikan-save-v1';
+var S;            // セーブデータ
+var view = {tab:'events', ev:null};   // いま見ている画面
+
+function newId(){ return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+function today(){ var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+var yen = W.yen;
+function toYen(v){ v = String(v || '').replace(/[,，円\s]/g, '').replace(/[０-９]/g, function(c){ return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); }); return v === '' ? NaN : Number(v); }
+
+// ---- セーブ（このスマホの中だけ） ----
+function load(){
+  var d = null;
+  try { d = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
+  if (!d || d.v !== 1) d = {v:1, myName:'じぶん', events:[], loans:[]};
+  d.events = d.events || []; d.loans = d.loans || [];
+  if (d.kzWallet !== 'paypay') d.kzWallet = 'cash';
+  // 前の版のデータを新しい形に（まるめの単位・持つ人・手持ち・両方チェック）
+  d.events.forEach(function(ev){
+    if (ev.hasuu === 'payer') ev.bearer = ev.bearer || 'top';
+    delete ev.hasuu;
+    if ([1, 10, 50, 100].indexOf(ev.unit) < 0) ev.unit = 1;
+    ev.bearer = ev.bearer || 'top'; ev.bearerId = ev.bearerId || ''; ev.turn = ev.turn || 0; ev.cash = ev.cash || {}; ev.done = ev.done || {}; ev.exported = ev.exported || {};
+    for (var k in ev.done) if (ev.done[k] === 1 || ev.done[k] === true) ev.done[k] = {p:1, r:1};   // 前の版の「返した」は、両方チェック済みとして引きつぐ
+  });
+  return d;
+}
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast('保存できなかった（スマホの空きを確認してね）'); } }
+
+function toast(msg){ var t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.tm); toast.tm = setTimeout(function(){ t.classList.remove('show'); }, 1800); }
+
+// コピー（アプリから送ることはしない。コピーした文を自分で LINE などに貼る）
+function copyText(txt, msg){
+  function fallback(){
+    var ta = document.createElement('textarea'); ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch (e) {} ta.remove();
+    toast(msg || 'コピーしたよ。LINE などに貼ってね');
+  }
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(txt).then(function(){ toast(msg || 'コピーしたよ。LINE などに貼ってね'); }, fallback);
+  else fallback();
+}
+
+function getEv(){ return S.events.find(function(e){ return e.id === view.ev; }); }
+function nameOf(ev, id){ var m = ev.members.find(function(x){ return x.id === id; }); return m ? m.name : '？'; }
+
+// ======================= 画面を描く =======================
+function render(){
+  document.querySelectorAll('#tabs button').forEach(function(b){ b.classList.toggle('on', b.dataset.tab === view.tab); });
+  var hd = document.getElementById('hd'), app = document.getElementById('app');
+  if (view.tab === 'events' && view.ev && getEv()) { renderEvent(hd, app); }
+  else if (view.tab === 'events') { view.ev = null; renderEvents(hd, app); }
+  else if (view.tab === 'loans') renderLoans(hd, app);
+  else renderSettings(hd, app);
+}
+
+// ---- イベントの一覧 ----
+// お札・硬貨の名前
+var DN = {10000:'1万円札', 5000:'5千円札', 1000:'千円札', 500:'500円玉', 100:'100円玉', 50:'50円玉', 10:'10円玉', 5:'5円玉', 1:'1円玉'};
+function piecesText(p){ return W.DENOMS.filter(function(d){ return p[d]; }).map(function(d){ return DN[d] + '×' + p[d]; }).join('＋'); }
+function pad2(n){ return String(n).padStart(2, '0'); }
+function fmtT(ts){ if (!ts || ts < 100000) return '以前に'; var d = new Date(ts); return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes()); }
+// このイベントの計算（さしひき・返すお金）をまとめて出す。手持ちのお金（cash）も使う
+function calc(ev){ var fb = W.finalBalances(ev); return {fb:fb, tr:W.settleCash(fb.bal, ev.cash || {})}; }
+// 返すお金に「払った」「受け取った」のチェックをつけるための名前
+function trKey(x){ return x.from + '>' + x.to + ':' + x.amount; }
+function stOf(ev, x){ return W.confirmStatus(ev.done || {}, trKey(x)); }
+
+function renderEvents(hd, app){
+  hd.innerHTML = '<h1>🧾 わりかん</h1>';
+  var h = '<button class="btn" onclick="addEvent()">＋ 新しいわりかん</button><div style="height:8px"></div>' +
+    '<button class="btn sec" onclick="importEventSheet()">📥 友だちからの共有コードを読みこむ</button><div style="height:12px"></div>';
+  if (!S.events.length) h += '<div class="card empty">まだありません。<br>「土曜のカラオケ」のように、<br>遊んだ・食べたことごとに作ってね。</div>';
+  S.events.slice().sort(function(a, b){ return (b.date || '').localeCompare(a.date || '') || b.created - a.created; }).forEach(function(ev){
+    var c = calc(ev), paid = 0, wait = 0;
+    c.tr.forEach(function(x){ var s = stOf(ev, x); if (s === 'paid') paid++; else if (s !== 'none') wait++; });
+    var left = c.tr.length - paid;
+    h += '<div class="card" onclick="openEv(\'' + ev.id + '\')"><div class="row"><div class="grow"><div style="font-weight:700">' + esc(ev.name) + '</div>' +
+      '<div class="sub">' + esc(ev.date || '') + '・' + ev.members.length + '人・支払い' + ev.payments.length + '件</div></div>' +
+      '<div style="text-align:right"><div class="money">' + yen(c.fb.total) + '</div><div class="sub">' +
+      (!c.tr.length ? (c.fb.total ? '✅ 精算なし' : '') : (left ? 'のこり' + left + '件' + (wait ? '（確認待ち' + wait + '）' : '') : '✅ 払いずみ')) + '</div></div></div></div>';
+  });
+  h += '<div class="note">💡 このアプリは<b>計算とメモだけ</b>です。本当のお金は動きません。名前などは、このスマホの中だけに保存されます。</div>';
+  app.innerHTML = h;
+}
+
+function addEvent(){
+  var me = {id:newId(), name:S.myName || 'じぶん', me:true};
+  var ev = {id:newId(), name:'', date:today(), created:Date.now(), members:[me], payments:[], unit:1, bearer:'top', bearerId:'', turn:S.events.length, cash:{}, done:{}, exported:{}};
+  sheetText('新しいわりかん', 'なんの集まり？（例：土曜のカラオケ）', '', function(v){
+    ev.name = v || 'わりかん'; S.events.push(ev); save(); view.ev = ev.id; render();
+  });
+}
+function openEv(id){ view.ev = id; render(); window.scrollTo(0, 0); }
+
+// ---- 1つのイベント ----
+function renderEvent(hd, app){
+  var ev = getEv();
+  hd.innerHTML = '<button onclick="view.ev=null;render()">‹ もどる</button><h1>' + esc(ev.name) + '</h1><button onclick="eventMenu()">…</button>';
+  var h = '';
+  // メンバー
+  h += '<div class="card"><h2>👥 メンバー（' + ev.members.length + '人）</h2><div class="chips">';
+  ev.members.forEach(function(m){ h += '<span class="chip" onclick="memberMenu(\'' + m.id + '\')">' + esc(m.name) + (m.me ? ' <span class="sub">(自分)</span>' : '') + '</span>'; });
+  h += '<span class="chip" style="border-style:dashed" onclick="addMember()">＋ 追加</span></div></div>';
+
+  // 支払い
+  var c = calc(ev), fb = c.fb, tr = c.tr;
+  h += '<div class="card"><h2>💳 支払い（合計 ' + yen(fb.total) + '）</h2>';
+  if (!ev.payments.length) h += '<div class="empty" style="padding:8px">まだありません</div>';
+  else {
+    h += '<div class="list">';
+    ev.payments.forEach(function(p, i){
+      var bad = fb.errors.indexOf(i) >= 0;
+      var how = p.mode === 'weight' ? '人によって変える' : p.mode === 'items' ? '食べた物だけ' : 'みんな同じ';
+      h += '<div class="item" onclick="editPayment(' + i + ')"><div class="grow"><div style="font-weight:700">' + esc(p.title || '支払い') + '</div>' +
+        '<div class="sub">' + esc(nameOf(ev, p.payer)) + ' が払った・' + p.people.length + '人の分・' + how + '</div>' +
+        (bad ? '<div class="err">⚠️ 計算できない（タップして直してね）</div>' : '') + '</div><div class="money">' + yen(p.amount) + '</div></div>';
+    });
+    h += '</div>';
+  }
+  h += '<div style="height:10px"></div><button class="btn" onclick="editPayment(-1)"' + (ev.members.length ? '' : ' disabled') + '>＋ 支払いを追加</button></div>';
+
+  // まるめ（お釣りが出ないように）
+  var bv = ev.bearer === 'pick' ? 'pick:' + ev.bearerId : (ev.bearer || 'top');
+  h += '<div class="card"><h2>🪙 お釣りが出ないように（まるめ）</h2><label class="f" style="margin-top:0">何円単位でやりとりする？</label><select onchange="setRound(this.value)">' +
+    opt('1', 'そのまま（1円まで分ける）', String(ev.unit)) + opt('10', '10円単位', String(ev.unit)) + opt('50', '50円単位', String(ev.unit)) + opt('100', '100円単位', String(ev.unit)) + '</select>';
+  if (ev.unit > 1) {
+    h += '<label class="f">まるめて出た「ちがい」は、だれが持つ？</label><select onchange="setBearer(this.value)">' +
+      opt('top', 'いちばんたくさん払った人', bv) + opt('me', '自分', bv) + opt('turn', '持ち回り（わりかんごとに交代）', bv) +
+      ev.members.map(function(m){ return opt('pick:' + m.id, 'この人：' + m.name, bv); }).join('') + '</select>';
+    var rows = ev.members.filter(function(m){ return fb.diff[m.id] !== 0; });
+    h += '<div class="note" style="margin-top:10px"><b>まるめたぶんの差</b>（' + ev.unit + '円単位）<br>';
+    if (!rows.length) h += 'ちょうどで、差はありません。';
+    rows.forEach(function(m){
+      var v = fb.diff[m.id];
+      h += esc(m.name) + '：<b class="' + (v > 0 ? 'plus' : 'minus') + '">' + (v > 0 ? '+' : '') + yen(v) + '</b>' + (m.id === fb.bearer ? '（まるめの差を持つ人）' : '') + '<br>';
+    });
+    h += '<span class="sub">＋は「もらう分がふえた」・−は「払う分がふえた」</span></div>';
+  } else h += '<div class="sub" style="margin-top:6px">10円・50円・100円単位にすると、返す金額がきりのいい数になるよ。</div>';
+  h += '</div>';
+
+  // 手持ちのお金
+  var nCash = ev.members.filter(function(m){ return W.hasStock((ev.cash || {})[m.id]); }).length;
+  h += '<div class="card"><h2>💰 手持ちのお金（ざっくり）</h2><div class="sub">お札・硬貨の枚数を入れると、<b>お釣りが出ない・両替しなくていい</b>払い方をさがします。入れなくてもOK。</div>' +
+    '<div style="height:8px"></div><button class="btn sec" onclick="cashSheet()">' + (nCash ? '✏️ 手持ちを直す（' + nCash + '人が入っている）' : '手持ちを入れる') + '</button></div>';
+
+  // 結果
+  if (ev.payments.length) {
+    h += '<div class="card"><h2>📊 ひとりずつ</h2><table><tr><th>名前</th><th>払った</th><th>使った</th><th>さしひき</th></tr>';
+    ev.members.forEach(function(m){
+      var v = fb.bal[m.id];
+      h += '<tr><td>' + esc(m.name) + '</td><td class="money">' + yen(fb.paid[m.id]) + '</td><td class="money">' + yen(fb.used[m.id]) + '</td>' +
+        '<td class="money ' + (v > 0 ? 'plus' : v < 0 ? 'minus' : '') + '">' + (v > 0 ? '+' : '') + yen(v) + '</td></tr>';
+    });
+    h += '</table><div class="sub" style="margin-top:6px">さしひき：<span class="plus">＋はもらう</span>・<span class="minus">−は返す</span>' + (ev.unit > 1 ? '（' + ev.unit + '円単位にまるめたあと）' : '') + '</div></div>';
+
+    var paidN = tr.filter(function(x){ return stOf(ev, x) === 'paid'; }).length;
+    h += '<div class="card"><h2>🔁 だれがだれに返す？（' + tr.length + '回' + (tr.length ? '・払いずみ ' + paidN + '回' : '') + '）</h2>';
+    if (!tr.length) h += '<div class="empty" style="padding:8px">返すお金はありません 🎉</div>';
+    tr.forEach(function(x){ h += trCard(ev, x); });
+    if (tr.length) {
+      h += '<div class="sub" style="margin-top:8px">「払った」と「受け取った」の<b>両方</b>にチェックが入って、はじめて「払いずみ」。片方だけだと「確認待ち」です。回数がいちばん少なく、お釣りが出ないように計算しています。</div>' +
+        '<div style="height:10px"></div><button class="btn sec" onclick="copyResult()">📋 結果をコピー（LINE などに貼る）</button>' +
+        '<div style="height:8px"></div><button class="btn sec" onclick="readCodeSheet()">🔑 友だちの確認コードを読みこむ</button>';
+      var me = ev.members.find(function(m){ return m.me; });
+      if (me && tr.some(function(x){ return x.from === me.id || x.to === me.id; }))
+        h += '<div style="height:8px"></div><button class="btn sec" onclick="toLoans()">🤝 自分の分を貸し借りメモに入れる</button>';
+    }
+    h += '<div style="height:8px"></div><button class="btn sec" onclick="exportSheet(\'' + ev.id + '\')">📒 お小遣い帳用の記録をコピー</button>';
+    h += '</div>';
+  }
+  app.innerHTML = h;
+}
+function opt(v, label, cur){ return '<option value="' + v + '"' + (v === cur ? ' selected' : '') + '>' + label + '</option>'; }
+
+// 返すお金 1つぶんのカード（払い方・両方のチェック）
+function trCard(ev, x){
+  var k = trKey(x), d = (ev.done || {})[k] || {p:0, r:0}, st = W.confirmStatus(ev.done || {}, k);
+  var from = esc(nameOf(ev, x.from)), to = esc(nameOf(ev, x.to));
+  var h = '<div class="trc' + (st === 'paid' ? ' paid' : '') + '"><div class="trrow"><div class="grow"><b>' + from + '</b> <span class="arrow">→</span> <b>' + to + '</b></div><div class="money">' + yen(x.amount) + '</div></div>';
+  var pt;
+  if (x.short) pt = '<span class="warn">⚠️ 手持ちのお金がたりません</span>';
+  else if (x.change) pt = piecesText(x.pay) + '<br><span class="warn">⚠️ ここでお釣りが ' + yen(x.change) + ' いる（' + yen(x.amount + x.change) + ' わたして ' + yen(x.change) + ' 返してもらう）</span>';
+  else pt = piecesText(x.pay) + ' <span class="okk">お釣りなし</span>';
+  h += '<div class="sub" style="margin-top:4px">💴 ' + from + ' の払い方：' + pt + '</div>';
+  h += '<div class="two">' +
+    '<button class="cf' + (d.p ? ' on' : '') + '" onclick="confirmTr(\'' + k + '\',\'p\')"><b>' + (d.p ? '✅ ' : '') + '払った</b><small>' + from + '</small><small>' + (d.p ? fmtT(d.p) : 'タップでチェック') + '</small></button>' +
+    '<button class="cf' + (d.r ? ' on' : '') + '" onclick="confirmTr(\'' + k + '\',\'r\')"><b>' + (d.r ? '✅ ' : '') + '受け取った</b><small>' + to + '</small><small>' + (d.r ? fmtT(d.r) : 'タップでチェック') + '</small></button></div>';
+  var txt = {none:'まだ', 'wait-recv':'⏳ 確認待ち：' + to + ' の「受け取った」がまだ', 'wait-pay':'⏳ 確認待ち：' + from + ' の「払った」がまだ', paid:'✅ 払いずみ（両方チェック）'}[st];
+  h += '<div class="st st-' + st + '">' + txt + '</div>';
+  h += '<button class="btn sec sm" style="margin-top:8px" onclick="codeSheet(\'' + k + '\')">🔑 確認コード（べつのスマホのとき）</button></div>';
+  return h;
+}
+
+// 「払った」「受け取った」のチェック（もう一度押すとはずせる）
+function confirmTr(k, side){
+  var ev = getEv(); ev.done = ev.done || {};
+  var d = ev.done[k];
+  if (d && d[side]) {
+    if (!confirm('チェックをはずしますか？')) return;
+    W.setConfirm(ev.done, k, side, 0);
+  } else W.setConfirm(ev.done, k, side, Date.now());
+  save(); render();
+}
+
+function setRound(v){ var ev = getEv(); ev.unit = Number(v); save(); render(); }
+function setBearer(v){
+  var ev = getEv();
+  if (v.indexOf('pick:') === 0) { ev.bearer = 'pick'; ev.bearerId = v.slice(5); } else ev.bearer = v;
+  save(); render();
+}
+
+function resultText(ev){
+  var c = calc(ev), fb = c.fb, tr = c.tr;
+  var t = '【' + ev.name + '】わりかん\n合計 ' + yen(fb.total) + '（' + ev.members.length + '人）\n';
+  ev.payments.forEach(function(p){ t += '・' + (p.title || '支払い') + ' ' + yen(p.amount) + '（' + nameOf(ev, p.payer) + 'が払った）\n'; });
+  if (ev.unit > 1) t += '※' + ev.unit + '円単位にまるめています\n';
+  t += '\n▼ 返すお金\n';
+  tr.forEach(function(x){
+    var s = stOf(ev, x);
+    t += nameOf(ev, x.from) + ' → ' + nameOf(ev, x.to) + '　' + yen(x.amount) + (s === 'paid' ? '（払いずみ）' : s === 'none' ? '' : '（確認待ち）') +
+      (x.change && !x.short ? '　※お釣り' + yen(x.change) : '') + '\n';
+  });
+  if (!tr.length) t += 'なし\n';
+  return t;
+}
+function copyResult(){ copyText(resultText(getEv())); }
+
+// 自分がかかわる「返すお金」を、貸し借りメモに入れる（払いずみのものは入れない）
+function toLoans(){
+  var ev = getEv(), me = ev.members.find(function(m){ return m.me; }), n = 0;
+  calc(ev).tr.forEach(function(x){
+    if (stOf(ev, x) === 'paid') return;
+    if (x.from !== me.id && x.to !== me.id) return;
+    var lend = x.to === me.id, who = nameOf(ev, lend ? x.from : x.to);
+    var memo = ev.name + '（わりかん）';
+    var dup = S.loans.some(function(l){ return l.memo === memo && l.who === who && l.amount === x.amount && l.dir === (lend ? 'lend' : 'borrow'); });
+    if (dup) return;
+    S.loans.push({id:newId(), who:who, dir:lend ? 'lend' : 'borrow', amount:x.amount, back:0, date:ev.date || today(), due:'', memo:memo, done:false, created:Date.now()});
+    n++;
+  });
+  save(); toast(n ? n + '件を貸し借りメモに入れたよ' : 'もう入っているよ');
+}
+
+function eventMenu(){
+  var ev = getEv();
+  sheet('<h3>' + esc(ev.name) + '</h3>' +
+    '<label class="f">名前</label><input type="text" id="evName" value="' + esc(ev.name) + '" maxlength="30">' +
+    '<label class="f">日付</label><input type="date" id="evDate" value="' + esc(ev.date || '') + '">' +
+    '<div style="height:14px"></div><button class="btn" onclick="saveEvMeta()">保存</button>' +
+    '<div style="height:8px"></div><button class="btn sec" onclick="copyShare()">📤 べつのスマホに送る「共有コード」をコピー</button>' +
+    '<div class="sub" style="margin-top:6px">友だちのスマホの「共有コードを読みこむ」に貼ると、同じわりかんが開けます。名前やお金のデータはサーバーには送らず、コピーした文だけで渡します。</div>' +
+    '<div style="height:8px"></div><button class="btn red" onclick="delEvent()">このわりかんを消す</button>' +
+    '<div style="height:8px"></div><button class="btn sec" onclick="closeSheet()">とじる</button>');
+}
+function saveEvMeta(){ var ev = getEv(); ev.name = document.getElementById('evName').value.trim() || ev.name; ev.date = document.getElementById('evDate').value; save(); closeSheet(); render(); }
+function delEvent(){
+  var ev = getEv();
+  if (!confirm('「' + ev.name + '」を消します。もとにもどせません。いいですか？')) return;
+  S.events = S.events.filter(function(e){ return e.id !== ev.id; }); view.ev = null; save(); closeSheet(); render();
+}
+
+// ---- お小遣い帳に入れる記録をコピー（外には送らない。コピーした文を、お小遣い帳に貼る） ----
+var kzAgain = false;   // 「コピーずみの行ももう一度出す」
+function exportSheet(onlyId){
+  var evs = onlyId ? [getEv()] : S.events, wallet = S.kzWallet === 'paypay' ? 'paypay' : 'cash', pend = [], all = 0, noMe = [];
+  evs.forEach(function(ev){
+    ev.payments.forEach(function(p){ if (!p.pid) p.pid = newId(); });   // 古い支払いにも番号をつける
+    var rows = W.kozukaiRows(ev, {wallet:wallet, today:today()});
+    if (!rows) { noMe.push(ev); return; }
+    ev.exported = ev.exported || {};
+    rows.forEach(function(r){ all++; r.ev = ev; r.copied = !!ev.exported[r.src]; if (kzAgain || !r.copied) pend.push(r); });
+  });
+  save();
+  window.kzPend = pend;
+  var h = '<h3>📒 お小遣い帳用の記録</h3><div class="sub">自分の財布から<b>実際に出入りしたお金</b>を、1行ずつ出します。「立て替えて払った」は＋（使った）、「返してもらった」は−（もどってきた）、「人に返した」は＋です。返すお金は、両方チェックが入ってから出ます。</div>' +
+    '<label class="f">どこから出入りした？</label><div class="seg"><button class="' + (wallet === 'cash' ? 'on' : '') + '" onclick="S.kzWallet=\'cash\';save();exportSheet(' + (onlyId ? '\'' + onlyId + '\'' : 'null') + ')">現金</button><button class="' + (wallet === 'paypay' ? 'on' : '') + '" onclick="S.kzWallet=\'paypay\';save();exportSheet(' + (onlyId ? '\'' + onlyId + '\'' : 'null') + ')">PayPay</button></div>';
+  if (noMe.length) h += '<div class="note" style="margin-top:10px">「自分」がきまっていないわりかんがあります：' + noMe.map(function(e){ return esc(e.name); }).join('、') + '<br>メンバーの名前をタップして「この人を自分にする」をえらんでね。</div>';
+  h += '<label class="f" style="display:flex;gap:8px;align-items:center"><input type="checkbox" style="width:auto" ' + (kzAgain ? 'checked' : '') + ' onchange="kzAgain=this.checked;exportSheet(' + (onlyId ? '\'' + onlyId + '\'' : 'null') + ')"> コピーずみの行も、もう一度出す</label>';
+  if (!pend.length) h += '<div class="empty" style="padding:14px">' + (all ? 'まだ入れていない行はありません ✅' : '出せる行がまだありません') + '</div>';
+  else {
+    h += '<div class="list" style="margin-top:8px">';
+    pend.forEach(function(r){ h += '<div class="item"><div class="grow"><div>' + esc(r.memo) + '</div><div class="sub">' + esc(r.date) + (r.copied ? '・コピーずみ' : '') + '</div></div><div class="money ' + (r.amount > 0 ? 'minus' : 'plus') + '">' + (r.amount > 0 ? '+' : '−') + yen(Math.abs(r.amount)) + '</div></div>'; });
+    h += '</div><div class="sub" style="margin-top:6px">合計 ' + (pend.reduce(function(s, r){ return s + r.amount; }, 0) >= 0 ? '＋' : '−') + yen(Math.abs(pend.reduce(function(s, r){ return s + r.amount; }, 0))) + '（＋は使った・−はもどってきた）</div>' +
+      '<div style="height:10px"></div><button class="btn" onclick="copyKozukai()">📋 ' + pend.length + '行をコピー</button>';
+  }
+  h += '<div style="height:8px"></div><button class="btn sec" onclick="closeSheet()">とじる</button>';
+  sheet(h);
+}
+function copyKozukai(){
+  var rows = window.kzPend || [];
+  if (!rows.length) return;
+  var out = rows.map(function(r){ return {src:r.src, amount:r.amount, cat:r.cat, wallet:r.wallet, date:r.date, memo:r.memo}; });
+  var txt = '【お小遣い帳に入れる記録（割り勘）】お小遣い帳の「割り勘から読みこむ」に貼ってね👇\n' + JSON.stringify({app:'warikan', v:1, rows:out});
+  copyText(txt, out.length + '行をコピーしたよ。お小遣い帳に貼ってね');
+  rows.forEach(function(r){ r.ev.exported[r.src] = Date.now(); });   // 「コピーした」印
+  save(); closeSheet(); render();
+}
+
+// ---- 手持ちのお金 ----
+function cashSheet(){
+  var ev = getEv();
+  var h = '<h3>💰 手持ちのお金</h3><div class="sub">持っているお札・硬貨の枚数をざっくり入れてね（0〜99枚）。入れていない人は「なんでも持っている」として計算します。</div>' +
+    '<div class="note" style="margin-top:8px">手持ちを変えると返し方が変わることがあります。べつのスマホの人とは、変えたあとに共有コードをもう一度送ってね。</div>';
+  ev.members.forEach(function(m, mi){
+    var c = (ev.cash || {})[m.id] || {}, total = 0;
+    W.DENOMS.forEach(function(d){ total += d * (c[d] || 0); });
+    h += '<details class="cashm"' + (total ? ' open' : '') + '><summary><b>' + esc(m.name) + '</b> <span class="sub">' + (total ? yen(total) + ' 持っている' : '入れていない') + '</span></summary><div class="cgrid">';
+    W.DENOMS.forEach(function(d){ h += '<label>' + DN[d] + '<input inputmode="numeric" id="cs_' + mi + '_' + d + '" value="' + (c[d] || '') + '" placeholder="0"></label>'; });
+    h += '</div></details>';
+  });
+  h += '<div style="height:12px"></div><button class="btn" onclick="saveCash()">保存</button><div style="height:8px"></div><button class="btn sec" onclick="closeSheet()">やめる</button>';
+  sheet(h);
+}
+function saveCash(){
+  var ev = getEv(), cash = {};
+  ev.members.forEach(function(m, mi){
+    var c = {};
+    W.DENOMS.forEach(function(d){ var v = Math.floor(toYen(document.getElementById('cs_' + mi + '_' + d).value)); if (v > 0 && v <= 99) c[d] = v; });
+    if (Object.keys(c).length) cash[m.id] = c;
+  });
+  // 変えると、すでに入れたチェックが合わなくなるときは、先に聞く
+  var keys = {}; W.settleCash(W.finalBalances(ev).bal, cash).forEach(function(x){ keys[trKey(x)] = 1; });
+  var lost = Object.keys(ev.done || {}).filter(function(k){ return !keys[k]; });
+  if (lost.length && !confirm('手持ちを変えると、返し方が変わって、すでに入れたチェックが ' + lost.length + ' 件きえます。いいですか？')) return;
+  lost.forEach(function(k){ delete ev.done[k]; });
+  ev.cash = cash; save(); closeSheet(); render();
+}
+
+// ---- 確認コード（べつのスマホ） ----
+function codeBlock(ev, k, side, ts, x){
+  var code = W.makeCode(ev.id, k, side, ts);
+  var label = side === 'r' ? '受け取りコード' : '払ったコード';
+  var msg = '【わりかん確認コード】「' + ev.name + '」' + nameOf(ev, x.from) + ' → ' + nameOf(ev, x.to) + ' ' + yen(x.amount) + '\n' + label + '：' + code + '\n（わりかんメモの「確認コードを読みこむ」に入れてね）';
+  return '<div class="note" style="margin-top:10px"><b>' + label + '</b>（' + fmtT(ts) + 'にチェック）<div class="code">' + esc(code) + '</div>' +
+    '<button class="btn sec sm" data-msg="' + esc(msg) + '" onclick="copyText(this.dataset.msg)">📋 LINE などで送る文をコピー</button></div>';
+}
+function codeSheet(k){
+  var ev = getEv(), x = calc(ev).tr.filter(function(t){ return trKey(t) === k; })[0];
+  if (!x) return;
+  var d = (ev.done || {})[k] || {p:0, r:0};
+  var h = '<h3>🔑 確認コード</h3><div class="sub"><b>' + esc(nameOf(ev, x.from)) + '</b> → <b>' + esc(nameOf(ev, x.to)) + '</b>　' + yen(x.amount) + '</div>' +
+    '<div class="note" style="margin-top:8px">べつのスマホの人に「チェックしたよ」を伝えるコードです。<br>① <b>受け取る人</b>が、自分のスマホで「受け取った」をチェック<br>② 出てくる「受け取りコード」を LINE などで送る<br>③ <b>払う人</b>が「確認コードを読みこむ」に入れる → 両方チェックになります<br>（べつのスマホとは、先に「共有コード」で同じわりかんを持っておいてね）</div>';
+  if (d.r) h += codeBlock(ev, k, 'r', d.r, x);
+  if (d.p) h += codeBlock(ev, k, 'p', d.p, x);
+  if (!d.r && !d.p) h += '<div class="sub" style="margin-top:10px">先に、このスマホで自分の側（「払った」か「受け取った」）をチェックすると、コードが出ます。</div>';
+  h += '<div style="height:12px"></div><button class="btn sec" onclick="readCodeSheet()">🔑 友だちのコードを読みこむ</button><div style="height:8px"></div><button class="btn sec" onclick="closeSheet()">とじる</button>';
+  sheet(h);
+}
+function readCodeSheet(){
+  sheet('<h3>🔑 確認コードを読みこむ</h3><div class="sub">友だちから届いたコード（例：R-LQ3ZX8AB-K2M9FD）を貼ってね。文ごと貼ってもOK。</div>' +
+    '<textarea id="codeIn" rows="3" style="margin-top:10px" placeholder="R-XXXXXXXX-XXXXXX"></textarea><div class="err" id="codeErr"></div>' +
+    '<div style="height:10px"></div><button class="btn" onclick="doReadCode()">読みこむ</button><div style="height:8px"></div><button class="btn sec" onclick="closeSheet()">やめる</button>');
+}
+function doReadCode(){
+  var ev = getEv(), m = /[RP]-[0-9A-Za-z]+-[0-9A-Za-z]{6}/i.exec(document.getElementById('codeIn').value || '');
+  var err = document.getElementById('codeErr');
+  if (!m) { err.textContent = 'コードが見つからないよ'; return; }
+  var tr = calc(ev).tr;
+  for (var i = 0; i < tr.length; i++) {
+    var r = W.readCode(ev, trKey(tr[i]), m[0], Date.now());
+    if (r.ok) {
+      save(); closeSheet(); render();
+      toast('✅ ' + nameOf(ev, tr[i].from) + ' → ' + nameOf(ev, tr[i].to) + ' を両方チェックしたよ');
+      return;
+    }
+  }
+  err.textContent = 'このわりかんのコードじゃないみたい（べつのわりかんや、金額が変わったあとのコードかも）';
+}
+
+// ---- 共有コード（サーバーなし。コピーした文で、べつのスマホにわたす） ----
+function copyShare(){
+  var ev = getEv(), code = W.encodeEvent(ev);
+  if (!code) { toast('共有コードにできなかった（支払いを確かめてね）'); return; }
+  copyText('【わりかん共有コード】「' + ev.name + '」\nわりかんメモの「共有コードを読みこむ」に貼ってね👇\n' + code);
+}
+function importEventSheet(){
+  sheet('<h3>📥 共有コードを読みこむ</h3><div class="sub">友だちから届いた「WK1:」で始まるコードを貼ってね。</div>' +
+    '<textarea id="impEv" rows="4" style="margin-top:10px" placeholder="WK1:..."></textarea><div class="err" id="impEvErr"></div>' +
+    '<div style="height:10px"></div><button class="btn" onclick="doImportEvent()">読みこむ</button><div style="height:8px"></div><button class="btn sec" onclick="closeSheet()">やめる</button>');
+}
+function doImportEvent(){
+  var ev2 = W.decodeEvent(document.getElementById('impEv').value);
+  if (!ev2) { document.getElementById('impEvErr').textContent = 'このアプリの共有コードじゃないみたい（コードぜんぶを貼ってね）'; return; }
+  var cur = S.events.find(function(e){ return e.id === ev2.id; });
+  if (cur) {
+    if (!confirm('同じわりかんが入っています。新しい内容にしますか？（チェックは残ります）')) return;
+    var meId = (cur.members.find(function(m){ return m.me; }) || {}).id;
+    ['name', 'date', 'payments', 'unit', 'bearer', 'bearerId', 'turn', 'cash'].forEach(function(f){ cur[f] = ev2[f]; });
+    cur.members = ev2.members.map(function(m){ return m.id === meId ? {id:m.id, name:m.name, me:true} : m; });
+    save(); closeSheet(); view.ev = cur.id; render(); toast('新しい内容にしたよ');
+    return;
+  }
+  ev2.created = Date.now(); ev2.done = {}; ev2.exported = {};
+  S.events.push(ev2); save(); view.ev = ev2.id;
+  whoAmISheet(ev2.id);
+  render();
+}
+function whoAmISheet(evId){
+  var ev = S.events.find(function(e){ return e.id === evId; });
+  sheet('<h3>あなたはだれ？</h3><div class="sub">このスマホを使っている人をえらんでね（あとから変えられます）。</div><div class="chips" style="margin-top:12px">' +
+    ev.members.map(function(m){ return '<span class="chip" onclick="setMe(\'' + m.id + '\')">' + esc(m.name) + '</span>'; }).join('') + '</div>' +
+    '<div style="height:12px"></div><button class="btn sec" onclick="closeSheet()">えらばない</button>');
+}
+function setMe(id){
+  var ev = getEv() || S.events.find(function(e){ return e.id === view.ev; });
+  ev.members.forEach(function(m){ if (m.id === id) m.me = true; else delete m.me; });
+  save(); closeSheet(); render();
+}
+
+function addMember(){
+  sheetText('メンバーを追加', '名前（あだ名でOK）', '', function(v){
+    if (!v) return;
+    var ev = getEv();
+    v.split(/[、,，\s]+/).filter(Boolean).forEach(function(nm){ ev.members.push({id:newId(), name:nm.slice(0, 12)}); });
+    save(); render();
+  }, '「たろう、はなこ」のように「、」で区切ると、まとめて入れられるよ');
+}
+function memberMenu(id){
+  var ev = getEv(), m = ev.members.find(function(x){ return x.id === id; });
+  var used = ev.payments.some(function(p){ return p.payer === id || p.people.indexOf(id) >= 0; });
+  sheet('<h3>' + esc(m.name) + '</h3><label class="f">名前</label><input type="text" id="mName" value="' + esc(m.name) + '" maxlength="12">' +
+    '<div style="height:14px"></div><button class="btn" onclick="renameMember(\'' + id + '\')">保存</button><div style="height:8px"></div>' +
+    (used ? '<div class="sub">この人は支払いに入っているので消せません（先に支払いから外してね）</div>'
+          : '<button class="btn red" onclick="delMember(\'' + id + '\')">メンバーから外す</button>') +
+    '<div style="height:8px"></div><button class="btn sec" onclick="setMe(\'' + id + '\')">' + (m.me ? '✅ この人が自分です' : 'この人を「自分」にする') + '</button>' +
+    '<div style="height:8px"></div><button class="btn sec" onclick="closeSheet()">とじる</button>');
+}
+function renameMember(id){ var ev = getEv(), m = ev.members.find(function(x){ return x.id === id; }); m.name = document.getElementById('mName').value.trim().slice(0, 12) || m.name; save(); closeSheet(); render(); }
+function delMember(id){ var ev = getEv(); ev.members = ev.members.filter(function(x){ return x.id !== id; }); save(); closeSheet(); render(); }
+
+// ---- 支払いの入力シート ----
+var ed = null;   // 入力中の支払い
+function editPayment(i){
+  var ev = getEv(), all = ev.members.map(function(m){ return m.id; });
+  var p = i >= 0 ? JSON.parse(JSON.stringify(ev.payments[i])) : {title:'', amount:NaN, payer:(ev.members.find(function(m){ return m.me; }) || ev.members[0]).id, people:all.slice(), mode:'equal', weights:{}, fixed:{}};
+  ed = {i:i, p:p};
+  drawPaySheet();
+}
+function drawPaySheet(){
+  var ev = getEv(), p = ed.p;
+  var h = '<h3>' + (ed.i >= 0 ? '支払いを直す' : '支払いを追加') + '</h3>' +
+    '<label class="f">なにに？</label><input type="text" id="pTitle" maxlength="30" placeholder="例：カラオケ代" value="' + esc(p.title) + '" oninput="ed.p.title=this.value">' +
+    '<label class="f">金額（円）</label><input id="pAmount" inputmode="numeric" placeholder="例：4800" value="' + (isNaN(p.amount) ? '' : p.amount) + '" oninput="ed.p.amount=toYen(this.value);drawPreview()">' +
+    '<label class="f">払った人</label><div class="chips">';
+  ev.members.forEach(function(m){ h += '<span class="chip' + (p.payer === m.id ? ' on' : '') + '" onclick="ed.p.payer=\'' + m.id + '\';drawPaySheet()">' + esc(m.name) + '</span>'; });
+  h += '</div><label class="f">だれの分？ <a href="#" onclick="ed.p.people=getEv().members.map(function(m){return m.id});drawPaySheet();return false">全員</a></label><div class="chips">';
+  ev.members.forEach(function(m){ h += '<span class="chip' + (p.people.indexOf(m.id) >= 0 ? ' on' : '') + '" onclick="togglePerson(\'' + m.id + '\')">' + esc(m.name) + '</span>'; });
+  h += '</div><label class="f">分け方</label><div class="seg">' +
+    ['equal:みんな同じ', 'weight:人によって変える', 'items:食べた物だけ'].map(function(s){ var a = s.split(':'); return '<button class="' + (p.mode === a[0] ? 'on' : '') + '" onclick="ed.p.mode=\'' + a[0] + '\';drawPaySheet()">' + a[1] + '</button>'; }).join('') + '</div>';
+  if (p.mode === 'weight') {
+    h += '<div class="sub" style="margin-top:6px">子どもは ×0.5、たくさん食べた人は ×1.5 など</div><div class="list">';
+    p.people.forEach(function(id){
+      var w = p.weights[id] == null ? 1 : p.weights[id];
+      h += '<div class="item"><div class="grow">' + esc(nameOf(ev, id)) + '</div><select style="width:110px" onchange="ed.p.weights[\'' + id + '\']=Number(this.value);drawPreview()">' +
+        [0, 0.5, 1, 1.5, 2, 3].map(function(x){ return '<option value="' + x + '"' + (x === w ? ' selected' : '') + '>×' + x + '</option>'; }).join('') + '</select></div>';
+    });
+    h += '</div>';
+  }
+  if (p.mode === 'items') {
+    h += '<div class="sub" style="margin-top:6px">その人だけが食べた物の金額を入れてね。残り（みんなで食べた分）は、同じに分けるよ。</div><div class="list">';
+    p.people.forEach(function(id){
+      h += '<div class="item"><div class="grow">' + esc(nameOf(ev, id)) + '</div><input inputmode="numeric" style="width:120px" placeholder="0" value="' + (p.fixed[id] || '') +
+        '" oninput="ed.p.fixed[\'' + id + '\']=toYen(this.value)||0;drawPreview()"></div>';
+    });
+    h += '</div>';
+  }
+  h += '<div id="preview" style="margin-top:12px"></div><div style="height:12px"></div>' +
+    '<button class="btn" id="pSave" onclick="savePayment()">保存</button>' +
+    (ed.i >= 0 ? '<div style="height:8px"></div><button class="btn red" onclick="delPayment()">この支払いを消す</button>' : '') +
+    '<div style="height:8px"></div><button class="btn sec" onclick="closeSheet()">やめる</button>';
+  var keepScroll = document.querySelector('.sheet') ? document.querySelector('.sheet').scrollTop : 0;
+  sheet(h);
+  document.querySelector('.sheet').scrollTop = keepScroll;
+  drawPreview();
+}
+function togglePerson(id){
+  var a = ed.p.people, k = a.indexOf(id);
+  if (k >= 0) a.splice(k, 1); else { var order = getEv().members.map(function(m){ return m.id; }); a.push(id); a.sort(function(x, y){ return order.indexOf(x) - order.indexOf(y); }); }
+  drawPaySheet();
+}
+// 入力しながら「ひとりいくら」を見せる
+function drawPreview(){
+  var el = document.getElementById('preview'); if (!el) return;
+  var ev = getEv(), r = W.calcShares(ed.p, ev), btn = document.getElementById('pSave');
+  if (isNaN(ed.p.amount)) { el.innerHTML = ''; btn.disabled = true; return; }
+  if (!r.ok) { el.innerHTML = '<div class="err">⚠️ ' + esc(r.error) + '</div>'; btn.disabled = true; return; }
+  btn.disabled = false;
+  var h = '<div class="note" style="background:var(--main2)"><b>ひとりずつの負担</b><br>';
+  ev.members.forEach(function(m){ if (m.id in r.shares) h += esc(m.name) + '：<b>' + yen(r.shares[m.id]) + '</b><br>'; });
+  el.innerHTML = h + '</div>';
+}
+function savePayment(){
+  var ev = getEv(), p = ed.p;
+  // 使っていない人の重み・金額は消しておく
+  var w = {}, f = {};
+  p.people.forEach(function(id){ if (p.weights[id] != null) w[id] = p.weights[id]; if (p.fixed[id]) f[id] = p.fixed[id]; });
+  p.weights = p.mode === 'weight' ? w : {}; p.fixed = p.mode === 'items' ? f : {};
+  p.title = (p.title || '').trim();
+  if (!W.calcShares(p, ev).ok) return;
+  if (!p.pid) p.pid = newId();   // お小遣い帳に入れるとき、行を見分けるための番号
+  if (ed.i >= 0) ev.payments[ed.i] = p; else ev.payments.push(p);
+  save(); closeSheet(); render();
+}
+function delPayment(){ if (!confirm('この支払いを消しますか？')) return; getEv().payments.splice(ed.i, 1); save(); closeSheet(); render(); }
+
+// ======================= 貸し借りメモ =======================
+var showDone = false;
+function renderLoans(hd, app){
+  hd.innerHTML = '<h1>🤝 貸し借りメモ</h1>';
+  var h = '<button class="btn" onclick="editLoan(null)">＋ 貸した・借りたをメモ</button><div style="height:12px"></div>';
+  var tot = W.loanTotals(S.loans), names = Object.keys(tot).filter(function(k){ return tot[k]; });
+  if (names.length) {
+    h += '<div class="card"><h2>いま、だれといくら？</h2><div class="list">';
+    names.sort(function(a, b){ return tot[b] - tot[a]; }).forEach(function(nm){
+      var v = tot[nm];
+      h += '<div class="item"><div class="grow"><b>' + esc(nm) + '</b><div class="sub">' + (v > 0 ? 'から返してもらう' : 'に返す') + '</div></div>' +
+        '<div class="money ' + (v > 0 ? 'plus' : 'minus') + '">' + yen(Math.abs(v)) + '</div></div>';
+    });
+    h += '</div></div>';
+  }
+  var open = S.loans.filter(function(l){ return !l.done; }), done = S.loans.filter(function(l){ return l.done; });
+  if (!S.loans.length) h += '<div class="card empty">まだメモはありません。<br>友だちに貸した・借りたお金を、<br>わすれないようにメモできます。</div>';
+  if (open.length) {
+    h += '<div class="card"><h2>まだ（' + open.length + '件）</h2><div class="list">';
+    open.sort(function(a, b){ return (a.due || '9999').localeCompare(b.due || '9999') || b.created - a.created; }).forEach(function(l){ h += loanRow(l); });
+    h += '</div></div>';
+  }
+  if (done.length) {
+    h += '<div class="card"><h2 onclick="showDone=!showDone;render()">✅ 返した・返してもらった（' + done.length + '件） ' + (showDone ? '▲' : '▼') + '</h2>';
+    if (showDone) { h += '<div class="list">'; done.sort(function(a, b){ return b.created - a.created; }).forEach(function(l){ h += loanRow(l); }); h += '</div>'; }
+    h += '</div>';
+  }
+  h += '<div class="note">💡 メモだけです。お金を送ったり、相手に知らせたりはしません。</div>';
+  app.innerHTML = h;
+}
+function loanRow(l){
+  var left = l.amount - (l.back || 0), late = !l.done && l.due && l.due < today();
+  return '<div class="item"><button class="check' + (l.done ? ' on' : '') + '" onclick="toggleLoan(\'' + l.id + '\')">' + (l.done ? '✓' : '') + '</button>' +
+    '<div class="grow" onclick="editLoan(\'' + l.id + '\')"><div><b>' + esc(l.who) + '</b> ' + (l.dir === 'lend' ? 'に<span class="plus">貸した</span>' : 'から<span class="minus">借りた</span>') + '</div>' +
+    '<div class="sub">' + esc(l.date || '') + (l.due ? '・<span class="' + (late ? 'overdue' : '') + '">返す日 ' + esc(l.due) + (late ? '（すぎてる）' : '') + '</span>' : '') +
+    (l.memo ? '・' + esc(l.memo) : '') + (l.back ? '・' + yen(l.back) + ' 返し済み' : '') + '</div></div>' +
+    '<div class="money" onclick="editLoan(\'' + l.id + '\')">' + yen(l.done ? l.amount : left) + '</div></div>';
+}
+function toggleLoan(id){ var l = S.loans.find(function(x){ return x.id === id; }); l.done = !l.done; save(); render(); }
+
+var le = null;   // 入力中の貸し借り
+function editLoan(id){
+  var l = id ? JSON.parse(JSON.stringify(S.loans.find(function(x){ return x.id === id; }))) : {id:null, who:'', dir:'lend', amount:NaN, back:0, date:today(), due:'', memo:'', done:false};
+  le = l;
+  var names = {}; S.loans.forEach(function(x){ names[x.who] = 1; }); S.events.forEach(function(e){ e.members.forEach(function(m){ if (!m.me) names[m.name] = 1; }); });
+  sheet('<h3>' + (id ? 'メモを直す' : '貸した・借りたをメモ') + '</h3>' +
+    '<div class="seg" style="margin-top:10px"><button id="dL" class="' + (l.dir === 'lend' ? 'on' : '') + '" onclick="le.dir=\'lend\';this.classList.add(\'on\');dB.classList.remove(\'on\')">💸 貸した</button>' +
+    '<button id="dB" class="' + (l.dir === 'borrow' ? 'on' : '') + '" onclick="le.dir=\'borrow\';this.classList.add(\'on\');dL.classList.remove(\'on\')">🙏 借りた</button></div>' +
+    '<label class="f">だれ？</label><input type="text" id="lWho" list="nameList" maxlength="12" value="' + esc(l.who) + '"><datalist id="nameList">' +
+    Object.keys(names).map(function(n){ return '<option value="' + esc(n) + '">'; }).join('') + '</datalist>' +
+    '<label class="f">金額（円）</label><input id="lAmt" inputmode="numeric" value="' + (isNaN(l.amount) ? '' : l.amount) + '">' +
+    '<label class="f">日付</label><input type="date" id="lDate" value="' + esc(l.date) + '">' +
+    '<label class="f">返す日（なくてもOK）</label><input type="date" id="lDue" value="' + esc(l.due) + '">' +
+    '<label class="f">メモ（なんのお金？）</label><input type="text" id="lMemo" maxlength="40" value="' + esc(l.memo) + '">' +
+    (id ? '<label class="f">そのうち、もう返した金額（一部だけ返したとき）</label><input id="lBack" inputmode="numeric" value="' + (l.back || '') + '">' : '') +
+    '<div class="err" id="lErr"></div><div style="height:12px"></div><button class="btn" onclick="saveLoan()">保存</button>' +
+    (id ? '<div style="height:8px"></div><button class="btn sec" onclick="copyText(loanText(le))">📋 やさしいお知らせ文をコピー</button>' +
+          '<div style="height:8px"></div><button class="btn red" onclick="delLoan()">このメモを消す</button>' : '') +
+    '<div style="height:8px"></div><button class="btn sec" onclick="closeSheet()">やめる</button>');
+}
+function saveLoan(){
+  var who = document.getElementById('lWho').value.trim(), amt = toYen(document.getElementById('lAmt').value);
+  var back = document.getElementById('lBack') ? (toYen(document.getElementById('lBack').value) || 0) : (le.back || 0);
+  var err = document.getElementById('lErr');
+  if (!who) { err.textContent = 'だれか入れてね'; return; }
+  if (!Number.isInteger(amt) || amt <= 0 || amt > 100000000) { err.textContent = '金額は 1 円以上の整数で入れてね'; return; }
+  if (!Number.isInteger(back) || back < 0 || back > amt) { err.textContent = '返した金額は 0〜' + amt + ' 円で入れてね'; return; }
+  le.who = who.slice(0, 12); le.amount = amt; le.back = back;
+  le.date = document.getElementById('lDate').value; le.due = document.getElementById('lDue').value; le.memo = document.getElementById('lMemo').value.trim();
+  if (back === amt) le.done = true;
+  if (le.id) { var k = S.loans.findIndex(function(x){ return x.id === le.id; }); S.loans[k] = le; }
+  else { le.id = newId(); le.created = Date.now(); S.loans.push(le); }
+  save(); closeSheet(); render();
+}
+function delLoan(){ if (!confirm('このメモを消しますか？')) return; S.loans = S.loans.filter(function(x){ return x.id !== le.id; }); save(); closeSheet(); render(); }
+function loanText(l){
+  var left = l.amount - (l.back || 0);
+  return l.dir === 'lend'
+    ? l.who + 'へ\n' + (l.date ? l.date + ' の' : '') + (l.memo ? '「' + l.memo + '」の' : '') + yen(left) + '、よゆうがあるときに返してくれるとうれしいです🙏' + (l.due ? '（' + l.due + ' までだと助かる）' : '')
+    : l.who + 'へ\n' + (l.memo ? '「' + l.memo + '」で' : '') + '借りていた ' + yen(left) + '、返します！ありがとう🙏';
+}
+
+// ======================= せってい =======================
+function renderSettings(hd, app){
+  hd.innerHTML = '<h1>⚙️ せってい</h1>';
+  app.innerHTML =
+    '<div class="card"><h2>自分の名前</h2><input type="text" id="myName" maxlength="12" value="' + esc(S.myName) + '" onchange="S.myName=this.value.trim()||\'じぶん\';save();toast(\'保存したよ\')">' +
+    '<div class="sub" style="margin-top:6px">新しいわりかんを作ると、さいしょのメンバーになるよ。あだ名でOK。</div></div>' +
+    '<div class="card"><h2>📒 お小遣い帳と連携</h2><div class="sub" style="margin-bottom:8px">自分の財布から実際に出入りしたお金を、お小遣い帳に貼れる形でコピーします（お小遣い帳には「割り勘から読みこむ」入口があります）。アプリは外に送りません。</div><button class="btn sec" onclick="exportSheet(null)">お小遣い帳用の記録をコピー</button></div>' +
+    '<div class="card"><h2>バックアップ</h2><div class="sub" style="margin-bottom:8px">データはこのスマホの中だけにあります。機種変更のときは、コピーした文をメモ帳などに残して、新しいスマホで貼りつけてね。</div>' +
+    '<button class="btn sec" onclick="copyText(JSON.stringify(S))">📋 データをコピー</button><div style="height:8px"></div>' +
+    '<button class="btn sec" onclick="importData()">📥 コピーしたデータを読みこむ</button></div>' +
+    '<div class="card"><h2>このアプリについて</h2><div class="note">・<b>計算とメモだけ</b>のアプリです。本当のお金は動きません（送金・支払い・銀行や電子マネーとはつながりません）。<br>' +
+    '・名前などは、このスマホの中だけに保存されます。インターネットには送りません。<br>・返す回数がいちばん少なくなるように計算しています。</div>' +
+    '<div class="sub" style="margin-top:10px">ホーム画面に置くと、アプリのように使えます（Safari の 共有 → ホーム画面に追加）。</div></div>' +
+    '<div class="card"><button class="btn red" onclick="wipe()">ぜんぶ消す</button></div>';
+}
+function importData(){
+  sheet('<h3>データを読みこむ</h3><div class="sub">いまのデータは、読みこんだデータに置きかわります。</div><textarea id="imp" rows="6" style="margin-top:10px"></textarea>' +
+    '<div class="err" id="impErr"></div><div style="height:10px"></div><button class="btn" onclick="doImport()">読みこむ</button><div style="height:8px"></div><button class="btn sec" onclick="closeSheet()">やめる</button>');
+}
+function doImport(){
+  var d; try { d = JSON.parse(document.getElementById('imp').value); } catch (e) {}
+  if (!d || d.v !== 1 || !Array.isArray(d.events) || !Array.isArray(d.loans)) { document.getElementById('impErr').textContent = 'このアプリのデータではないみたい'; return; }
+  S = d; save(); closeSheet(); render(); toast('読みこんだよ');
+}
+function wipe(){ if (!confirm('わりかんも貸し借りメモも、ぜんぶ消します。もとにもどせません。いいですか？')) return; localStorage.removeItem(KEY); S = load(); view = {tab:'settings', ev:null}; render(); toast('ぜんぶ消したよ'); }
+
+// ======================= シート（下から出る入力画面） =======================
+function sheet(html){
+  var bg = document.querySelector('.sheetBg');
+  if (!bg) { bg = document.createElement('div'); bg.className = 'sheetBg'; bg.innerHTML = '<div class="sheet"></div>'; bg.addEventListener('click', function(e){ if (e.target === bg) closeSheet(); }); document.body.appendChild(bg); }
+  bg.querySelector('.sheet').innerHTML = html;
+}
+function closeSheet(){ var bg = document.querySelector('.sheetBg'); if (bg) bg.remove(); }
+function sheetText(title, label, val, cb, hint){
+  sheet('<h3>' + esc(title) + '</h3><label class="f">' + esc(label) + '</label><input type="text" id="stx" maxlength="60" value="' + esc(val) + '">' +
+    (hint ? '<div class="sub" style="margin-top:6px">' + esc(hint) + '</div>' : '') +
+    '<div style="height:12px"></div><button class="btn" id="stOk">OK</button><div style="height:8px"></div><button class="btn sec" onclick="closeSheet()">やめる</button>');
+  var inp = document.getElementById('stx');
+  function go(){ var v = inp.value.trim(); closeSheet(); cb(v); }
+  document.getElementById('stOk').onclick = go;
+  inp.addEventListener('keydown', function(e){ if (e.key === 'Enter') go(); });
+  setTimeout(function(){ inp.focus(); }, 50);
+}
+
+// ======================= アイコン（ホーム画面用。その場で絵を作る） =======================
+function makeIcon(){
+  try {
+    var c = document.createElement('canvas'); c.width = c.height = 180; var g = c.getContext('2d');
+    g.fillStyle = '#0f9d74'; g.fillRect(0, 0, 180, 180);
+    g.fillStyle = '#fff'; g.font = 'bold 96px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('¥', 90, 84);
+    g.font = 'bold 28px sans-serif'; g.fillText('わりかん', 90, 148);
+    var url = c.toDataURL('image/png');
+    var a = document.createElement('link'); a.rel = 'apple-touch-icon'; a.href = url; document.head.appendChild(a);
+    var f = document.createElement('link'); f.rel = 'icon'; f.href = url; document.head.appendChild(f);
+    var man = {name:'わりかんメモ', short_name:'わりかん', start_url:location.href.split('?')[0], display:'standalone', background_color:'#f3f6f5', theme_color:'#0f9d74',
+      icons:[{src:url, sizes:'180x180', type:'image/png'}]};
+    var m = document.createElement('link'); m.rel = 'manifest'; m.href = 'data:application/manifest+json,' + encodeURIComponent(JSON.stringify(man)); document.head.appendChild(m);
+  } catch (e) {}
+}
+
+// ======================= はじまり =======================
+document.querySelectorAll('#tabs button').forEach(function(b){ b.onclick = function(){ view = {tab:b.dataset.tab, ev:null}; closeSheet(); render(); window.scrollTo(0, 0); }; });
+S = load();
+makeIcon();
+if (/[?&]test\b/.test(location.search)) {
+  // 計算の自動チェックを画面に出す（データにはさわらない）
+  document.getElementById('hd').innerHTML = '<h1>🧪 計算チェック</h1>';
+  var t0 = performance.now(), res = W.selfTest(3000);
+  document.getElementById('app').innerHTML = '<div class="card"><div class="big">' + (res.ok ? '✅ ぜんぶ合格' : '❌ まちがいあり') + '</div><div class="sub">' +
+    res.checks.toLocaleString() + ' 回チェック・' + Math.round(performance.now() - t0) + 'ms</div><div id="testOut">' + esc(res.fails.join('\n')) + '</div></div>';
+  window.TEST_RESULT = res;
+} else render();
+</script>
+</body>
+</html>
