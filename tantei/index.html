@@ -1,0 +1,1101 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta name="robots" content="noindex,nofollow">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>4分の名探偵</title>
+<style>
+:root{--bg:#f4efe4;--paper:#fffdf6;--ink:#2a2520;--sub:#7a6f62;--line:#d9cfbd;--accent:#b4462f;--ok:#2f7d4f;--sel:#ffe39a;--rip:#cfc4ae;}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif;-webkit-text-size-adjust:100%}
+#app{max-width:520px;margin:0 auto;padding:12px 14px 120px}
+h1{font-size:26px;margin:18px 0 4px;letter-spacing:2px}
+h2{font-size:17px;margin:18px 0 8px;border-left:5px solid var(--accent);padding-left:8px}
+.sub{color:var(--sub);font-size:13px}
+button{font:inherit;border:2px solid var(--ink);background:var(--paper);border-radius:10px;padding:10px 14px;cursor:pointer;color:var(--ink)}
+button.main{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:bold}
+button:disabled{opacity:.4}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.box{background:var(--paper);border:1.5px solid var(--line);border-radius:12px;padding:12px;margin:8px 0}
+.rules li{margin:4px 0;font-size:14px;line-height:1.5}
+.chips span{display:inline-block;background:#ece3d1;border-radius:8px;padding:3px 8px;margin:2px;font-size:13px}
+.chips span.scene{background:var(--accent);color:#fff}
+.card{background:var(--paper);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;margin:6px 0;cursor:pointer;line-height:1.55;position:relative;font-size:15px}
+.card .t{font-size:12px;color:var(--sub);margin-bottom:2px}
+.card.sel{background:var(--sel);border-color:#d6a400;box-shadow:0 0 0 2px #d6a400}
+.card.torncard{border-style:dashed;border-color:#a8977a;background:repeating-linear-gradient(-45deg,var(--paper) 0 12px,#fbf6ea 12px 14px)}
+.rip{display:inline-block;background:var(--rip);color:transparent;border-radius:2px;min-width:2.2em;clip-path:polygon(0 15%,12% 0,25% 20%,38% 2%,52% 22%,66% 0,80% 18%,92% 3%,100% 15%,100% 85%,90% 100%,76% 82%,62% 100%,48% 80%,34% 98%,20% 80%,8% 100%,0 85%);margin:0 1px}
+.fill{color:#2b55a8;font-family:"Klee","Hiragino Maru Gothic ProN",cursive;border-bottom:1.5px dashed #2b55a8;padding:0 2px}
+.how{font-size:12px;color:#8a6d3b;margin-top:4px}
+.smallbtn{font-size:12px;padding:4px 8px;border-width:1.5px;margin-top:6px;margin-right:4px}
+.person{display:flex;align-items:center;gap:8px;margin:14px 0 2px}
+.av{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:bold;flex:none}
+.say{margin-left:20px}
+.say::before{content:"💬";position:absolute;left:-22px;top:9px}
+#bar{position:fixed;left:0;right:0;bottom:0;background:rgba(42,37,32,.95);color:#fff;padding:10px 14px calc(10px + env(safe-area-inset-bottom));display:flex;gap:8px;align-items:center;justify-content:center;z-index:5}
+#bar button{border-color:#fff}
+#bar .info{font-size:13px;flex:1;max-width:160px}
+#timer{position:sticky;top:0;background:var(--bg);padding:6px 0;font-size:20px;font-weight:bold;z-index:4;display:flex;justify-content:space-between;align-items:center}
+#timer.low{color:var(--accent)}
+#toast{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);background:var(--ink);color:#fff;padding:14px 18px;border-radius:12px;font-size:16px;z-index:20;display:none;max-width:86%;text-align:center;line-height:1.5}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:10;display:flex;align-items:flex-end;justify-content:center}
+.modal .in{background:var(--bg);width:100%;max-width:520px;max-height:88vh;overflow:auto;border-radius:16px 16px 0 0;padding:16px 14px 30px}
+.opt{display:block;width:100%;text-align:left;margin:5px 0}
+.opt.on{background:var(--sel);border-color:#d6a400}
+.contra{font-size:14px;background:#fff3ef;border:1.5px solid #e0a796;border-radius:10px;padding:8px 10px;margin:6px 0}
+.step{font-size:14px;line-height:1.55;padding:6px 8px;border-left:3px solid var(--line);margin:4px 0}
+.step.hl{border-left-color:var(--accent);background:#fff3ef}
+.score{font-size:44px;font-weight:bold;text-align:center;margin:6px 0}
+.okc{color:var(--ok)}.ngc{color:var(--accent)}
+.diff button.on{background:var(--ink);color:#fff}
+</style>
+</head>
+<body>
+<script id="engine">
+// =====================================================================
+//  4分の名探偵 — 事件の自動生成エンジン
+//  ・事件（だれが・いつ・どこにいたか）をまるごと作る
+//  ・「ソルバー（答えをさがすプログラム）」で、答えがちょうど1つか確かめる
+//  ・「人間ソルバー」で、画面のルールだけを使って順番に推理して解けるか確かめる
+//  ・やぶれた手がかり（欠けた手がかり）があっても解けるか確かめる
+//  画面（DOM）は使わないので、node でもそのまま動く
+// =====================================================================
+const DT = (() => {
+'use strict';
+
+// ---- 乱数（種＝シードが同じなら、毎回同じ事件になる） ----
+function makeRng(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const ri = (r, n) => Math.floor(r() * n);
+const pick = (r, a) => a[ri(r, a.length)];
+function shuffle(r, a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = ri(r, i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+const range = n => [...Array(n).keys()];
+
+// ---- むずかしさ ----
+// minSteps=解くのに必要な推理の手数（これより短い事件は出さない）
+// N=人数 S=時刻の数（15分ごと） P=場所の数 twists=「うその理由」のしかけの数 torn=やぶれた手がかりの数 fluff=関係ない手がかりの数
+const DIFF = {
+  easy:   { N: 4, S: 4, P: 5, twists: 0, torn: 1, fluff: 1, clubs: 2, minSteps: 4, label: 'かんたん' },
+  normal: { N: 5, S: 5, P: 6, twists: 1, torn: 1, fluff: 2, clubs: 3, minSteps: 5, label: 'ふつう' },
+  hard:   { N: 6, S: 5, P: 7, twists: 2, torn: 2, fluff: 2, clubs: 3, minSteps: 7, label: 'むずかしい' },
+};
+
+// ---- 名前・場所・事件のもと（ぜんぶ作りもの） ----
+// 最初の字や最後の字が同じ名前を入れておく（やぶれた名前が「だれか」分からなくなるように）
+const NAME_GROUPS = [
+  ['あおい', 'あきら', 'あやか', 'あゆむ'], ['さくら', 'さとし', 'さき', 'さほ'], ['けんた', 'けいご', 'けいた'],
+  ['ゆうき', 'ゆい', 'ゆうと', 'ゆな'], ['はると', 'はるか', 'はな'], ['みなみ', 'みつき', 'みお'],
+  ['そうた', 'そら', 'そうま'], ['りく', 'りん', 'りお'], ['かいと', 'かな', 'かえで'], ['たくみ', 'たいが', 'たまき'],
+];
+const CLUBS = ['美術部', '吹奏楽部', 'サッカー部', '科学部', 'バスケ部', '書道部'];
+const PLACE_POOL = ['音楽室', '理科室', '図書室', '美術室', '体育館', '保健室', '家庭科室', '職員室', '放送室', '購買', '中庭', 'パソコン室'];
+const SCENES = [
+  { pl: '音楽室', item: '合唱コンクールのトロフィー' },
+  { pl: '理科室', item: 'アンモナイトの化石' },
+  { pl: '美術室', item: '文化祭のポスターの原画' },
+  { pl: '家庭科室', item: '調理部が焼いたクッキー（ぜんぶ）' },
+  { pl: '図書室', item: '予約100人待ちのまんが' },
+  { pl: '放送室', item: '放送部のマイク' },
+  { pl: '体育館', item: 'バスケ部の優勝カップ' },
+  { pl: 'パソコン室', item: '文化祭の動画が入ったUSBメモリ' },
+];
+// 場所ごとの「記録」（ないところは写真になる）
+const RECORDS = {
+  '図書室': ['図書室の貸し出しカード', '本を1さつ借りた'],
+  '保健室': ['保健室の来室ノート', '「おなかがいたい」'],
+  '職員室': ['職員室の入室名簿', 'プリントを出しにきた'],
+  '購買': ['購買のレシートのひかえ', 'メロンパン 1こ'],
+  '放送室': ['放送室の使用ノート', 'お昼の放送の練習'],
+  'パソコン室': ['パソコンのログイン記録', 'ログイン'],
+};
+const TEACHERS = ['山田先生', '森先生', '川口先生', '小林先生', '石井先生', '大野先生'];
+const SECRET_WHY = [
+  'こっそり文化祭のダンスを練習していた', 'すきな人にわたす手紙を書いていた',
+  'テストの点が悪くて、ひとりで落ちこんでいた', '友だちの誕生日のサプライズを準備していた',
+  'ねこの動画を見ていた（校内でスマホは禁止）',
+];
+
+// ---- 時刻 ----
+const BASE = 15 * 60 + 30; // 3時30分から
+function hm(idx) { const m = BASE + 15 * idx; return [Math.floor(m / 60) - 12, m % 60]; }
+function timeLabel(idx) { const [h, m] = hm(idx); return `${h}時${String(m).padStart(2, '0')}分`; }
+
+// =====================================================================
+//  手がかりの「意味」（ソルバーが読むのはここだけ。画面の文もここから作る）
+//  場所は番号。fact = { p:人, s:時刻, pl:場所, neg:「いなかった」なら true }
+// =====================================================================
+function val(cl, f, combo) { // combo = やぶれた所に「仮に入れる答え」
+  if (combo && combo.has(cl.id)) { const v = combo.get(cl.id); if (cl.torn && cl.torn.field === f) return v; }
+  return cl[f];
+}
+// 証言の時刻のずれ（うで時計がおくれていた人）
+function kOf(cs, clues, by, combo) {
+  const w = clues.find(c => c.kind === 'watch' && c.p === by);
+  if (!w) return 0;
+  return val(w, 'k', combo);
+}
+// 証言が言っていること（本当の時刻になおしたもの）
+function sayFacts(cs, say, k) {
+  const out = [];
+  for (let st = say.s1; st <= say.s2; st++) {
+    const s = st + k;
+    if (s < 0 || s >= cs.S) continue; // 事件の時間の外は関係ない
+    if (say.type === 'self') out.push({ p: say.by, s, pl: say.pl });
+    else if (say.type === 'with') { out.push({ p: say.by, s, pl: say.pl }); out.push({ p: say.q, s, pl: say.pl }); }
+    else if (say.type === 'saw') out.push({ p: say.q, s, pl: say.pl });
+    else if (say.type === 'empty') {
+      out.push({ p: say.by, s, pl: say.pl });
+      for (let x = 0; x < cs.N; x++) if (x !== say.by) out.push({ p: x, s, pl: say.pl, neg: true });
+    }
+  }
+  return out;
+}
+function mentions(say) { return (say.type === 'with' || say.type === 'saw') ? say.q : null; }
+function isFriend(clues, a, b) { return clues.some(c => c.kind === 'friend' && ((c.p === a && c.q === b) || (c.p === b && c.q === a))); }
+function isSecret(clues, p) { return clues.some(c => c.kind === 'secret' && c.p === p); }
+
+// =====================================================================
+//  ソルバー①（ぜんぶためす）：犯人 c・事件の時刻 T・やぶれた所の答え をぜんぶためして、
+//  むじゅんしない組み合わせを全部さがす
+// =====================================================================
+function worldOK(cs, clues, c, T, combo) {
+  const N = cs.N, S = cs.S, ALL = (1 << cs.P) - 1, SC = 1 << cs.scene;
+  const dom = new Array(N * S).fill(ALL); // dom = その人がその時刻にいられる場所
+  // ルール：事件の時刻に現場にいたのは犯人ひとりだけ
+  for (let p = 0; p < N; p++) dom[p * S + T] &= (p === c ? SC : ~SC);
+  for (const cl of clues) {
+    switch (cl.kind) {
+      case 'at': { const p = val(cl, 'p', combo), s = val(cl, 's', combo), pl = val(cl, 'pl', combo); dom[p * S + s] &= (1 << pl); break; }
+      case 'there': if (!(T > val(cl, 's', combo))) return false; break; // まだあった → 事件はそのあと
+      case 'gone': if (!(T < val(cl, 's', combo))) return false; break;  // もうなかった → 事件はその前
+      case 'noise': if (T !== val(cl, 's', combo)) return false; break;  // 物音 → 事件の時刻
+      case 'trait': if (cs.persons[c].club !== val(cl, 'club', combo)) return false; break;
+      case 'say': {
+        const by = cl.by;
+        if (by === c) break;                       // 犯人は何を言ってもよい
+        if (isSecret(clues, by)) break;            // かくしごとの人は、うそかもしれない
+        const q = mentions(cl);
+        if (q !== null && q === c && isFriend(clues, by, q)) break; // 親友が犯人なら、かばうかもしれない
+        const k = kOf(cs, clues, by, combo);
+        for (const f of sayFacts(cs, cl, k)) dom[f.p * S + f.s] &= f.neg ? ~(1 << f.pl) : (1 << f.pl);
+        break;
+      }
+    }
+  }
+  for (let i = 0; i < dom.length; i++) if ((dom[i] & ALL) === 0) return false;
+  return true;
+}
+function* combos(clues) {
+  const torn = clues.filter(c => c.torn);
+  const idx = torn.map(() => 0);
+  while (true) {
+    const m = new Map(); torn.forEach((c, i) => m.set(c.id, c.torn.cands[idx[i]]));
+    yield m;
+    let i = 0;
+    while (i < torn.length) { idx[i]++; if (idx[i] < torn[i].torn.cands.length) break; idx[i] = 0; i++; }
+    if (i >= torn.length) return;
+  }
+}
+function solveAll(cs, clues) {
+  const out = [];
+  for (const combo of combos(clues))
+    for (let c = 0; c < cs.N; c++)
+      for (let T = 0; T < cs.S; T++)
+        if (worldOK(cs, clues, c, T, combo)) out.push({ c, T, combo });
+  return out;
+}
+// 答えがちょうど1つで、しかも本当の答えと同じか
+function uniqueTruth(cs, clues) {
+  const w = solveAll(cs, clues);
+  if (!w.length) return false;
+  if (!w.every(x => x.c === cs.truth.c)) return false;
+  const truthCombo = new Map(clues.filter(c => c.torn).map(c => [c.id, c[c.torn.field]]));
+  return worldOK(cs, clues, cs.truth.c, cs.truth.T, truthCombo);
+}
+// やぶれた所の答えが1つに決まるか
+function tornDeducible(cs, clues) {
+  const w = solveAll(cs, clues);
+  for (const cl of clues.filter(c => c.torn)) {
+    const truthV = cl[cl.torn.field];
+    if (!w.every(x => x.combo.get(cl.id) === truthV)) return false;
+  }
+  return w.length > 0;
+}
+
+// =====================================================================
+//  ソルバー②（人間ソルバー）：画面に書いてあるルールだけで、1歩ずつ推理する。
+//  「もし〜だったら」と場合分けはしない。これで解ける事件だけを出す。
+//  log に推理の道すじを残す（答え合わせの「解説」になる）
+// =====================================================================
+function humanSolve(cs, clues) {
+  const N = cs.N, S = cs.S, P = cs.P, ALL = (1 << P) - 1, SC = 1 << cs.scene;
+  const C = new Set(range(N));       // まだ犯人かもしれない人
+  let Tset = new Set(range(S));      // 事件の時刻の候補
+  const dom = new Array(N * S).fill(ALL);
+  const src = new Array(N * S).fill(null); // その場所が分かった手がかり
+  const comps = new Map();           // やぶれた手がかり → 答えの候補
+  for (const cl of clues) if (cl.torn) comps.set(cl.id, cl.torn.cands.slice());
+  const log = [], contras = [];
+  let changed = true, steps = 0, ok = true;
+
+  const resolved = cl => !cl.torn || comps.get(cl.id).length === 1;
+  const comboNow = () => { const m = new Map(); for (const [id, a] of comps) if (a.length === 1) m.set(id, a[0]); return m; };
+  const kNow = by => { const w = clues.find(c => c.kind === 'watch' && c.p === by); if (!w) return 0; if (!resolved(w)) return undefined; return val(w, 'k', comboNow()); };
+  const trusted = say => {
+    if (C.has(say.by) || isSecret(clues, say.by)) return false;
+    const q = mentions(say);
+    if (q !== null && isFriend(clues, say.by, q) && C.has(q)) return false;
+    return kNow(say.by) !== undefined;
+  };
+  function restrict(p, s, mask, from) {
+    const i = p * S + s, nd = dom[i] & mask;
+    if (nd !== dom[i]) { dom[i] = nd; if (!src[i] || (nd & (nd - 1)) === 0) src[i] = from; changed = true; if (nd === 0) ok = false; }
+  }
+  const factMask = f => f.neg ? (ALL & ~(1 << f.pl)) : (1 << f.pl);
+  const factBad = f => f.neg ? dom[f.p * S + f.s] === (1 << f.pl) : (dom[f.p * S + f.s] & (1 << f.pl)) === 0;
+  const setT = (ns, why) => { if (ns.size < Tset.size) { Tset = ns; changed = true; log.push({ t: 'time', why, T: [...ns] }); steps++; } };
+
+  let guard = 0, solvedAt = null;
+  // 解けたか（犯人が1人・やぶれた所がぜんぶうまった・犯人のむじゅんを見つけた）
+  const solvedNow = () => C.size === 1 && [...comps.values()].every(a => a.length === 1) && contras.some(x => x.by === [...C][0] && x.direct);
+  while (changed && guard++ < 300 && ok) {
+    if (solvedAt === null && solvedNow()) solvedAt = log.length;
+    changed = false;
+    // (1) 物の手がかりはぜんぶ本当
+    for (const cl of clues) {
+      if (!resolved(cl)) continue;
+      const cb = comboNow();
+      if (cl.kind === 'at') restrict(val(cl, 'p', cb), val(cl, 's', cb), 1 << val(cl, 'pl', cb), cl.id);
+      else if (cl.kind === 'there') { const s = val(cl, 's', cb); setT(new Set([...Tset].filter(t => t > s)), cl.id); }
+      else if (cl.kind === 'gone') { const s = val(cl, 's', cb); setT(new Set([...Tset].filter(t => t < s)), cl.id); }
+      else if (cl.kind === 'noise') { const s = val(cl, 's', cb); setT(new Set([...Tset].filter(t => t === s)), cl.id); }
+      else if (cl.kind === 'trait') {
+        const club = val(cl, 'club', cb);
+        for (const p of [...C]) if (cs.persons[p].club !== club) { C.delete(p); changed = true; steps++; log.push({ t: 'trait', p, cl: cl.id }); }
+      }
+    }
+    // (2) 犯人ではないと分かった人の証言は本当（時計のずれはなおす）
+    for (const cl of clues) {
+      if (cl.kind !== 'say' || !trusted(cl)) continue;
+      if (!cl._used) { /* 記録用 */ }
+      for (const f of sayFacts(cs, cl, kNow(cl.by))) {
+        const before = dom[f.p * S + f.s];
+        restrict(f.p, f.s, factMask(f), cl.id);
+        if (before !== dom[f.p * S + f.s] && !log.some(e => e.t === 'trust' && e.cl === cl.id)) { log.push({ t: 'trust', cl: cl.id, by: cl.by }); steps++; }
+      }
+    }
+    // (3) むじゅん：まだ信じられない証言が、分かっていることとぶつかる → その人は「理由のないうそ」
+    for (const cl of clues) {
+      if (cl.kind !== 'say' || trusted(cl) || isSecret(clues, cl.by)) continue;
+      const k = kNow(cl.by); if (k === undefined) continue;
+      const bad = sayFacts(cs, cl, k).find(factBad);
+      if (!bad) continue;
+      const sus = new Set([cl.by]);
+      const q = mentions(cl);
+      if (q !== null && isFriend(clues, cl.by, q)) sus.add(q); // 親友をかばったのかもしれない
+      const nc = [...C].filter(p => sus.has(p));
+      // 見つけたむじゅんは、順番に関係なく1回だけ記録する
+      if (!contras.some(x => x.say === cl.id)) {
+        const removed = [...C].filter(p => !sus.has(p));
+        // 相手のカード：もう信じられるカードの中で、この証言と「直接」ぶつかるもの（むじゅん？ボタンで通るペア）
+        const known = y => y !== cl && (y.kind === 'at' ? resolved(y) : (y.kind === 'say' && trusted(y)));
+        const partner = clues.find(y => known(y) && directConflict(cs, clues, cl, y));
+        const other = partner ? partner.id : src[bad.p * S + bad.s];
+        log.push({ t: 'contra', cl: cl.id, by: cl.by, with: other, direct: !!partner, fact: bad, sus: [...sus], removed });
+        contras.push({ say: cl.id, by: cl.by, with: other, direct: !!partner });
+        steps++; changed = true;
+      }
+      if (nc.length < C.size) { C.clear(); nc.forEach(p => C.add(p)); changed = true; }
+    }
+    // (4) 事件の時刻と現場のルール
+    if (Tset.size === 1) {
+      const t = [...Tset][0];
+      for (let p = 0; p < N; p++) if (!C.has(p)) restrict(p, t, ALL & ~SC, 'rule');
+      if (C.size === 1) restrict([...C][0], t, SC, 'rule');
+    }
+    for (const p of [...C]) {
+      if ([...Tset].every(t => (dom[p * S + t] & SC) === 0)) {
+        C.delete(p); changed = true; steps++;
+        log.push({ t: 'alibi', p, T: [...Tset], cells: [...Tset].map(t => ({ s: t, dom: dom[p * S + t], src: src[p * S + t] })) });
+      }
+    }
+    {
+      const ns = new Set([...Tset].filter(t => {
+        if (![...C].some(p => dom[p * S + t] & SC)) return false;               // 現場にいられる「犯人候補」がいない
+        if (range(N).some(p => !C.has(p) && dom[p * S + t] === SC)) return false; // 犯人じゃない人が現場にいた時刻は、事件の時刻ではない
+        return true;
+      }));
+      setT(ns, 'scene');
+    }
+    // (5) やぶれた所：ほかの手がかりとむじゅんする答えを消していく
+    for (const cl of clues) {
+      if (!cl.torn) continue;
+      const cands = comps.get(cl.id);
+      if (cands.length <= 1) continue;
+      const keep = cands.filter(v => {
+        const cb = new Map([[cl.id, v]]);
+        if (cl.kind === 'at') { const p = val(cl, 'p', cb), s = val(cl, 's', cb), pl = val(cl, 'pl', cb); return (dom[p * S + s] & (1 << pl)) !== 0; }
+        if (cl.kind === 'there') return [...Tset].some(t => t > v);
+        if (cl.kind === 'gone') return [...Tset].some(t => t < v);
+        if (cl.kind === 'noise') return Tset.has(v);
+        if (cl.kind === 'trait') return [...C].some(p => cs.persons[p].club === v);
+        if (cl.kind === 'watch') {
+          const by = cl.p;
+          if (C.has(by)) return true; // まだ犯人かもしれない人なら、決められない
+          return clues.filter(x => x.kind === 'say' && x.by === by && !(mentions(x) !== null && isFriend(clues, by, mentions(x)) && C.has(mentions(x))))
+            .every(x => !sayFacts(cs, x, v).some(factBad));
+        }
+        return true;
+      });
+      if (keep.length < cands.length && keep.length > 0) {
+        comps.set(cl.id, keep); changed = true; steps++;
+        if (keep.length === 1) log.push({ t: 'torn', cl: cl.id, v: keep[0] });
+      }
+      if (keep.length === 0) ok = false;
+    }
+  }
+  if (solvedAt === null && solvedNow()) solvedAt = log.length;
+  if (solvedAt !== null) log.length = solvedAt;
+  const culprit = C.size === 1 ? [...C][0] : null;
+  const tornDone = [...comps.values()].every(a => a.length === 1);
+  const contraOK = culprit !== null && contras.some(x => x.by === culprit && x.direct);
+  return { ok: ok && culprit !== null && tornDone && contraOK, sound: ok, culprit, C: [...C], T: [...Tset], comps, log, steps: log.length, contras };
+}
+
+// =====================================================================
+//  2まいのカードが「直接むじゅん」しているか（画面の「むじゅん？」ボタン）
+// =====================================================================
+function factsOfCard(cs, clues, cl) {
+  if (cl.kind === 'at') return [{ p: cl.p, s: cl.s, pl: cl.pl }];
+  if (cl.kind === 'say') return sayFacts(cs, cl, kOf(cs, clues, cl.by, null));
+  return [];
+}
+function directConflict(cs, clues, a, b) {
+  if (a.kind !== 'say' && b.kind !== 'say') return null;
+  const fa = factsOfCard(cs, clues, a), fb = factsOfCard(cs, clues, b);
+  let hit = false;
+  for (const x of fa) for (const y of fb) {
+    if (x.p !== y.p || x.s !== y.s) continue;
+    if (!x.neg && !y.neg && x.pl !== y.pl) hit = true;
+    if (x.neg !== y.neg && x.pl === y.pl) hit = true;
+  }
+  if (!hit) return null;
+  // どちらがうそか（本当の世界とくらべる）
+  const isFalse = cl => factsOfCard(cs, clues, cl).some(f => f.neg ? cs.truth.loc[f.p][f.s] === f.pl : cs.truth.loc[f.p][f.s] !== f.pl);
+  const liarCard = isFalse(a) ? a : (isFalse(b) ? b : null);
+  return { liar: liarCard ? liarCard.by : null, liarCard: liarCard ? liarCard.id : null };
+}
+
+// =====================================================================
+//  やぶれ方（どこを、どう見せるか）
+// =====================================================================
+function tearOptions(cs, cl) {
+  const opts = [];
+  const add = (field, pos, vis, cands) => { if (cands.length >= 2 && cands.length <= 4 && cands.includes(cl[field])) opts.push({ field, pos, vis, cands }); };
+  if (cl.kind === 'at') {
+    const nm = cs.persons[cl.p].name;
+    add('p', 'start', nm[0], cs.persons.filter(x => x.name.startsWith(nm[0])).map(x => x.id));
+    add('p', 'end', nm.slice(-1), cs.persons.filter(x => x.name.endsWith(nm.slice(-1))).map(x => x.id));
+    if (!RECORDS[cs.places[cl.pl]]) { // 写真のうらの字（場所）
+      const pn = cs.places[cl.pl];
+      add('pl', 'start', pn[0], range(cs.P).filter(i => cs.places[i].startsWith(pn[0])));
+      add('pl', 'end', pn.slice(-1), range(cs.P).filter(i => cs.places[i].endsWith(pn.slice(-1))));
+    }
+  }
+  if (cl.kind === 'at' || cl.kind === 'there' || cl.kind === 'gone' || cl.kind === 'noise') {
+    const lo = cl.kind === 'there' ? -1 : 0; // 時刻の候補
+    const all = range(cs.S);
+    const [h, m] = hm(cl.s);
+    add('s', 'hour', h, all.filter(i => hm(i)[0] === h));
+    add('s', 'min', m, all.filter(i => hm(i)[1] === m));
+  }
+  if (cl.kind === 'watch') add('k', 'all', '', [1, 2, 3]);
+  if (cl.kind === 'trait') add('club', 'all', '', [...new Set(cs.persons.map(x => x.club))]);
+  return opts;
+}
+const DAMAGE = { paper: ['やぶれて', 'ちぎれて'], ink: ['にじんで', 'ぬれて'], photo: ['切れて', 'こすれて'], fire: ['こげて'] };
+
+// =====================================================================
+//  事件を作る
+// =====================================================================
+function tryBuild(r, cfg, stats) {
+  const fail = why => { if (stats) stats[why] = (stats[why] || 0) + 1; return null; };
+  const N = cfg.N, S = cfg.S, P = cfg.P;
+  const sc = pick(r, SCENES);
+  const others = shuffle(r, PLACE_POOL.filter(x => x !== sc.pl)).slice(0, P - 1);
+  const places = shuffle(r, [sc.pl, ...others]);
+  const scene = places.indexOf(sc.pl);
+  // 人物（最初の字が同じ人を少なくとも2人入れる）
+  // 最初の字が同じ2人組を作っていく（だれの名前がやぶれても、候補が2人以上になるように）
+  let names = [];
+  for (const g of shuffle(r, NAME_GROUPS)) { if (names.length >= N) break; names.push(...shuffle(r, g).slice(0, Math.min(2, N - names.length))); }
+  if (names.length < N) return fail('names');
+  names = shuffle(r, names);
+  const clubs = shuffle(r, CLUBS).slice(0, cfg.clubs);
+  const persons = names.map((name, i) => ({ id: i, name, club: clubs[ri(r, clubs.length)], color: ri(r, 8) }));
+  const T = (S >= 3 && r() < 0.85) ? 1 + ri(r, S - 2) : ri(r, S);
+  const c = ri(r, N);
+  const nonScene = range(P).filter(x => x !== scene);
+  // だれが、いつ、どこにいたか（本当の世界）
+  const loc = range(N).map(() => { let cur = ri(r, P); return range(S).map(s => { if (s > 0 && r() < 0.55) return cur; cur = ri(r, P); return cur; }); });
+  for (let p = 0; p < N; p++) if (p !== c && loc[p][T] === scene) loc[p][T] = pick(r, nonScene);
+  loc[c][T] = scene;
+
+  // うその理由のしかけ
+  const innocents = range(N).filter(p => p !== c);
+  const pool = shuffle(r, innocents);
+  const tw = shuffle(r, ['secret', 'friend', 'watch']).slice(0, cfg.twists);
+  const twist = { secret: null, friend: null, cover: false, watch: null, k: 0 };
+  if (tw.includes('friend')) {
+    if (r() < 0.5) { twist.friend = [pool.shift(), c]; twist.cover = true; }
+    else { twist.friend = [pool.shift(), pool.shift()]; }
+  }
+  if (tw.includes('secret')) twist.secret = pool.shift();
+  if (tw.includes('watch')) { twist.watch = pool.shift(); twist.k = 1 + ri(r, 2); }
+  const plain = pool; // しかけのない犯人じゃない人
+
+  // 犯人のうそ：事件の時刻に「F にいた」と言う
+  const F = pick(r, nonScene);
+  let a = T, b = T;
+  // むじゅんの型：ev＝記録 / saw＝見た人の証言 / empty＝「だれもいなかった」の証言
+  const modes = ['ev', 'saw', 'saw'];
+  if (plain.length) modes.push('empty', 'empty');
+  const mode = pick(r, modes);
+  let witness = null, so = null;
+  if (mode === 'ev' || mode === 'saw') {
+    if (T > 0 && (T === S - 1 || r() < 0.5)) a = T - 1; else b = T + 1;
+    so = a < T ? a : b;
+    if (loc[c][so] === F) loc[c][so] = pick(r, range(P).filter(x => x !== F));
+    if (mode === 'saw') { if (!plain.length) return fail('no-witness'); witness = pick(r, plain); }
+  } else {
+    if (r() < 0.4) { if (T > 0) a = T - 1; } if (r() < 0.4) { if (T < S - 1) b = T + 1; }
+    witness = pick(r, plain);
+    loc[witness][T] = F;
+    for (let p = 0; p < N; p++) if (p !== witness && p !== c && loc[p][T] === F) loc[p][T] = pick(r, nonScene.filter(x => x !== F));
+  }
+  // かばう親友：犯人と F にいっしょにいた、と言う（本当はちがう所）
+  if (twist.cover) { const f = twist.friend[0]; if (loc[f][T] === F) loc[f][T] = pick(r, nonScene.filter(x => x !== F)); }
+  // 仲よし2人（犯人じゃない）：事件の時刻にいっしょにいた（本当）
+  if (twist.friend && !twist.cover) { const [x, y] = twist.friend; loc[y][T] = loc[x][T]; if (mode === 'empty' && loc[x][T] === F) return fail('friend-empty'); }
+  // かくしごと：本当の場所をかくす
+  let secretSlot = null;
+  if (twist.secret !== null) secretSlot = r() < 0.7 ? T : ri(r, S);
+
+  let nid = 0;
+  const clues = [];
+  const mk = o => { o.id = 'c' + (nid++); clues.push(o); return o; };
+  // 人の場所が続いている時刻のはんい
+  const runOf = (p, s) => { let x = s, y = s; while (x > 0 && loc[p][x - 1] === loc[p][s] && s - x < 1) x--; while (y < S - 1 && loc[p][y + 1] === loc[p][s] && y - x < 2) y++; return [x, y]; };
+
+  // ---- 証言 ----
+  mk({ kind: 'say', by: c, type: 'self', pl: F, s1: a, s2: b, req: true, lie: true });
+  for (const p of innocents) {
+    if (p === twist.secret) {
+      const real = loc[p][secretSlot];
+      const G = pick(r, nonScene.filter(x => x !== real));
+      mk({ kind: 'say', by: p, type: 'self', pl: G, s1: secretSlot, s2: secretSlot, req: true, lie: true });
+      continue;
+    }
+    if (twist.cover && p === twist.friend[0]) { mk({ kind: 'say', by: p, type: 'with', q: c, pl: F, s1: T, s2: T, req: true, lie: true }); continue; }
+    if (twist.friend && !twist.cover && p === twist.friend[0]) { mk({ kind: 'say', by: p, type: 'with', q: twist.friend[1], pl: loc[p][T], s1: T, s2: T, req: true }); continue; }
+    if (mode === 'empty' && p === witness) { mk({ kind: 'say', by: p, type: 'empty', pl: F, s1: T, s2: T, req: true }); continue; }
+    let s0 = r() < 0.75 ? T : Math.max(0, Math.min(S - 1, T + (r() < 0.5 ? -1 : 1)));
+    const [x, y] = runOf(p, s0);
+    const k = p === twist.watch ? twist.k : 0;
+    mk({ kind: 'say', by: p, type: 'self', pl: loc[p][s0], s1: x - k, s2: y - k, req: true });
+  }
+  // 「記録」型のむじゅん：犯人が言った時刻に、ほかの場所にいた記録
+  if (mode === 'ev') mk({ kind: 'at', p: c, s: so, pl: loc[c][so], req: true, key: true });
+  if (mode === 'saw') {
+    const k = witness === twist.watch ? twist.k : 0;
+    mk({ kind: 'say', by: witness, type: 'saw', q: c, pl: loc[c][so], s1: so - k, s2: so - k, req: true });
+  }
+  // しかけのカード（理由）
+  if (twist.secret !== null) mk({ kind: 'secret', p: twist.secret, req: true, why: pick(r, SECRET_WHY), realPl: loc[twist.secret][secretSlot], slot: secretSlot });
+  if (twist.friend) mk({ kind: 'friend', p: twist.friend[0], q: twist.friend[1], req: true });
+  if (twist.watch !== null) mk({ kind: 'watch', p: twist.watch, k: twist.k, req: true });
+
+  // ---- 手がかりの山（ぜんぶ本当のこと） ----
+  const extra = [];
+  const mkx = o => { o.id = 'c' + (nid++); extra.push(o); return o; };
+  for (let p = 0; p < N; p++) for (let s = 0; s < S; s++) {
+    if (p === c && s === T) continue; // 「犯人が現場にいる写真」は出さない（かんたんすぎる）
+    mkx({ kind: 'at', p, s, pl: loc[p][s] });
+  }
+  for (let s = 0; s < S; s++) { if (s < T) mkx({ kind: 'there', s }); if (s > T) mkx({ kind: 'gone', s }); }
+  mkx({ kind: 'noise', s: T });
+  mkx({ kind: 'trait', club: persons[c].club });
+  // おまけの証言（本当のこと）
+  for (const p of innocents) {
+    if (p === twist.secret || (twist.cover && p === twist.friend[0])) continue;
+    const k = p === twist.watch ? twist.k : 0;
+    const s = ri(r, S), y = pick(r, range(N).filter(x => x !== p));
+    if (!(y === c && s === T)) mkx({ kind: 'say', by: p, type: 'saw', q: y, pl: loc[y][s], s1: s - k, s2: s - k });
+    const s2 = ri(r, S), here = loc[p][s2];
+    if (here !== scene && range(N).every(x => x === p || loc[x][s2] !== here)) mkx({ kind: 'say', by: p, type: 'empty', pl: here, s1: s2 - k, s2: s2 - k });
+  }
+  { const s = ri(r, S); if (s < a || s > b) mkx({ kind: 'say', by: c, type: 'self', pl: loc[c][s], s1: s, s2: s }); }
+
+  const cs = { N, S, P, places, scene, item: sc.item, persons, truth: { c, T, loc }, twist, teacher: shuffle(r, TEACHERS), clues: null };
+
+  // ---- 答えが1つに決まるまで手がかりを足す ----
+  let cur = clues.slice();
+  for (const cl of shuffle(r, extra)) {
+    if (uniqueTruth(cs, cur)) break;
+    cur.push(cl);
+  }
+  if (!uniqueTruth(cs, cur)) return fail('not-unique');
+  // ---- いらない手がかりをけずる（どの手がかりも意味があるように） ----
+  for (const cl of shuffle(r, cur.filter(x => !x.req))) {
+    const t = cur.filter(x => x !== cl);
+    if (uniqueTruth(cs, t)) cur = t;
+  }
+  // ---- むじゅんが必要か（消去法だけで解けないか） ----
+  const keyCards = () => {
+    const liars = cur.filter(x => x.kind === 'say' && x.by === c && x.lie);
+    return cur.filter(x => liars.some(l => l !== x && directConflict(cs, cur, l, x)));
+  };
+  const contraNeeded = set => { const keys = keyCardsIn(set); return keys.length > 0 && !uniqueTruth(cs, set.filter(x => !keys.includes(x))); };
+  const keyCardsIn = set => { const liars = set.filter(x => x.kind === 'say' && x.by === c && x.lie); return set.filter(x => liars.some(l => l !== x && directConflict(cs, set, l, x))); };
+  if (!contraNeeded(cur)) return fail('no-contra-needed');
+
+  // ---- やぶる ----
+  const tornList = [];
+  // やぶれた手がかりのチェック：①答えが1つ ②やぶれた所が推理で決まる ③やぶれたカードがないと解けない ④むじゅんが必要 ⑤人間ソルバーで解ける
+  const gates = (set, tornCls) => uniqueTruth(cs, set) && tornDeducible(cs, set)
+    && tornCls.every(tc => !uniqueTruth(cs, set.filter(x => x !== tc))) && contraNeeded(set) && deepOK(humanSolve(cs, set), tornCls.length);
+  const deepOK = (h, nt) => h.ok && (nt < cfg.torn || h.steps >= cfg.minSteps); // 最後のやぶれを入れたときだけ手数を見る
+  for (let n = 0; n < cfg.torn; n++) {
+    const keys = keyCardsIn(cur);
+    // (カード, やぶれ方) の組を作って、名前・場所・時計・バッジ を時刻より先にためす（いつも時刻ばかりにならないように）
+    // 「やぶれたカード＝犯人のカード」がいつも同じにならないように、事件ごとにコインで決める
+    const wantKey = r() < 0.4;
+    let pairs = [];
+    for (const cl of cur.filter(x => !x.torn && ['at', 'there', 'gone', 'noise', 'trait', 'watch'].includes(x.kind)))
+      for (const opt of tearOptions(cs, cl)) pairs.push({ cl, opt, pr: (opt.field === 's' ? 0 : 2) + (keys.includes(cl) === wantKey ? 3 : 0) - (!wantKey && keys.includes(cl) && opt.field === 'p' ? 4 : 0) + r() * 2.5 });
+    pairs.sort((x, y) => y.pr - x.pr);
+    pairs = pairs.slice(0, 14);
+    let done = null;
+    const free = extra.filter(x => !cur.includes(x));
+    for (const pass of [0, 1]) {
+      for (const { cl, opt } of pairs) {
+        cl.torn = opt;
+        const tc = tornList.concat([cl]);
+        if (pass === 0) { if (gates(cur, tc)) { done = cl; break; } }
+        else if (!uniqueTruth(cs, cur.filter(x => x !== cl))) {
+          // やぶれた所を推理でうめられるように、手がかりを1まい足してみる
+          // ねらった手がかり（やぶれた所の「ほかの候補」がどこにいたか）を先にためす
+          const aim = free.filter(h => h.kind === 'at' && cl.kind === 'at' && (
+            (opt.field === 'p' && opt.cands.includes(h.p) && h.s === cl.s) ||
+            (opt.field === 's' && h.p === cl.p && opt.cands.includes(h.s)) ||
+            (opt.field === 'pl' && h.s === cl.s)));
+          const helpers = shuffle(r, aim).concat(shuffle(r, free.filter(h => !aim.includes(h))).slice(0, 20));
+          for (const h of helpers) {
+            const t = cur.concat([h]);
+            if (gates(t, tc)) { cur = t; done = cl; break; }
+          }
+          if (done) break;
+        }
+        delete cl.torn;
+      }
+      if (done) break;
+    }
+    if (!done) return fail('no-tear');
+    tornList.push(done);
+  }
+  // ---- 関係ない手がかり（にせの道）を少し足す ----
+  let fl = 0;
+  for (const cl of shuffle(r, extra.filter(x => !cur.includes(x)))) {
+    if (fl >= cfg.fluff) break;
+    const t = cur.concat([cl]);
+    if (!contraNeeded(t)) continue;
+    if (!tornList.every(tc => !uniqueTruth(cs, t.filter(x => x !== tc)))) continue;
+    if (!deepOK(humanSolve(cs, t), cfg.torn)) continue;
+    cur = t; fl++;
+  }
+  // ---- 最後のチェック ----
+  if (!uniqueTruth(cs, cur) || !tornDeducible(cs, cur) || !contraNeeded(cur)) return fail('final');
+  const hs = humanSolve(cs, cur);
+  if (!hs.ok) return fail('human');
+  if (hs.steps < cfg.minSteps) return fail('shallow');
+  // 切れはし（見つけなくても解ける）が無くても解けるか、は上でたしかめた
+  // 見た目：やぶれ方
+  for (const cl of tornList) {
+    const kind = cl.kind === 'at' ? (RECORDS[places[cl.pl]] ? pick(r, ['paper', 'ink']) : 'photo') : (cl.kind === 'trait' ? 'photo' : pick(r, ['paper', 'ink', 'fire']));
+    cl.torn.how = pick(r, DAMAGE[kind]);
+  }
+  // ならび順をばらばらに（「最後の人が犯人」などのくせを作らない）
+  cs.order = shuffle(r, range(N));
+  cs.clues = shuffle(r, cur.filter(x => x.kind !== 'say')).concat(shuffle(r, cur.filter(x => x.kind === 'say')));
+  cs.cfg = cfg;
+  cs.steps = hs.steps;
+  cs.mode = mode;
+  return cs;
+}
+
+function genCase(seed, diff, stats) {
+  const cfg = DIFF[diff] || DIFF.normal;
+  for (let attempt = 0; attempt < 150; attempt++) {
+    const r = makeRng((seed * 2654435761 + attempt * 40503 + 7) >>> 0);
+    const cs = tryBuild(r, cfg, stats);
+    if (cs) { cs.seed = seed; cs.diff = diff; cs.attempt = attempt; return cs; }
+  }
+  return null;
+}
+
+// 最終チェック（画面に出す前にもう一度）
+function verify(cs) {
+  const cl = cs.clues;
+  const hs = humanSolve(cs, cl);
+  const keys = cl.filter(x => x.kind === 'say' && x.by === cs.truth.c && x.lie);
+  const keyCards = cl.filter(x => keys.some(l => l !== x && directConflict(cs, cl, l, x)));
+  return {
+    unique: uniqueTruth(cs, cl),
+    tornOK: tornDeducible(cs, cl),
+    tornEssential: cl.filter(x => x.torn).every(t => !uniqueTruth(cs, cl.filter(x => x !== t))),
+    contraNeeded: keyCards.length > 0 && !uniqueTruth(cs, cl.filter(x => !keyCards.includes(x))),
+    human: hs.ok,
+    hs, keyCards,
+  };
+}
+
+return { DIFF, genCase, verify, solveAll, uniqueTruth, tornDeducible, humanSolve, directConflict, sayFacts, kOf, timeLabel, hm, RECORDS, makeRng, mentions };
+})();
+if (typeof module !== 'undefined') module.exports = DT;
+</script>
+<div id="app"></div>
+<div id="toast"></div>
+<script id="ui">
+// =====================================================================
+//  4分の名探偵 — 画面
+// =====================================================================
+const SAVE_KEY = 'detective-save-v1';
+const LIMIT = 240;                 // 4分（秒）
+const MISS_PENALTY = 10;           // むじゅんじゃないペアを出したら -10秒
+const PIECE_PENALTY = 30;          // 切れはしをさがすと -30秒
+const COLORS = ['#c0603f', '#3f7fc0', '#4f9a5a', '#9a5fb5', '#c09a2f', '#3fa3a0', '#b5486e', '#6d6d6d'];
+// むずかしさごとに、ここで確かめた事件（どうしても作れないときの予備）
+const FALLBACK = { easy: [1, 2, 3, 4, 5], normal: [1, 2, 3, 4, 5], hard: [1, 2, 3, 4, 5] };
+
+let save = loadSave();
+function loadSave() {
+  try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if (s && s.v === 1) return s; } catch (e) {}
+  return { v: 1, diff: 'normal', played: 0, solved: 0, perfect: 0, best: {}, history: [] };
+}
+function writeSave() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} }
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+let G = null; // いまの事件の状態
+
+// ---------------------------------------------------------------------
+//  事件をえらぶ（画面に出す前に、もう一度ぜんぶチェックする）
+// ---------------------------------------------------------------------
+function makeCase(seed, diff) {
+  for (let i = 0; i < 20; i++) {
+    const cs = DT.genCase(seed + i * 7777, diff);
+    if (!cs) continue;
+    const v = DT.verify(cs);
+    if (v.unique && v.tornOK && v.tornEssential && v.contraNeeded && v.human) { cs.v = v; return cs; }
+  }
+  for (const s of FALLBACK[diff]) { const cs = DT.genCase(s, diff); if (cs) { const v = DT.verify(cs); if (v.unique && v.human) { cs.v = v; return cs; } } }
+  return null;
+}
+
+// ---------------------------------------------------------------------
+//  カードの文（エンジンの手がかりから作る。ソルバーと同じ中身）
+// ---------------------------------------------------------------------
+const nm = p => G.cs.persons[p].name;
+const plName = i => G.cs.places[i];
+const tl = i => DT.timeLabel(i);
+function valueLabel(field, v) {
+  if (field === 'p') return nm(v);
+  if (field === 'pl') return plName(v);
+  if (field === 's') return tl(v);
+  if (field === 'k') return (v * 15) + '分';
+  if (field === 'club') return v;
+  return String(v);
+}
+const RIP = '<span class="rip">▒▒</span>';
+function tornHTML(cl) {
+  const t = cl.torn;
+  if (t.pos === 'start') return esc(t.vis) + RIP;
+  if (t.pos === 'end') return RIP + esc(t.vis);
+  if (t.pos === 'hour') return `${t.vis}時${RIP}分`;
+  if (t.pos === 'min') return `${RIP}時${String(t.vis).padStart(2, '0')}分`;
+  if (t.field === 'k') return RIP + '分';
+  if (t.field === 'club') return RIP + '部';
+  return RIP;
+}
+// F(field)：その場所の字。やぶれていれば、やぶれた見た目（うめていれば、えんぴつの字）
+function fieldOf(cl, mode) {
+  return field => {
+    if (cl.torn && cl.torn.field === field && mode !== 'truth') {
+      const f = G.fills[cl.id];
+      if (G.pieces.has(cl.id)) return `<span class="fill">${esc(valueLabel(field, cl[field]))}</span>`;
+      if (f !== undefined) return `<span class="fill">${esc(valueLabel(field, f))}</span>`;
+      return tornHTML(cl);
+    }
+    return esc(valueLabel(field, cl[field]));
+  };
+}
+function cardBody(cl, mode) {
+  const cs = G.cs, F = fieldOf(cl, mode), scene = plName(cs.scene);
+  switch (cl.kind) {
+    case 'at': {
+      const rec = DT.RECORDS[plName(cl.pl)];
+      if (rec) return { t: '📄 ' + rec[0], b: `${F('s')}　${F('p')}　${rec[1]}` };
+      return { t: '📷 写真', b: `うらに「${F('s')} ${F('pl')}にて」と書いてある。写っているのは ${F('p')}。` };
+    }
+    case 'there': return { t: `👩‍🏫 ${cs.teacher[0]}（見回り）`, b: `${F('s')}に${scene}を見たときは、${cs.item}はまだあった。` };
+    case 'gone': return { t: `👨‍🏫 ${cs.teacher[1]}`, b: `${F('s')}に${scene}に入ったら、${cs.item}はもうなくなっていた。` };
+    case 'noise': return { t: `👩‍🏫 ${cs.teacher[2]}（となりの教室）`, b: `${F('s')}ちょうどに、${scene}から「ガタン！」と大きな音がした。犯人がぬすんだときの音だ。` };
+    case 'trait': return { t: `🔎 ${scene}に落ちていたもの`, b: `犯人が落としたバッジ。「${F('club')}」と書いてある。` };
+    case 'secret': return { t: '🤫 うわさ', b: `${nm(cl.p)}は、なにかかくしごとをしているみたい。（${nm(cl.p)}の友だちの話）` };
+    case 'friend': return { t: '🤝 親友', b: `${nm(cl.p)}と${nm(cl.q)}は、小学校からの親友。` };
+    case 'watch': return { t: '⌚ うで時計', b: `${nm(cl.p)}のうで時計は、${F('k')}おくれていた。（あとで先生が気づいた）` };
+    case 'say': {
+      const T1 = tl(cl.s1), T2 = tl(cl.s2), pl = plName(cl.pl);
+      let b;
+      if (cl.type === 'self') b = cl.s1 === cl.s2 ? `「${T1}ごろは、${pl}にいたよ。」` : `「${T1}から${T2}まで、ずっと${pl}にいたよ。」`;
+      else if (cl.type === 'with') b = `「${T1}ごろは、${nm(cl.q)}といっしょに${pl}にいたよ。」`;
+      else if (cl.type === 'saw') b = `「${T1}ごろ、${pl}の前を通ったら、中に${nm(cl.q)}がいたよ。」`;
+      else b = `「${T1}ごろ、${pl}にいたけど、ほかにはだれもいなかったよ。」`;
+      return { t: `${nm(cl.by)}の証言`, b };
+    }
+  }
+  return { t: '?', b: '' };
+}
+function cardLabel(id) {
+  if (id === 'rule') return 'ルール';
+  const cl = G.cs.clues.find(x => x.id === id);
+  if (!cl) return '?';
+  if (cl.kind === 'say') { const list = G.cs.clues.filter(x => x.kind === 'say' && x.by === cl.by); return `${nm(cl.by)}の証言${list.length > 1 ? (list.indexOf(cl) + 1) : ''}`; }
+  return '手がかり' + (G.evList.indexOf(cl) + 1);
+}
+
+// ---------------------------------------------------------------------
+//  スタート画面
+// ---------------------------------------------------------------------
+function showTitle() {
+  G = null; stopTimer();
+  $('#bar') && $('#bar').remove();
+  const best = save.best || {};
+  $('#app').innerHTML = `
+  <h1>🔍 4分の名探偵</h1>
+  <div class="sub">毎回ちがう、学校のなぞ解き。4分で犯人と「うそ」を見やぶろう。</div>
+  <div class="box">
+    <b>あそびかた</b>
+    <ol class="rules">
+      <li>証言と手がかりを読む。<b>やぶれたり、にじんだりして読めない所</b>もある。</li>
+      <li>読めない所は、ほかの手がかりから推理して「うめる」。</li>
+      <li>2まいのカードをえらんで「むじゅん？」。ぶつかっていたら <b>むじゅん発見！</b></li>
+      <li>「推理する」で、犯人と、そのうそを見やぶったむじゅんを出す。</li>
+    </ol>
+    <div class="sub">事件はコンピューターが毎回作って、「答えがちょうど1つ」「推理で全部うめられる」ことを確かめてから出しています。</div>
+  </div>
+  <h2>むずかしさ</h2>
+  <div class="row diff">${Object.entries(DT.DIFF).map(([k, d]) => `<button data-d="${k}" class="${save.diff === k ? 'on' : ''}">${d.label}<br><span class="sub">${d.N}人</span></button>`).join('')}</div>
+  <div style="margin:18px 0"><button class="main" id="go" style="width:100%;font-size:18px;padding:14px">事件ファイルをひらく</button></div>
+  <div class="box sub">あそんだ事件 ${save.played}　解決 ${save.solved}　満点 ${save.perfect}<br>
+  ベスト：${Object.entries(DT.DIFF).map(([k, d]) => `${d.label} ${best[k] ?? '-'}`).join('　')}</div>`;
+  document.querySelectorAll('.diff button').forEach(b => b.onclick = () => { save.diff = b.dataset.d; writeSave(); showTitle(); });
+  $('#go').onclick = () => startCase();
+}
+
+// ---------------------------------------------------------------------
+//  事件をはじめる
+// ---------------------------------------------------------------------
+function startCase(seed, diff) {
+  diff = diff || save.diff;
+  seed = seed ?? (Math.floor(Math.random() * 1e9));
+  const cs = makeCase(seed, diff);
+  if (!cs) { toast('事件が作れなかった…もう一度ためしてね'); return; }
+  G = { cs, seed, diff, sel: [], fills: {}, pieces: new Set(), contras: [], penalty: 0, t0: performance.now(), done: false };
+  G.evList = cs.clues.filter(x => x.kind !== 'say');
+  renderCase();
+  startTimer();
+}
+function timeLeft() { if (!G) return 0; return LIMIT - (performance.now() - G.t0) / 1000 - G.penalty; }
+
+let timerId = null;
+function startTimer() { stopTimer(); timerId = setInterval(tick, 250); tick(); }
+function stopTimer() { if (timerId) clearInterval(timerId); timerId = null; }
+function tick() {
+  if (!G || G.done) return;
+  const t = timeLeft(), el = $('#tm');
+  if (!el) return;
+  const s = Math.max(0, Math.ceil(t));
+  el.textContent = t > 0 ? `⏱ ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : '⏱ 時間切れ（推理は出せる）';
+  $('#timer').classList.toggle('low', t < 30);
+}
+
+function renderCase() {
+  const cs = G.cs, scene = plName(cs.scene);
+  const persons = cs.order.map(p => cs.persons[p]);
+  const say = cs.clues.filter(x => x.kind === 'say');
+  const tl0 = tl(0), tlN = tl(cs.S - 1);
+  let h = `
+  <div id="timer"><span id="tm"></span><button class="smallbtn" id="quit">やめる</button></div>
+  <h2>📁 事件ファイル</h2>
+  <div class="box">放課後、<b>${scene}</b>から<b>${esc(cs.item)}</b>がなくなった！<br>
+  ${tl0}〜${tlN}のあいだに校舎にいたのは、この${cs.N}人。犯人はこの中にいる。
+  <div class="chips" style="margin-top:8px">場所：${cs.places.map((p, i) => `<span class="${i === cs.scene ? 'scene' : ''}">${p}</span>`).join('')}</div>
+  <div class="chips">時刻（15分ごと）：${Array.from({ length: cs.S }, (_, i) => `<span>${tl(i)}</span>`).join('')}</div>
+  </div>
+  <details class="box" ${save.played < 2 ? 'open' : ''}><summary><b>📜 推理のルール（大事）</b></summary>
+  <ul class="rules">
+    <li>先生の話・記録・写真・落とし物など、<b>証言じゃない手がかりは、ぜんぶ本当</b>。でも、やぶれたりにじんだりして読めない所がある。</li>
+    <li><b>事件の時刻に${scene}にいたのは、犯人ひとりだけ</b>。</li>
+    <li>犯人は、うそをつくことがある（本当のことを言うこともある）。</li>
+    <li>犯人じゃない人は、本当のことを言う。ただし：
+      <br>・🤫「かくしごと」のうわさがある人は、うそをつくかもしれない（犯人とはかぎらない）
+      <br>・🤝「親友」の2人は、相手が犯人なら、相手のことでうそをついてかばうかもしれない
+      <br>・⌚ 時計がおくれていた人の言う時刻は、そのぶんずれている（うそではない）</li>
+    <li>「まだあった」時刻と「もうなくなっていた」時刻は、事件の時刻ではない（事件は、まだあった時刻より<b>あと</b>、なくなっていた時刻より<b>前</b>）。「物音」の時刻は、事件の時刻。</li>
+    <li>時計がおくれていた人の時刻は、おくれたぶんを<b>足す</b>。たとえば15分おくれの時計で「4時00分」と言ったら、本当は4時15分。</li>
+    <li>「中に〇〇がいた」は、〇〇がそこにいたということ。「ほかにはだれもいなかった」は、話した人のほかはだれもいなかったということ。</li>
+    <li>犯人を指すときは、<b>犯人の証言と、それとむじゅんするカード</b>をいっしょに出す。</li>
+  </ul></details>
+  <h2>💬 証言</h2>`;
+  for (const p of persons) {
+    h += `<div class="person"><div class="av" style="background:${COLORS[p.color]}">${p.name[0]}</div><div><b>${p.name}</b> <span class="sub">${p.club}</span></div></div>`;
+    for (const cl of say.filter(x => x.by === p.id)) h += cardHTML(cl, 'say');
+  }
+  h += `<h2>🔎 手がかり</h2>`;
+  for (const cl of G.evList) h += cardHTML(cl, '');
+  h += `<h2>📝 推理ノート</h2><div id="note"></div>`;
+  $('#app').innerHTML = h;
+  if (!$('#bar')) { const bar = document.createElement('div'); bar.id = 'bar'; document.body.appendChild(bar); }
+  $('#bar').innerHTML = `<div class="info" id="selinfo"></div><button id="chk">むじゅん？</button><button class="main" id="acc">推理する</button>`;
+  $('#chk').onclick = checkPair; $('#acc').onclick = openAccuse;
+  $('#quit').onclick = () => { if (confirm('この事件をやめる？')) showTitle(); };
+  document.querySelectorAll('.card').forEach(el => el.onclick = e => { if (e.target.closest('button')) return; toggleSel(el.dataset.id); });
+  document.querySelectorAll('[data-fill]').forEach(b => b.onclick = () => openFill(b.dataset.fill));
+  document.querySelectorAll('[data-piece]').forEach(b => b.onclick = () => findPiece(b.dataset.piece));
+  renderNote(); updateSel(); tick();
+}
+function cardHTML(cl, extra) {
+  const { t, b } = cardBody(cl);
+  const torn = cl.torn && !G.pieces.has(cl.id);
+  let h = `<div class="card ${extra} ${cl.torn ? 'torncard' : ''} ${G.sel.includes(cl.id) ? 'sel' : ''}" data-id="${cl.id}">`;
+  if (cl.kind !== 'say') h += `<div class="t">${cardLabel(cl.id)}　${t}</div>`;
+  h += `<div>${b}</div>`;
+  if (cl.torn) {
+    h += `<div class="how">${G.pieces.has(cl.id) ? '🧩 切れはしが見つかった！' : `⚠️ 一部が${cl.torn.how}読めない`}</div>`;
+    if (torn) h += `<button class="smallbtn" data-fill="${cl.id}">✏️ うめる</button><button class="smallbtn" data-piece="${cl.id}">🧩 切れはしをさがす（-${PIECE_PENALTY}秒）</button>`;
+  }
+  return h + '</div>';
+}
+function toggleSel(id) {
+  const i = G.sel.indexOf(id);
+  if (i >= 0) G.sel.splice(i, 1); else { G.sel.push(id); if (G.sel.length > 2) G.sel.shift(); }
+  document.querySelectorAll('.card').forEach(el => el.classList.toggle('sel', G.sel.includes(el.dataset.id)));
+  updateSel();
+}
+function updateSel() { $('#selinfo').textContent = `えらんだカード ${G.sel.length}/2`; $('#chk').disabled = G.sel.length !== 2; }
+function toast(msg, ms = 1800) { const t = $('#toast'); t.innerHTML = msg; t.style.display = 'block'; clearTimeout(t._h); t._h = setTimeout(() => t.style.display = 'none', ms); }
+
+// ---------------------------------------------------------------------
+//  むじゅん？ ボタン（プレイヤーがうめた字で判定する）
+// ---------------------------------------------------------------------
+function playerClues() {
+  return G.cs.clues.map(cl => {
+    if (!cl.torn || G.pieces.has(cl.id)) return cl;
+    const f = G.fills[cl.id];
+    const c2 = Object.assign({}, cl); c2[cl.torn.field] = f; c2._unfilled = f === undefined; return c2;
+  });
+}
+function checkPair() {
+  const pc = playerClues();
+  const [a, b] = G.sel.map(id => pc.find(x => x.id === id));
+  const watchOf = p => pc.find(x => x.kind === 'watch' && x.p === p);
+  for (const x of [a, b]) {
+    if (x._unfilled) { toast('やぶれていて、まだ読めない。<br>先に ✏️うめる で推理して書きこもう'); return; }
+    if (x.kind === 'say' && watchOf(x.by) && watchOf(x.by)._unfilled) { toast(`${nm(x.by)}の時計のずれが、まだ分からない`); return; }
+  }
+  if (G.contras.some(c => (c.a === a.id && c.b === b.id) || (c.a === b.id && c.b === a.id))) { toast('そのむじゅんは、もう見つけている'); return; }
+  const r = DT.directConflict(G.cs, pc, a, b);
+  if (!r) {
+    G.penalty += MISS_PENALTY;
+    toast(`むじゅんしていないみたい…（-${MISS_PENALTY}秒）`);
+    return;
+  }
+  G.contras.push({ a: a.id, b: b.id, liarCard: r.liarCard, liar: r.liar });
+  toast('💥 むじゅん発見！<br>この2まいは、ぶつかっている', 2400);
+  G.sel = []; renderCase();
+}
+function contraText(c) { return `${cardLabel(c.a)} ⚡ ${cardLabel(c.b)}`; }
+function renderNote() {
+  let h = '';
+  if (!G.contras.length) h += '<div class="sub">まだむじゅんは見つかっていない。2まいえらんで「むじゅん？」</div>';
+  for (const c of G.contras) h += `<div class="contra">💥 ${contraText(c)}</div>`;
+  const torn = G.cs.clues.filter(x => x.torn);
+  for (const cl of torn) {
+    const f = G.fills[cl.id];
+    h += `<div class="sub">✏️ ${cardLabel(cl.id)}のやぶれた所：${G.pieces.has(cl.id) ? '切れはしで分かった' : (f === undefined ? 'まだ' : esc(valueLabel(cl.torn.field, f)))}</div>`;
+  }
+  $('#note').innerHTML = h;
+}
+
+// ---------------------------------------------------------------------
+//  やぶれた所をうめる・切れはしをさがす
+// ---------------------------------------------------------------------
+function modal(html) { const m = document.createElement('div'); m.className = 'modal'; m.innerHTML = `<div class="in">${html}</div>`; m.onclick = e => { if (e.target === m) m.remove(); }; document.body.appendChild(m); return m; }
+function openFill(id) {
+  const cl = G.cs.clues.find(x => x.id === id);
+  const { b } = cardBody(cl);
+  const m = modal(`<b>✏️ やぶれた所に入るのは？</b><div class="card">${b}</div>
+    <div class="sub">ほかの手がかりとむじゅんしないのは、どれ？</div>
+    ${cl.torn.cands.map(v => `<button class="opt ${G.fills[id] === v ? 'on' : ''}" data-v="${v}">${esc(valueLabel(cl.torn.field, v))}</button>`).join('')}
+    <button class="opt" data-v="">まだ分からない（消す）</button>`);
+  m.querySelectorAll('.opt').forEach(o => o.onclick = () => {
+    if (o.dataset.v === '') delete G.fills[id]; else G.fills[id] = +o.dataset.v;
+    // うめた字が変わったら、そのカードを使ったむじゅんは消す
+    G.contras = G.contras.filter(c => c.a !== id && c.b !== id && !(cl.kind === 'watch' && [c.a, c.b].some(x => { const y = G.cs.clues.find(z => z.id === x); return y.kind === 'say' && y.by === cl.p; })));
+    m.remove(); renderCase();
+  });
+}
+function findPiece(id) {
+  if (!confirm(`切れはしをさがす？ のこり時間が${PIECE_PENALTY}秒へる。\nこの所の点も半分になる（推理でうめれば満点）`)) return;
+  G.pieces.add(id); G.penalty += PIECE_PENALTY; delete G.fills[id];
+  renderCase(); toast('🧩 切れはしが見つかった！');
+}
+
+// ---------------------------------------------------------------------
+//  推理する（犯人・むじゅん・やぶれた所）
+// ---------------------------------------------------------------------
+function openAccuse() {
+  const cs = G.cs, ans = { who: null, contra: null };
+  const torn = cs.clues.filter(x => x.torn && !G.pieces.has(x.id));
+  const m = modal(`<b>🔍 推理を出す</b>
+    <div class="sub" style="margin-top:8px">① 犯人はだれ？</div>
+    <div id="who">${cs.order.map(p => `<button class="opt" data-p="${p}">${nm(p)}</button>`).join('')}</div>
+    <div class="sub" style="margin-top:8px">② 犯人のうそを見やぶったむじゅんは？</div>
+    <div id="cons">${G.contras.length ? G.contras.map((c, i) => `<button class="opt" data-c="${i}">💥 ${contraText(c)}</button>`).join('') : '<div class="sub">まだ見つけていない（このままだと点が少ない）</div>'}</div>
+    ${torn.length ? `<div class="sub" style="margin-top:8px">③ やぶれた所（推理ノートに書いた答えを使う）</div>` + torn.map(cl => `<div class="sub">・${cardLabel(cl.id)}：${G.fills[cl.id] === undefined ? '<b class="ngc">まだうめていない</b>' : esc(valueLabel(cl.torn.field, G.fills[cl.id]))}</div>`).join('') : ''}
+    <div class="row" style="margin-top:14px"><button id="cancel">もどる</button><button class="main" id="ok" disabled>この推理で決定！</button></div>`);
+  m.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { ans.who = +b.dataset.p; m.querySelectorAll('[data-p]').forEach(x => x.classList.toggle('on', x === b)); m.querySelector('#ok').disabled = false; });
+  m.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { ans.contra = +b.dataset.c; m.querySelectorAll('[data-c]').forEach(x => x.classList.toggle('on', x === b)); });
+  m.querySelector('#cancel').onclick = () => m.remove();
+  m.querySelector('#ok').onclick = () => { m.remove(); finish(ans); };
+}
+
+// ---------------------------------------------------------------------
+//  答え合わせ
+// ---------------------------------------------------------------------
+function finish(ans) {
+  const cs = G.cs, tr = cs.truth, v = cs.v;
+  G.done = true; stopTimer();
+  const left = timeLeft();
+  const okWho = ans.who === tr.c;
+  const con = ans.contra !== null ? G.contras[ans.contra] : null;
+  // むじゅんの点：本当の字で読んでもぶつかっていて、うそをついたのが犯人のときだけ
+  const realCon = con ? DT.directConflict(cs, cs.clues, cs.clues.find(x => x.id === con.a), cs.clues.find(x => x.id === con.b)) : null;
+  const okCon = !!(okWho && realCon && realCon.liar === tr.c);
+  const torn = cs.clues.filter(x => x.torn);
+  let tornPts = 0;
+  const tornRes = torn.map(cl => {
+    const right = cl[cl.torn.field];
+    const piece = G.pieces.has(cl.id);
+    const ok = piece || G.fills[cl.id] === right;
+    const pts = (20 / torn.length) * (ok ? (piece ? 0.5 : 1) : 0);
+    tornPts += pts;
+    return { cl, right, ok, piece };
+  });
+  let score = (okWho ? 50 : 0) + (okCon ? 30 : 0) + Math.round(tornPts);
+  if (okWho && !okCon) score = Math.min(score, 30); // あてずっぽう（むじゅんなし）は点が少ない
+  const timeBonus = left > 0 ? Math.round(left / LIMIT * 20) : 0;
+  if (left <= 0) score = Math.round(score * 0.6);
+  else if (okWho) score += timeBonus;
+  const rank = score >= 100 ? 'S' : score >= 80 ? 'A' : score >= 55 ? 'B' : score >= 30 ? 'C' : 'D';
+  // セーブ
+  save.played++; if (okWho) save.solved++; if (okWho && okCon && tornRes.every(x => x.ok && !x.piece)) save.perfect++;
+  save.best[G.diff] = Math.max(save.best[G.diff] || 0, score);
+  save.history.push({ seed: G.seed, diff: G.diff, score, d: Date.now() }); save.history = save.history.slice(-30);
+  writeSave();
+
+  // 推理の道すじ（人間ソルバーの記録）と、どこで見落としたか
+  const hs = v.hs;
+  const hl = new Set();
+  if (!okWho && ans.who !== null) hs.log.forEach((e, i) => { if ((e.t === 'alibi' || e.t === 'trait') && e.p === ans.who) hl.add(i); if (e.t === 'contra' && e.by === tr.c) hl.add(i); if (e.t === 'contra' && e.removed && e.removed.includes(ans.who)) hl.add(i); });
+  if (okWho && !okCon) hs.log.forEach((e, i) => { if (e.t === 'contra' && e.by === tr.c) hl.add(i); });
+  tornRes.forEach(x => { if (!x.ok) hs.log.forEach((e, i) => { if (e.t === 'torn' && e.cl === x.cl.id) hl.add(i); }); });
+  const steps = hs.log.map((e, i) => `<div class="step ${hl.has(i) ? 'hl' : ''}">${i + 1}. ${stepText(e)}</div>`).join('');
+  const key = cs.clues.find(x => x.kind === 'say' && x.by === tr.c && x.lie);
+  const others = [];
+  const tw = cs.twist;
+  for (const cl of cs.clues) {
+    if (cl.kind === 'secret') others.push(`🤫 ${nm(cl.p)}のかくしごと：本当は${tl(cl.slot)}ごろ${plName(cl.realPl)}で、${cl.why}。はずかしくて、うそをついていた。`);
+    if (cl.kind === 'friend') others.push(tw.cover ? `🤝 ${nm(tw.friend[0])}は、親友の${nm(tw.friend[1])}をかばって、うその証言をしていた。` : `🤝 ${nm(cl.p)}と${nm(cl.q)}は親友だけど、どちらも犯人じゃなかったので、かばう必要はなかった。`);
+    if (cl.kind === 'watch') others.push(`⌚ ${nm(cl.p)}の時計は${cl.k * 15}分おくれていたので、言っていた時刻はぜんぶ${cl.k * 15}分前にずれていた。`);
+  }
+  $('#bar') && $('#bar').remove();
+  $('#app').innerHTML = `
+    <h1>${okWho ? '🎉 事件解決！' : '😢 犯人はべつの人…'}</h1>
+    <div class="score">${score}点 <span style="font-size:22px">ランク ${rank}</span></div>
+    <div class="box">
+      <div>犯人：<b>${nm(tr.c)}</b> ${okWho ? '<span class="okc">○</span>' : `<span class="ngc">×（えらんだのは ${ans.who !== null ? nm(ans.who) : 'なし'}）</span>`}</div>
+      <div>事件の時刻：<b>${tl(tr.T)}</b></div>
+      <div>犯人のうそ：${cardLabel(key.id)} ${cardBody(key, 'truth').b} — 本当は${tl(tr.T)}に${plName(cs.scene)}にいた。 ${okCon ? '<span class="okc">むじゅん○</span>' : '<span class="ngc">むじゅん×</span>'}</div>
+      <div class="sub">見やぶるペア：${v.keyCards.map(k => `${cardLabel(key.id)} ⚡ ${cardLabel(k.id)}`).join('　/　')}</div>
+      ${tornRes.map(x => `<div>やぶれた所（${cardLabel(x.cl.id)}）：<b>${esc(valueLabel(x.cl.torn.field, x.right))}</b> ${x.piece ? '<span class="sub">（切れはしで）</span>' : x.ok ? '<span class="okc">○</span>' : '<span class="ngc">×</span>'}</div>`).join('')}
+      <div class="sub" style="margin-top:6px">${left > 0 ? `のこり時間ボーナス +${okWho ? timeBonus : 0}` : '時間切れ（点は6わり）'}</div>
+    </div>
+    ${others.length ? `<h2>ほかの人のうそ・まちがい</h2><div class="box">${others.map(x => `<div style="margin:4px 0">${x}</div>`).join('')}</div>` : ''}
+    <h2>推理の道すじ</h2>
+    <div class="sub">${hl.size ? '赤い所が、見落としやすい所。' : ''}このとおりに考えると、答えが1つに決まる。</div>
+    ${steps}
+    <div class="row" style="margin:20px 0"><button class="main" id="again">次の事件</button><button id="home">タイトルへ</button></div>
+    <div class="sub">事件番号 ${G.diff}-${G.seed}</div>`;
+  $('#again').onclick = () => startCase();
+  $('#home').onclick = () => showTitle();
+  window.scrollTo(0, 0);
+}
+// 推理の1歩を、文にする
+function stepText(e) {
+  const cs = G.cs;
+  const lbl = id => `<b>${cardLabel(id)}</b>`;
+  const ts = arr => arr.map(tl).join('・');
+  switch (e.t) {
+    case 'time': return e.why === 'scene' ? `だれが現場にいられたかを考えると、事件の時刻は ${ts(e.T)}${e.T.length > 1 ? ' のどれか' : ''}。` : `${lbl(e.why)} から、事件の時刻は ${ts(e.T)}${e.T.length > 1 ? ' のどれか' : ''}。`;
+    case 'trait': return `${lbl(e.cl)} のバッジから、${nm(e.p)}（${cs.persons[e.p].club}）は犯人ではない。`;
+    case 'trust': return `${nm(e.by)}は犯人ではないと分かったので、${lbl(e.cl)} は信じられる。`;
+    case 'alibi': {
+      const c = e.cells[0];
+      const one = (c.dom & (c.dom - 1)) === 0;
+      const where = one ? `${plName(Math.log2(c.dom))}にいた` : `${plName(cs.scene)}にはいなかった`;
+      return `${nm(e.p)}は事件の時刻（${ts(e.T)}）に${where}${c.src && c.src !== 'rule' ? `（${lbl(c.src)}）` : ''}。現場にいないので、犯人ではない。`;
+    }
+    case 'contra': {
+      const f = e.fact;
+      const w = e.with && e.with !== 'rule' ? lbl(e.with) : '分かっていること';
+      let t = `💥 むじゅん！ ${lbl(e.cl)} と ${w} がぶつかる（${tl(f.s)}の${nm(f.p)}の場所）。`;
+      if (e.sus.length === 1) t += `理由のないうそをつくのは犯人だけ → <b>${nm(e.by)}が犯人</b>。`;
+      else t += `${nm(e.by)}がうそをついた。親友の${e.sus.filter(x => x !== e.by).map(nm).join('')}をかばったのかもしれない → 犯人は ${e.sus.map(nm).join('か')}。`;
+      return t;
+    }
+    case 'torn': { const cl = cs.clues.find(x => x.id === e.cl); return `✏️ ${lbl(e.cl)} のやぶれた所は「${esc(valueLabel(cl.torn.field, e.v))}」。ほかの候補は、分かっていることとむじゅんする。`; }
+  }
+  return '';
+}
+
+// ---------------------------------------------------------------------
+//  はじめる（?seed=123&diff=hard で、同じ事件をよび出せる）
+// ---------------------------------------------------------------------
+(function boot() {
+  const q = new URLSearchParams(location.search);
+  if (q.get('seed')) startCase(+q.get('seed'), q.get('diff') || save.diff);
+  else showTitle();
+})();
+</script>
+</body>
+</html>
