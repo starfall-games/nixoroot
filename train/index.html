@@ -1,0 +1,983 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f766e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="つぎ何分">
+<title>つぎの電車 何分？</title>
+<style>
+/* ===== 色と文字（ダークモードにも対応） ===== */
+:root{
+  --bg:#f3f6f6; --card:#fff; --ink:#152322; --sub:#5d6d6b; --line:#dde5e4;
+  --main:#0f766e; --main2:#e6f4f2; --warn:#c2410c; --warn2:#fff1e8; --ok:#15803d; --ng:#b91c1c;
+  --bus:#7c3aed; --bus2:#f1ebfe;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#0e1514; --card:#18211f; --ink:#e8f0ee; --sub:#9aaba8; --line:#2a3634;
+    --main:#2dd4bf; --main2:#123430; --warn:#fb923c; --warn2:#3a2414; --ok:#4ade80; --ng:#f87171;
+    --bus:#a78bfa; --bus2:#2a2140;
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;
+  -webkit-text-size-adjust:100%}
+body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+header{position:sticky;top:0;z-index:5;background:var(--main);color:#fff;
+  padding:calc(10px + env(safe-area-inset-top)) 16px 10px;display:flex;align-items:baseline;gap:10px}
+header h1{font-size:17px;margin:0;flex:1}
+header .clock{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+header .day{font-size:12px;background:rgba(255,255,255,.2);padding:2px 8px;border-radius:99px;border:0;color:#fff}
+main{max-width:560px;margin:0 auto;padding:12px 16px}
+h2{font-size:15px;margin:18px 2px 8px;color:var(--sub)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px}
+.muted{color:var(--sub);font-size:13px}
+.small{font-size:12px}
+.row{display:flex;align-items:center;gap:8px}
+.grow{flex:1;min-width:0}
+.tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:99px;background:var(--main2);color:var(--main);font-weight:700}
+.tag.bus{background:var(--bus2);color:var(--bus)}
+button,.btn{font:inherit;border:0;border-radius:10px;padding:9px 14px;background:var(--main);color:#fff;
+  font-weight:700;cursor:pointer;text-decoration:none;display:inline-block;text-align:center}
+button.sub,.btn.sub{background:var(--main2);color:var(--main)}
+button.ghost{background:transparent;color:var(--sub);padding:6px 8px}
+button.danger{background:transparent;color:var(--ng)}
+button:disabled{opacity:.4}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);
+  border-radius:9px;padding:8px 10px;width:100%}
+textarea{min-height:110px;font-family:ui-monospace,Menlo,monospace;font-size:14px}
+label{display:block;font-size:13px;color:var(--sub);margin:10px 0 4px}
+
+/* ===== いまの画面：大きいカウントダウン ===== */
+.big{font-size:44px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+.big small{font-size:18px;font-weight:700}
+.leave{margin-top:6px;padding:6px 10px;border-radius:9px;background:var(--main2);color:var(--main);font-weight:700;font-size:15px}
+.leave.hurry{background:var(--warn2);color:var(--warn)}
+.leave.miss{background:transparent;color:var(--sub);font-weight:400;padding-left:0}
+.nexts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.nexts span{font-size:13px;background:var(--bg);border-radius:8px;padding:3px 8px;font-variant-numeric:tabular-nums}
+.nexts span.gone{text-decoration:line-through;opacity:.5}
+.arrive{margin-top:8px;font-size:13px;color:var(--sub)}
+.empty{text-align:center;padding:30px 10px}
+.empty p{color:var(--sub);line-height:1.7}
+
+/* ===== ルート・予定の行程 ===== */
+.steps{margin:8px 0 0;padding:0;list-style:none}
+.steps li{display:flex;gap:10px;padding:5px 0;border-left:3px solid var(--main);margin-left:6px;padding-left:12px;position:relative;font-size:14px}
+.steps li b{font-variant-numeric:tabular-nums;min-width:44px}
+.steps li.walk{border-left-style:dotted;color:var(--sub)}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+
+/* ===== 下のタブ ===== */
+nav{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--card);border-top:1px solid var(--line);
+  display:flex;padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;background:transparent;color:var(--sub);border-radius:0;padding:9px 0 8px;font-size:11px;font-weight:600}
+nav button i{display:block;font-style:normal;font-size:22px;line-height:1.2}
+nav button.on{color:var(--main)}
+
+/* ===== 入力用の画面（ダイアログ） ===== */
+dialog{border:0;border-radius:16px;padding:0;width:min(520px,calc(100% - 24px));max-height:calc(100% - 40px);
+  background:var(--card);color:var(--ink)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog .dh{position:sticky;top:0;background:var(--card);padding:14px 16px 8px;font-weight:800;border-bottom:1px solid var(--line)}
+dialog .db{padding:4px 16px 12px}
+dialog .df{position:sticky;bottom:0;background:var(--card);padding:10px 16px;display:flex;gap:8px;justify-content:flex-end;border-top:1px solid var(--line)}
+.seg{display:flex;gap:4px;background:var(--bg);padding:3px;border-radius:10px}
+.seg button{flex:1;background:transparent;color:var(--sub);padding:7px 4px;font-size:13px}
+.seg button.on{background:var(--card);color:var(--main);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.legbox{border:1px dashed var(--line);border-radius:10px;padding:4px 10px 10px;margin-top:8px}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#222;color:#fff;padding:9px 16px;border-radius:99px;
+  font-size:14px;z-index:20;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90%}
+.toast.show{opacity:.95}
+.note{background:var(--warn2);color:var(--warn);border-radius:10px;padding:8px 10px;font-size:13px;line-height:1.6}
+/* 3つの案（10分前・5分前・ちょうど） */
+.opt{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-top:6px;background:var(--card)}
+.opt .t1{font-weight:800;font-size:16px}
+.opt .t2{font-size:13px;color:var(--sub);margin-top:2px;font-variant-numeric:tabular-nums}
+.opt.best{border:2px solid var(--main);background:var(--main2)}
+.opt.gone{opacity:.5}
+.opt.gone .t1,.opt.gone .t2{text-decoration:line-through}
+.opt.picked .t2:after{content:"　📅 カレンダー用";color:var(--main);font-weight:700}
+.opt.lg .t1{font-size:18px}
+.opt.lg .t2{font-size:14px}
+.opt .tagbest{font-size:11px;background:var(--main);color:#fff;border-radius:99px;padding:1px 8px;margin-left:6px;vertical-align:middle}
+.pastecol{margin-top:8px}
+.impitem{border-top:1px solid var(--line);padding:8px 0}
+</style>
+</head>
+<body>
+<header>
+  <h1>🚃 つぎ何分？</h1>
+  <button class="day" id="dayBtn" title="今日のダイヤ"></button>
+  <div class="clock" id="clock">--:--</div>
+</header>
+<main id="main"></main>
+<nav id="nav">
+  <button data-tab="now" class="on"><i>⏱</i>いま</button>
+  <button data-tab="plan"><i>🗓</i>予定</button>
+  <button data-tab="route"><i>🛤</i>ルート</button>
+  <button data-tab="tt"><i>📋</i>時刻表</button>
+</nav>
+<dialog id="dlg"></dialog>
+<div class="toast" id="toast"></div>
+
+<script>
+'use strict';
+/* =========================================================
+   つぎ何分？ … 次の電車・バスまで何分かを出すアプリ
+   ・時刻表は自分で入れる（よそのデータは取ってこない）
+   ・データはこのスマホの中だけ（localStorage）
+   ・Google カレンダーには「追加する画面のリンク」と .ics ファイルで入れる
+     （アカウントの登録・ログインはしない）
+   ========================================================= */
+
+const SAVE_KEY = 'train-app-save-v1';
+const Q = new URLSearchParams(location.search);
+
+/* ---------- 時間（テスト用に ?now=2026-11-17T08:00 で時間を決められる） ---------- */
+let timeShift = 0;
+if (Q.get('now')) { const t = new Date(Q.get('now')); if (!isNaN(t)) timeShift = t - Date.now(); }
+const now = () => new Date(Date.now() + timeShift);
+
+/* ---------- セーブデータ ---------- */
+function blank() {
+  return {
+    v: 1,
+    stops: [],   // 駅・バス停 {id, name, type:'train'|'bus', walk:家から歩いて何分}
+    lines: [],   // 時刻表 {id, stopId, name, tt:{wd:[], sa:[], ho:[]}（0時からの分）, stations:[{name, min}]}
+    routes: [],  // ルート {id, name, legs:[{lineId, off, min}], xfer:[乗りかえ分], endWalk}
+    plans: [],   // 予定 {id, title, date, time, routeId, notified}
+    set: { buffer: 2, nenmatsu: false, notify: false, override: null }
+  };
+}
+let S = load();
+function load() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (raw) { const d = JSON.parse(raw); return Object.assign(blank(), d, { set: Object.assign(blank().set, d.set || {}) }); }
+  } catch (e) {}
+  return blank();
+}
+function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) {} }
+const uid = () => Math.random().toString(36).slice(2, 9);
+const byId = (arr, id) => arr.find(x => x.id === id);
+
+/* ---------- 文字のちょっとした道具 ---------- */
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const pad = n => String(n).padStart(2, '0');
+const hm = d => d.getHours() + ':' + pad(d.getMinutes());
+const ymd = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const WEEK = '日月火水木金土';
+function toast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 2200); }
+/* 全角の数字・コロンを半角にする */
+const half = s => s.replace(/[０-９：]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
+
+/* =========================================================
+   祝日の計算（日本）
+   ・決まった日、ハッピーマンデー（第◯月曜）、春分・秋分（計算式）
+   ・振替休日（日曜の祝日の次の日）、国民の休日（祝日にはさまれた日）
+   ========================================================= */
+const holidayCache = {};
+function holidaysOf(y) {
+  if (holidayCache[y]) return holidayCache[y];
+  const H = new Set();
+  const add = (m, d) => H.add(y + '-' + pad(m) + '-' + pad(d));
+  const nthMon = (m, n) => { const first = new Date(y, m - 1, 1).getDay(); return 1 + ((8 - first) % 7) + (n - 1) * 7; };
+  add(1, 1); add(1, nthMon(1, 2)); add(2, 11); add(2, 23);
+  add(3, Math.floor(20.8431 + 0.242194 * (y - 1980) - Math.floor((y - 1980) / 4)));  // 春分の日
+  add(4, 29); add(5, 3); add(5, 4); add(5, 5);
+  add(7, nthMon(7, 3)); add(8, 11); add(9, nthMon(9, 3));
+  add(9, Math.floor(23.2488 + 0.242194 * (y - 1980) - Math.floor((y - 1980) / 4))); // 秋分の日
+  add(10, nthMon(10, 2)); add(11, 3); add(11, 23);
+  // 国民の休日：前の日と次の日が祝日の平日
+  for (let m = 1; m <= 12; m++) for (let d = 2; d <= 30; d++) {
+    const dt = new Date(y, m - 1, d); if (dt.getMonth() !== m - 1 || dt.getDay() === 0) continue;
+    const a = ymd(new Date(y, m - 1, d - 1)), b = ymd(new Date(y, m - 1, d + 1));
+    if (H.has(a) && H.has(b) && !H.has(ymd(dt))) H.add(ymd(dt));
+  }
+  // 振替休日：日曜の祝日のあと、祝日でない最初の日
+  [...H].sort().forEach(k => {
+    const [yy, mm, dd] = k.split('-').map(Number);
+    if (new Date(yy, mm - 1, dd).getDay() !== 0) return;
+    let n = 1; while (H.has(ymd(new Date(yy, mm - 1, dd + n)))) n++;
+    H.add(ymd(new Date(yy, mm - 1, dd + n)));
+  });
+  return holidayCache[y] = H;
+}
+const isHoliday = d => holidaysOf(d.getFullYear()).has(ymd(d));
+
+/* その日のダイヤ：'wd'=平日 'sa'=土曜 'ho'=休日 */
+function dayType(d) {
+  const o = S.set.override;
+  if (o && o.date === ymd(d)) return o.type;          // 今日だけ手で変えたとき
+  const md = (d.getMonth() + 1) * 100 + d.getDate();
+  if (S.set.nenmatsu && (md >= 1230 || md <= 103)) return 'ho';  // 年末年始は休日ダイヤ
+  if (d.getDay() === 0 || isHoliday(d)) return 'ho';
+  if (d.getDay() === 6) return 'sa';
+  return 'wd';
+}
+const TYPE_NAME = { wd: '平日', sa: '土曜', ho: '休日' };
+
+/* 時刻表のその日の分リスト。土曜が空なら休日を、休日が空なら土曜を使う（「土休日ダイヤ」のため） */
+function timesOf(line, type) {
+  const t = line.tt;
+  if (type === 'sa' && !t.sa.length) return t.ho;
+  if (type === 'ho' && !t.ho.length) return t.sa;
+  return t[type] || [];
+}
+
+/* from〜to のあいだに出る電車（Date の配列）。0時すぎ（24:30 など）は前の日のダイヤとして数える */
+function depsBetween(line, from, to) {
+  const out = [];
+  const d0 = new Date(from.getFullYear(), from.getMonth(), from.getDate() - 1);
+  for (let d = new Date(d0); d <= to; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)) {
+    for (const m of timesOf(line, dayType(d))) {
+      const t = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, m);
+      if (t >= from && t <= to) out.push(t);
+    }
+  }
+  return out.sort((a, b) => a - b);
+}
+/* from より後の電車を count 本（8日先まで探す） */
+function nextDeps(line, from, count) {
+  return depsBetween(line, from, new Date(+from + 8 * 864e5)).slice(0, count);
+}
+
+/* =========================================================
+   時刻表の文字 → 分のリスト
+   2つの書き方に対応：
+     ① 時刻表の形  「6: 05 15 32 48」「7 02 10 25」
+     ② 時刻の形    「6:05 6:15 6:32」（改行やカンマ区切り）
+   0時〜2時は「夜おそく（24時〜26時）」として、その日の終電あつかい
+   ========================================================= */
+function parseTimes(text) {
+  const set = new Set();
+  const addHM = (h, m) => { h = +h; m = +m; if (h > 29 || m > 59) return; if (h < 3) h += 24; set.add(h * 60 + m); };
+  for (let raw of half(text).split(/\n/)) {
+    const line = raw.trim(); if (!line) continue;
+    const pairs = [...line.matchAll(/(\d{1,2})\s*[:時]\s*(\d{2})(?!\d)/g)];
+    const tableForm = /^(\d{1,2})\s*(?:時|[:])?\s+\d/.test(line) && !/^\d{1,2}[:時]\d{2}\s*($|[,、\s]\d{1,2}[:時]\d{2})/.test(line);
+    if (pairs.length && !tableForm) { pairs.forEach(p => addHM(p[1], p[2])); continue; }
+    const nums = line.match(/\d+/g); if (!nums || nums.length < 2) continue;
+    const h = nums[0]; nums.slice(1).forEach(m => { if (m.length <= 2) addHM(h, m); });
+  }
+  return [...set].sort((a, b) => a - b);
+}
+/* 分のリスト → 時刻表の形の文字（入力欄にもどすとき） */
+function formatTimes(list) {
+  const rows = {};
+  list.forEach(m => { const h = Math.floor(m / 60); (rows[h] = rows[h] || []).push(pad(m % 60)); });
+  return Object.keys(rows).map(Number).sort((a, b) => a - b).map(h => (h >= 24 ? h - 24 : h) + ': ' + rows[h].join(' ')).join('\n');
+}
+/* 「中央駅 12」のような行 → [{name, min}] */
+function parseStations(text) {
+  return half(text).split(/\n/).map(s => s.trim()).filter(Boolean).map(s => {
+    const m = s.match(/^(.*?)[\s　,、:]+(\d+)\s*分?$/); return m ? { name: m[1].trim(), min: +m[2] } : null;
+  }).filter(Boolean);
+}
+
+/* =========================================================
+   ルートの計算
+   legs：乗る時刻表と、降りる駅（何分乗るか）。乗りかえ時間・降りてから歩く時間も足す
+   ========================================================= */
+function legMin(leg) {
+  const line = byId(S.lines, leg.lineId); if (!line) return leg.min || 0;
+  const st = line.stations.find(s => s.name === leg.off);
+  return st ? st.min : (leg.min || 0);
+}
+function routeOK(r) { return r.legs.length && r.legs.every(l => byId(S.lines, l.lineId)); }
+function firstWalk(r) { const line = byId(S.lines, r.legs[0].lineId); const st = line && byId(S.stops, line.stopId); return st ? +st.walk || 0 : 0; }
+
+/* 1本目に dep1 の電車に乗ったとき、それぞれ何時の電車に乗れて何時に着くか */
+function simulate(r, dep1) {
+  const rides = []; let dep = dep1;
+  for (let i = 0; i < r.legs.length; i++) {
+    const line = byId(S.lines, r.legs[i].lineId);
+    if (i > 0) {
+      const ready = new Date(+rides[i - 1].arr + (r.xfer[i - 1] || 0) * 6e4);
+      dep = nextDeps(line, ready, 1)[0]; if (!dep) return null;
+    }
+    rides.push({ line, dep, arr: new Date(+dep + legMin(r.legs[i]) * 6e4), off: r.legs[i].off });
+  }
+  const goal = new Date(+rides[rides.length - 1].arr + (r.endWalk || 0) * 6e4);
+  const leave = new Date(+dep1 - (firstWalk(r) + (+S.set.buffer || 0)) * 6e4);
+  return { rides, goal, leave };
+}
+/* いまから家を出て、乗れるいちばん早い行き方 */
+function routeFromNow(r, t = now()) {
+  if (!routeOK(r)) return null;
+  const ready = new Date(+t + (firstWalk(r) + (+S.set.buffer || 0)) * 6e4);
+  const d = nextDeps(byId(S.lines, r.legs[0].lineId), ready, 1)[0];
+  return d ? simulate(r, d) : null;
+}
+/* target の時刻までに着く、いちばんおそい行き方（予定のため） */
+function routeArriveBy(r, target) {
+  if (!routeOK(r)) return null;
+  const cands = depsBetween(byId(S.lines, r.legs[0].lineId), new Date(+target - 8 * 36e5), target);
+  for (let i = cands.length - 1; i >= 0; i--) {
+    const s = simulate(r, cands[i]); if (s && s.goal <= target) return s;
+  }
+  return null;
+}
+
+/* ---------- 「あと何分」の文字 ---------- */
+function untilText(t, base = now()) {
+  const sec = Math.floor((t - base) / 1000);
+  if (sec < 0) return '出発ずみ';
+  if (sec < 60) return `あと <b>${sec}</b><small>秒</small>`;
+  const m = Math.floor(sec / 60);
+  if (m < 60) return `あと ${m}<small>分</small>`;
+  return `あと ${Math.floor(m / 60)}<small>時間</small>${m % 60}<small>分</small>`;
+}
+function plainUntil(t, base = now()) {
+  const m = Math.floor((t - base) / 6e4);
+  if (m < 0) return '過ぎた'; if (m < 1) return '1分以内'; if (m < 60) return m + '分'; return Math.floor(m / 60) + '時間' + (m % 60) + '分';
+}
+function dayLabel(d, base = now()) {
+  const a = new Date(base.getFullYear(), base.getMonth(), base.getDate()), b = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  const diff = Math.round((b - a) / 864e5);
+  return diff === 0 ? '' : diff === 1 ? '明日 ' : `${d.getMonth() + 1}/${d.getDate()}(${WEEK[d.getDay()]}) `;
+}
+
+/* =========================================================
+   Google カレンダー・.ics
+   ・リンク：Google カレンダーの「予定を作る画面」を開くだけ（ログインはユーザーのスマホのまま）
+   ・.ics：カレンダーアプリに読みこめるファイル（5分前に知らせる設定つき）
+   ========================================================= */
+const utcStamp = d => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+function planEventInfo(p, margin = p.pick ?? 5) {   // margin＝何分前に着きたいか（カレンダーに入れる案）
+  const r = byId(S.routes, p.routeId); if (!r) return null;
+  const target = new Date(p.date + 'T' + p.time);
+  const s = routeArriveBy(r, new Date(+target - margin * 6e4)); if (!s) return null;
+  const lines = s.rides.map((x, i) => `${hm(x.dep)} ${byId(S.stops, x.line.stopId)?.name || ''} 発（${x.line.name}）→ ${hm(x.arr)} ${x.off || ''} 着`);
+  return {
+    title: `🚃 家を出る → ${p.title}`,
+    start: s.leave, end: s.goal,
+    details: `${hm(s.leave)} 家を出る\n` + lines.join('\n') + `\n${hm(s.goal)} 到着（予定 ${p.time} ${p.title}）\n\n「つぎ何分？」で作った予定`,
+    s
+  };
+}
+function googleLink(ev) {
+  const q = new URLSearchParams({
+    action: 'TEMPLATE', text: ev.title,
+    dates: utcStamp(ev.start) + '/' + utcStamp(ev.end),
+    details: ev.details, ctz: 'Asia/Tokyo'
+  });
+  return 'https://calendar.google.com/calendar/render?' + q.toString();
+}
+function icsText(evs) {
+  const e = s => s.replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/[,;]/g, m => '\\' + m);
+  const body = evs.map(ev => [
+    'BEGIN:VEVENT', 'UID:' + uid() + '@tsugi-nanpun', 'DTSTAMP:' + utcStamp(new Date()),
+    'DTSTART:' + utcStamp(ev.start), 'DTEND:' + utcStamp(ev.end),
+    'SUMMARY:' + e(ev.title), 'DESCRIPTION:' + e(ev.details),
+    'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + e('もうすぐ家を出る時間'), 'TRIGGER:-PT5M', 'END:VALARM',
+    'END:VEVENT'].join('\r\n'));
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//tsugi-nanpun//JA', 'CALSCALE:GREGORIAN', ...body, 'END:VCALENDAR'].join('\r\n') + '\r\n';
+}
+function downloadICS(evs, name) {
+  const blob = new Blob([icsText(evs)], { type: 'text/calendar' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name + '.ics';
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+}
+
+/* =========================================================
+   画面
+   ========================================================= */
+let tab = 'now';
+const $main = document.getElementById('main');
+function render() {
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+  ({ now: viewNow, plan: viewPlan, route: viewRoute, tt: viewTT })[tab]();
+  tick();
+}
+document.getElementById('nav').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; tab = b.dataset.tab; render(); scrollTo(0, 0);
+});
+
+/* ---------- ⏱ いま ---------- */
+function viewNow() {
+  if (!S.lines.length) {
+    $main.innerHTML = `<div class="card empty">
+      <div style="font-size:46px">🚃</div>
+      <p>まだ時刻表がありません。<br>よく使う駅・バス停の時刻表を入れると、<br>「次の電車まで あと何分」がここに出ます。</p>
+      <div class="actions" style="justify-content:center">
+        <button onclick="tab='tt';render()">時刻表を入れる</button>
+        <button class="sub" onclick="loadSample()">お試しデータ</button>
+      </div></div>`;
+    return;
+  }
+  let h = '';
+  // 今日・明日の予定
+  const t0 = now();
+  const plans = S.plans.filter(p => new Date(p.date + 'T' + p.time) >= t0 && byId(S.routes, p.routeId) && routeOK(byId(S.routes, p.routeId)))
+    .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time)).slice(0, 2);
+  if (plans.length) {
+    h += `<h2>🗓 この先の予定（どの電車に乗る？）</h2>`;
+    plans.forEach(p => { h += `<div class="card" data-plan="${p.id}"></div>`; });
+  }
+  // ルート
+  const rs = S.routes.filter(routeOK);
+  if (rs.length) {
+    h += `<h2>🛤 ルート（いま出ると）</h2>`;
+    rs.forEach(r => { h += `<div class="card" data-route="${r.id}"></div>`; });
+  }
+  // 駅ごと
+  h += `<h2>🚉 駅・バス停ごと</h2>`;
+  S.stops.forEach(st => {
+    S.lines.filter(l => l.stopId === st.id).forEach(l => { h += `<div class="card" data-line="${l.id}"></div>`; });
+  });
+  h += `<p class="muted small" style="text-align:center">時刻は自分で入れたものです。遅れや運休はわかりません。</p>`;
+  $main.innerHTML = h;
+}
+/* 1秒ごとに、カウントダウンの所だけ書きかえる */
+function tick() {
+  const t = now();
+  document.getElementById('clock').textContent = hm(t) + ':' + pad(t.getSeconds());
+  const type = dayType(t);
+  const db = document.getElementById('dayBtn');
+  db.textContent = TYPE_NAME[type] + 'ダイヤ' + (S.set.override && S.set.override.date === ymd(t) ? '✋' : '');
+  if (tab !== 'now') return;
+  document.querySelectorAll('[data-plan]').forEach(el => {
+    const p = byId(S.plans, el.dataset.plan); if (p) el.innerHTML = planNowCard(p, t);
+  });
+  document.querySelectorAll('[data-line]').forEach(el => {
+    const l = byId(S.lines, el.dataset.line); if (l) el.innerHTML = lineCard(l, t);
+  });
+  document.querySelectorAll('[data-route]').forEach(el => {
+    const r = byId(S.routes, el.dataset.route); if (r) el.innerHTML = routeCard(r, t);
+  });
+  checkNotify(t);
+}
+function lineCard(l, t) {
+  const st = byId(S.stops, l.stopId) || {}; const walk = +st.walk || 0, buf = +S.set.buffer || 0;
+  const head = `<div class="row"><span class="tag ${st.type === 'bus' ? 'bus' : ''}">${st.type === 'bus' ? '🚌 バス' : '🚃 電車'}</span>
+    <b class="grow">${esc(st.name)}</b><span class="muted small">${esc(l.name)}</span></div>`;
+  const list = nextDeps(l, new Date(+t - 10 * 6e4), 8).filter(d => d > new Date(+t - 60e3));
+  if (!list.length) return head + `<div class="muted" style="margin-top:8px">この先8日、電車がありません（時刻表を確かめてね）</div>`;
+  const next = list.find(d => d >= t) || list[0];
+  // 歩いて間に合う最初の電車
+  const can = list.find(d => +d - (walk + buf) * 6e4 >= +t);
+  let leave = '';
+  if (walk) {
+    if (can === next) {
+      const lv = new Date(+next - (walk + buf) * 6e4); const m = Math.floor((lv - t) / 6e4);
+      leave = `<div class="leave ${m < 3 ? 'hurry' : ''}">🏠 ${m < 1 ? '<b>いますぐ</b>家を出る！' : `あと <b>${m}分</b>で家を出る（${hm(lv)}）`}</div>`;
+    } else if (can) {
+      const lv = new Date(+can - (walk + buf) * 6e4);
+      leave = `<div class="leave miss">🏃 ${hm(next)} は家からだと間に合わない → <b>${hm(can)}</b> に乗るなら ${hm(lv)} に家を出る</div>`;
+    }
+  }
+  const st0 = l.stations[l.stations.length - 1];
+  const arrive = st0 ? `<div class="arrive">${hm(next)} 発に乗ると → ${esc(st0.name)} ${hm(new Date(+next + st0.min * 6e4))} 着</div>` : '';
+  return head + `<div class="row" style="margin-top:6px;align-items:flex-end">
+      <div class="big grow">${untilText(next, t)}</div>
+      <div style="text-align:right"><div class="muted small">${dayLabel(next, t)}発車</div><div style="font-size:24px;font-weight:800">${hm(next)}</div></div></div>
+    ${leave}
+    <div class="nexts">${list.filter(d => d > next).slice(0, 4).map(d => `<span class="${can && d < can ? 'gone' : ''}">${dayLabel(d, t)}${hm(d)}</span>`).join('')}</div>${arrive}`;
+}
+function routeCard(r, t) {
+  const s = routeFromNow(r, t);
+  const head = `<div class="row"><b class="grow">${esc(r.name)}</b>${s ? `<span class="muted small">${hm(s.goal)} 着</span>` : ''}</div>`;
+  if (!s) return head + `<div class="muted">この先、乗れる電車が見つかりません</div>`;
+  const m = Math.floor((s.leave - t) / 6e4);
+  return head + `<div class="leave ${m < 3 ? 'hurry' : ''}">🏠 ${dayLabel(s.leave, t)}${m < 1 ? '<b>いますぐ</b>家を出る！' : `あと <b>${plainUntil(s.leave, t)}</b>で家を出る（${hm(s.leave)}）`}</div>` +
+    // 「いま」画面では1行にまとめる（くわしくは 🛤 ルート の画面）
+    `<div class="arrive">` + s.rides.map((x, i) => `${hm(x.dep)} ${esc(byId(S.stops, x.line.stopId)?.name)}発`).join(' → ') + ` → ${hm(s.goal)} 着</div>`;
+}
+function stepsHTML(r, s) {
+  let h = `<ul class="steps"><li class="walk"><b>${hm(s.leave)}</b>家を出る（歩き ${firstWalk(r)}分${+S.set.buffer ? '＋よゆう ' + S.set.buffer + '分' : ''}）</li>`;
+  s.rides.forEach((x, i) => {
+    const st = byId(S.stops, x.line.stopId);
+    h += `<li><b>${hm(x.dep)}</b>${esc(st?.name)} 発 <span class="muted">${esc(x.line.name)}</span></li>`;
+    h += `<li class="walk"><b>${hm(x.arr)}</b>${esc(x.off || '降りる駅')} 着${i < s.rides.length - 1 ? `（乗りかえ ${r.xfer[i] || 0}分）` : ''}</li>`;
+  });
+  if (r.endWalk) h += `<li class="walk"><b>${hm(s.goal)}</b>着く（歩き ${r.endWalk}分）</li>`;
+  return h + '</ul>';
+}
+
+/* ---------- 🗓 予定 ---------- */
+function upcomingPlans() {
+  const t = now();
+  return S.plans.map(p => ({ p, ev: planEventInfo(p) })).filter(x => x.ev && new Date(x.p.date + 'T' + x.p.time) >= t).sort((a, b) => a.ev.start - b.ev.start);
+}
+
+/* ---------- 3つの案：「10分前に着く」「5分前に着く」「ちょうど着く」 ----------
+   予定の時刻から逆算して、それぞれ「どの電車に乗ればいいか」を出す */
+const MARGINS = [{ m: 10, icon: '🟢', label: '10分前に着く' }, { m: 5, icon: '🟡', label: '5分前に着く' }, { m: 0, icon: '🔴', label: 'ちょうど着く' }];
+function planOptions(p, t = now()) {
+  const r = byId(S.routes, p.routeId); if (!r || !routeOK(r)) return null;
+  const target = new Date(p.date + 'T' + p.time);
+  const opts = MARGINS.map(mg => {
+    const s = routeArriveBy(r, new Date(+target - mg.m * 6e4));
+    return Object.assign({ s }, mg, {
+      early: s ? Math.round((target - s.goal) / 6e4) : null,   // 本当は何分前に着くか
+      ok: !!s && s.leave >= t                                   // いまから間に合うか
+    });
+  });
+  const best = opts.find(o => o.ok); if (best) best.best = true; // 間に合う案のうち、いちばん余裕のある案を強調
+  return opts;
+}
+function optionsHTML(p, opts, large, pickable) {
+  const pick = p.pick ?? 5;
+  return opts.map((o, i) => {
+    const same = i > 0 && o.s && opts[i - 1].s && +opts[i - 1].s.rides[0].dep === +o.s.rides[0].dep;
+    let body;
+    if (!o.s) body = `<div class="t1">${o.icon} ${o.label}</div><div class="t2">この時刻に合う電車がありません</div>`;
+    else {
+      const x = o.s.rides[0]; const stn = byId(S.stops, x.line.stopId);
+      body = `<div class="t1">${o.icon} ${o.label}：${hm(x.dep)} 発に乗る${o.best ? '<span class="tagbest">おすすめ</span>' : ''}</div>
+        <div class="t2">家を <b>${dayLabel(o.s.leave)}${hm(o.s.leave)}</b> に出る・${esc(stn?.name || '')}発${o.s.rides.length > 1 ? '（乗りかえあり）' : ''}・${hm(o.s.goal)} 着
+        ${o.early !== o.m ? `（実際は${o.early}分前）` : ''}${same ? '（上と同じ電車）' : ''}${!o.ok ? ' ✖ もう間に合わない' : ''}</div>`;
+    }
+    return `<div class="opt ${large ? 'lg' : ''} ${o.best ? 'best' : ''} ${o.s && !o.ok ? 'gone' : ''} ${pickable && o.m === pick ? 'picked' : ''}"
+      ${pickable && o.s ? `onclick="pickOpt('${p.id}',${o.m})" style="cursor:pointer"` : ''}>${body}</div>`;
+  }).join('');
+}
+function pickOpt(id, m) { const p = byId(S.plans, id); if (p) { p.pick = m; save(); render(); toast(MARGINS.find(x => x.m === m).label + ' の案をカレンダー用にしました'); } }
+/* 「いま家を出たら」の1行 */
+function nowLine(p, t) {
+  const r = byId(S.routes, p.routeId); const f = r && routeFromNow(r, t); if (!f) return '';
+  const target = new Date(p.date + 'T' + p.time); const d = Math.round((target - f.goal) / 6e4);
+  return `<div class="leave ${d < 0 ? 'hurry' : ''}">⏱ いま出れば（${hm(f.leave)}・${hm(f.rides[0].dep)}発）→ ${d >= 0 ? `<b>${d}分前</b>に着く` : `<b>${-d}分おくれる</b>`}</div>`;
+}
+function planNowCard(p, t) {
+  const opts = planOptions(p, t); const target = new Date(p.date + 'T' + p.time);
+  if (!opts) return '';
+  if (target < t) return `<b>${esc(p.title)}</b><div class="muted">この予定は終わりました</div>`;
+  return `<div class="row"><div class="grow"><b style="font-size:17px">${esc(p.title)}</b>
+    <div class="muted">${dayLabel(target, t)}${p.time} までに着く${p.loc ? '・📍' + esc(p.loc) : ''}</div></div>
+    <div style="text-align:right" class="muted small">あと ${plainUntil(target, t)}</div></div>` + nowLine(p, t) + optionsHTML(p, opts, true, false);
+}
+
+/* =========================================================
+   予定の取りこみ（アカウントなしでできる方法）
+   ① Google カレンダーから書き出した .ics ファイルを読む
+   ② 予定の文をコピーして貼りつけて読む
+   どちらも最後は importEvents(list) に集まる。
+   → あとで Google カレンダーを直接読む方法（OAuth）を入れるときも、
+      list = [{title, date:'YYYY-MM-DD', time:'HH:MM', location}] を作って
+      importEvents(list) を呼ぶだけでいい（入り口を1か所にしてある）
+   ========================================================= */
+const hhmm = d => pad(d.getHours()) + ':' + pad(d.getMinutes());
+function importEvents(list, routeFor) {
+  let added = 0;
+  list.forEach(e => {
+    if (!e.date || !e.time) return;
+    if (S.plans.some(p => p.title === e.title && p.date === e.date && p.time === e.time)) return;  // 同じ予定は2回入れない
+    const routeId = e.routeId !== undefined ? e.routeId : (routeFor ? routeFor(e) : guessRoute(e));
+    S.plans.push({ id: uid(), title: e.title || '予定', date: e.date, time: e.time, loc: e.location || '', routeId: routeId || '', pick: 5 });
+    added++;
+  });
+  save(); return added;
+}
+/* 場所の文字から、行き先が合いそうなルートをえらぶ（ルートの名前・降りる駅・駅名に場所の文字が入っているか） */
+function guessRoute(e) {
+  const text = ((e.location || '') + ' ' + (e.title || '')).trim(); const rs = S.routes.filter(routeOK);
+  if (text) {
+    const hit = rs.find(r => {
+      const keys = [r.name.replace(/[→\s]*家[\s→]*/g, ' ').trim(), ...r.legs.map(l => l.off)].map(k => k.replace(/（.*?）/g, '').trim()).filter(k => k.length >= 2);
+      return keys.some(k => text.includes(k) || (k.length >= 3 && k.includes(text)));
+    });
+    if (hit) return hit.id;
+  }
+  return rs[0] ? rs[0].id : '';
+}
+/* .ics の読みとり */
+function parseICS(text) {
+  const unesc = s => s.replace(/\\n/gi, ' ').replace(/\\([,;\\])/g, '$1').trim();
+  const lines = text.replace(/\r\n?/g, '\n').replace(/\n[ \t]/g, '').split('\n');
+  const out = []; let cur = null;
+  const dt = (val) => {
+    const m = val.trim().match(/^(\d{4})(\d\d)(\d\d)T(\d\d)(\d\d)(\d\d)?(Z)?$/); if (!m) return null;  // 終日の予定（時刻なし）は読まない
+    return m[7] ? new Date(Date.UTC(+m[1], m[2] - 1, +m[3], +m[4], +m[5])) : new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5]);
+  };
+  for (const l of lines) {
+    if (l.startsWith('BEGIN:VEVENT')) cur = { allday: false };
+    else if (l.startsWith('END:VEVENT')) { if (cur) out.push(cur); cur = null; }
+    else if (cur) {
+      const i = l.indexOf(':'); if (i < 0) continue;
+      const name = l.slice(0, i).split(';')[0].toUpperCase(), val = l.slice(i + 1);
+      if (name === 'SUMMARY') cur.title = unesc(val);
+      else if (name === 'LOCATION') cur.location = unesc(val);
+      else if (name === 'DTSTART') { const d = dt(val); if (d) cur.start = d; else cur.allday = true; }
+    }
+  }
+  return out.filter(e => e.start).map(e => ({ title: e.title || '予定', date: ymd(e.start), time: hhmm(e.start), location: e.location || '' }));
+}
+/* 貼りつけた予定の文の読みとり。例：「11月20日（木）10:00〜11:00 ○○」「2026/11/20 午後3時 ○○」
+   空行で区切ると、いくつかの予定をまとめて読める */
+function parsePasted(text) {
+  const t0 = now(); const today = new Date(t0.getFullYear(), t0.getMonth(), t0.getDate());
+  const DATES = [
+    /(\d{4})\s*年\s*(\d{1,2})\s*月\s*(\d{1,2})\s*日?/, /(\d{4})[\/\-.](\d{1,2})[\/\-.](\d{1,2})/,
+    /(\d{1,2})\s*月\s*(\d{1,2})\s*日?/, /(?<![\d\/])(\d{1,2})\/(\d{1,2})(?![\d\/])/
+  ];
+  const TM = /(午前|午後)?\s*(\d{1,2})\s*(?::|時)\s*(\d{2})?\s*(am|pm)?/i;
+  const TMR = new RegExp(TM.source + '(?:\\s*[〜~～–−-]\\s*' + TM.source + ')?', 'gi');
+  const out = [];
+  half(text).split(/\n\s*\n/).forEach(para => {
+    let s = para; let y, mo, d, dm = null;
+    for (const re of DATES) { dm = s.match(re); if (dm) { if (dm.length === 4) { y = +dm[1]; mo = +dm[2]; d = +dm[3]; } else { mo = +dm[1]; d = +dm[2]; } break; } }
+    if (!dm || mo < 1 || mo > 12 || d < 1 || d > 31) return;
+    s = s.replace(dm[0], ' ');
+    const tm = s.match(TM); if (!tm) return;
+    let h = +tm[2], mi = tm[3] ? +tm[3] : 0; const ap = (tm[1] || tm[4] || '').toLowerCase();
+    if ((ap === '午後' || ap === 'pm') && h < 12) h += 12; if ((ap === '午前' || ap === 'am') && h === 12) h = 0;
+    if (h > 23 || mi > 59) return;
+    if (y === undefined) { y = today.getFullYear(); if (new Date(y, mo - 1, d) < today) y++; }   // 年がなければ、次に来るその日
+    const date = y + '-' + pad(mo) + '-' + pad(d);
+    s = s.replace(TMR, ' ').replace(/[（(]\s*[日月火水木金土]\s*[）)]|[日月火水木金土]曜日?/g, ' ');
+    let location = ''; const titles = [];
+    s.split('\n').map(x => x.replace(/[⋅・,、～〜~–−]+/g, ' ').trim()).filter(Boolean).forEach(line => {
+      const lm = line.match(/^(?:場所|📍|Location|会場)\s*[:：]?\s*(.*)$/i);
+      if (lm) location = lm[1].trim(); else titles.push(line);
+    });
+    out.push({ title: (titles[0] || '予定').slice(0, 30), date, time: pad(h) + ':' + pad(mi), location });
+  });
+  return out;
+}
+/* 取りこみの画面 */
+function openImportPlans() {
+  let items = [];
+  const rs = () => S.routes.filter(routeOK);
+  const draw = () => {
+    const box = document.getElementById('impList');
+    if (!items.length) { box.innerHTML = ''; return; }
+    box.innerHTML = `<p class="muted small">${items.length}件 読みとれました。入れる予定にチェック、ルートは行き先に合うものを選んでね。</p>` + items.map((e, i) => {
+      const d = new Date(e.date + 'T' + e.time);
+      return `<div class="impitem"><label style="margin:0;color:var(--ink)"><input type="checkbox" style="width:auto" data-c="${i}" ${e.on ? 'checked' : ''}> <b>${esc(e.title)}</b></label>
+        <div class="muted small">${d.getMonth() + 1}/${d.getDate()}(${WEEK[d.getDay()]}) ${e.time}${e.location ? '・📍' + esc(e.location) : ''}</div>
+        <select data-r="${i}"><option value="">ルートをえらぶ</option>${rs().map(r => `<option value="${r.id}" ${r.id === e.routeId ? 'selected' : ''}>${esc(r.name)}</option>`).join('')}</select></div>`;
+    }).join('');
+    box.querySelectorAll('[data-c]').forEach(c => c.onchange = () => items[c.dataset.c].on = c.checked);
+    box.querySelectorAll('[data-r]').forEach(c => c.onchange = () => items[c.dataset.r].routeId = c.value);
+  };
+  const setItems = (list, skipped) => {
+    items = list.map(e => Object.assign({ on: true, routeId: guessRoute(e) }, e));
+    draw();
+    document.getElementById('impMsg').textContent = items.length ? (skipped ? `（時刻のない予定 ${skipped}件は読んでいません）` : '') : '読みとれる予定が見つかりませんでした';
+  };
+  openDlg('📥 予定を取りこむ', `
+    <p class="muted small" style="line-height:1.6">Google カレンダーの予定を、アカウントにログインしないで取りこみます。2つの方法があります。</p>
+    <label>① 書き出した .ics ファイルを選ぶ</label><input type="file" id="impFile" accept=".ics,text/calendar">
+    <p class="muted small" style="line-height:1.6">（Google カレンダー → 設定 → インポート/エクスポート → エクスポート。くり返しの予定は最初の1回だけ読みます）</p>
+    <label>② 予定の文をコピーして貼る</label>
+    <textarea id="impText" style="min-height:80px;font-family:inherit" placeholder="11月20日（木）10:00〜11:00 練習試合&#10;場所：港公園&#10;&#10;（空行で区切ると、いくつも貼れます）"></textarea>
+    <div class="actions"><button class="sub" id="impRead">貼った文を読みとる</button></div>
+    <div class="muted small" id="impMsg"></div><div id="impList"></div>`,
+    [['やめる', 'sub', closeDlg], ['入れる', '', () => {
+      const chosen = items.filter(e => e.on);
+      if (!chosen.length) return toast('入れる予定がありません');
+      const n = importEvents(chosen.map(e => ({ title: e.title, date: e.date, time: e.time, location: e.location, routeId: e.routeId })));
+      closeDlg(); tab = 'plan'; render(); toast(n + '件を入れました' + (n < chosen.length ? '（同じ予定は入れていません）' : ''));
+    }]]);
+  document.getElementById('impRead').onclick = () => setItems(parsePasted(document.getElementById('impText').value), 0);
+  document.getElementById('impFile').onchange = ev => {
+    const f = ev.target.files[0]; if (!f) return;
+    const rd = new FileReader();
+    rd.onload = () => { const txt = String(rd.result); const all = (txt.match(/BEGIN:VEVENT/g) || []).length; const list = parseICS(txt); setItems(list, all - list.length); };
+    rd.readAsText(f);
+  };
+}
+function viewPlan() {
+  let h = `<div class="card"><b>🗓 予定から「家を出る時刻」を出す</b>
+    <p class="muted" style="line-height:1.6;margin:6px 0 0">行く場所と「何時までに着きたいか」を入れると、乗る電車と家を出る時刻を計算します。
+    Google カレンダーに「家を出る」予定として入れられます。</p>
+    <div class="actions"><button onclick="editPlan()" ${S.routes.some(routeOK) ? '' : 'disabled'}>＋ 予定を入れる</button>
+      <button class="sub" onclick="openImportPlans()">📥 Google カレンダーの予定を取りこむ</button></div>
+    ${S.routes.some(routeOK) ? '' : '<p class="note" style="margin-top:10px">先に「🛤 ルート」で、家から行き先までの行き方を作ってね。</p>'}</div>`;
+  const list = S.plans.map(p => ({ p, ev: planEventInfo(p) })).sort((a, b) => (a.p.date + a.p.time).localeCompare(b.p.date + b.p.time));
+  const t = now();
+  const fut = list.filter(x => new Date(x.p.date + 'T' + x.p.time) >= new Date(+t - 864e5));
+  if (fut.length) h += `<h2>入れた予定</h2>`;
+  fut.forEach(({ p, ev }) => {
+    const r = byId(S.routes, p.routeId); const d = new Date(p.date + 'T' + p.time);
+    h += `<div class="card"><div class="row"><div class="grow"><b>${esc(p.title)}</b>
+      <div class="muted">${d.getMonth() + 1}/${d.getDate()}(${WEEK[d.getDay()]}) ${p.time} までに着く${p.loc ? '・📍' + esc(p.loc) : ''}・${esc(r?.name || 'ルートなし')}</div></div>
+      <button class="ghost" onclick="editPlan('${p.id}')">✏️</button></div>`;
+    const opts = planOptions(p, t);
+    if (!opts) h += `<p class="note">ルートをえらんでね（✏️ をおす）</p>`;
+    else {
+      // 3つの案。タップすると、カレンダーに入れる案になる
+      h += nowLine(p, t) + optionsHTML(p, opts, false, true) + `<div class="muted small" style="margin-top:6px">案をタップ → 下のボタンで カレンダーに入れる案をえらべます</div>`;
+    }
+    if (opts && !ev) h += `<p class="note">えらんだ案に合う電車がありません。ほかの案をタップしてね</p>`;
+    else if (ev) {
+      h += `<div class="actions"><a class="btn" href="${esc(googleLink(ev))}" target="_blank" rel="noopener">📅 Google カレンダーに追加</a>
+        <button class="sub" onclick="icsOne('${p.id}')">⬇️ .ics で保存</button></div>`;
+    }
+    h += `</div>`;
+  });
+  const ok = fut.filter(x => x.ev);
+  if (ok.length > 1) h += `<div class="actions"><button class="sub" onclick="icsAll()">⬇️ ぜんぶまとめて .ics で保存（${ok.length}件）</button></div>`;
+  h += `<div class="card" style="margin-top:14px"><b>⚙️ 計算の設定</b>
+    <label>家を出るときの よゆう（分）</label><input type="number" min="0" max="30" value="${S.set.buffer}" onchange="S.set.buffer=Math.max(0,+this.value||0);save();render()">
+    <label><input type="checkbox" style="width:auto" ${S.set.nenmatsu ? 'checked' : ''} onchange="S.set.nenmatsu=this.checked;save();render()"> 12/30〜1/3 は休日ダイヤにする</label>
+    <label><input type="checkbox" style="width:auto" ${S.set.notify ? 'checked' : ''} onchange="toggleNotify(this)"> 家を出る5分前に知らせる（このアプリを開いているときだけ）</label>
+    <p class="muted small" style="line-height:1.6">📅 ボタンは Google カレンダーの「予定を作る画面」を開くだけです。このアプリがあなたの Google アカウントにログインしたり、カレンダーを読んだりはしません。
+    .ics ファイルは、iPhone のカレンダーや Google カレンダーに読みこめます（5分前のお知らせつき）。</p></div>`;
+  $main.innerHTML = h;
+}
+function icsOne(id) { const p = byId(S.plans, id); const ev = planEventInfo(p); if (ev) { downloadICS([ev], p.date + '-' + p.title); toast('.ics を保存しました'); } }
+function icsAll() {
+  const evs = upcomingPlans().map(x => x.ev); if (!evs.length) return;
+  downloadICS(evs, 'つぎ何分-予定'); toast(evs.length + '件を .ics で保存しました');
+}
+function editPlan(id) {
+  const p = id ? byId(S.plans, id) : { id: uid(), title: '', date: ymd(now()), time: '09:00', routeId: (S.routes.find(routeOK) || {}).id };
+  const rs = S.routes.filter(routeOK);
+  openDlg(id ? '予定を直す' : '予定を入れる', `
+    <label>行き先・予定の名前</label><input id="pTitle" maxlength="30" placeholder="例：塾、部活の練習試合" value="${esc(p.title)}">
+    <div class="row"><div class="grow"><label>日にち</label><input id="pDate" type="date" value="${p.date}"></div>
+      <div class="grow"><label>何時までに着きたい？</label><input id="pTime" type="time" value="${p.time}"></div></div>
+    <label>場所（なくてもOK）</label><input id="pLoc" maxlength="30" value="${esc(p.loc || '')}">
+    <label>ルート（行き方）</label><select id="pRoute">${rs.map(r => `<option value="${r.id}" ${r.id === p.routeId ? 'selected' : ''}>${esc(r.name)}</option>`).join('')}</select>
+    <div id="pPrev" style="margin-top:10px"></div>
+    <p class="muted small">名前に本名や学校名は入れなくて大丈夫です（カレンダーに入るのは自分のスマホだけ）。</p>`,
+    [id ? ['けす', 'danger', () => { if (confirm('この予定をけしますか？')) { S.plans = S.plans.filter(x => x.id !== id); save(); closeDlg(); render(); } }] : null,
+     ['やめる', 'sub', closeDlg],
+     ['保存', '', () => {
+       p.title = document.getElementById('pTitle').value.trim() || '予定';
+       p.date = document.getElementById('pDate').value; p.time = document.getElementById('pTime').value;
+       p.routeId = document.getElementById('pRoute').value; p.notified = false; p.loc = document.getElementById('pLoc').value.trim();
+       if (!p.date || !p.time) return toast('日にちと時刻を入れてね');
+       if (!id) S.plans.push(p); save(); closeDlg(); render();
+     }]]);
+  const prev = () => {
+    const r = byId(S.routes, document.getElementById('pRoute').value);
+    const tg = new Date(document.getElementById('pDate').value + 'T' + document.getElementById('pTime').value);
+    const s = r && !isNaN(tg) && routeArriveBy(r, tg);
+    document.getElementById('pPrev').innerHTML = s ? `<div class="leave">🏠 ${hm(s.leave)} に家を出ればOK（${hm(s.goal)} 着）</div>` : `<p class="note">この時刻までに着ける電車が見つかりません</p>`;
+  };
+  ['pDate', 'pTime', 'pRoute'].forEach(k => document.getElementById(k).addEventListener('input', prev)); prev();
+}
+
+/* ---------- お知らせ（アプリを開いているあいだだけ） ---------- */
+function toggleNotify(cb) {
+  if (cb.checked && 'Notification' in window && Notification.permission === 'default') {
+    Notification.requestPermission().then(r => { S.set.notify = r === 'granted'; save(); render(); if (r !== 'granted') toast('お知らせが許可されませんでした'); });
+    return;
+  }
+  S.set.notify = cb.checked; save();
+}
+function checkNotify(t) {
+  if (!S.set.notify) return;
+  upcomingPlans().forEach(({ p, ev }) => {
+    const m = (ev.start - t) / 6e4;
+    if (m <= 5 && m > -1 && !p.notified) {
+      p.notified = true; save();
+      const msg = `${hm(ev.start)} に家を出る時間です（${p.title}）`;
+      try { if ('Notification' in window && Notification.permission === 'granted') new Notification('🚃 もうすぐ出発', { body: msg }); } catch (e) {}
+      toast('🚃 ' + msg);
+    }
+  });
+}
+
+/* ---------- 🛤 ルート ---------- */
+function viewRoute() {
+  let h = `<div class="card"><b>🛤 ルート＝家から行き先までの行き方</b>
+    <p class="muted" style="line-height:1.6;margin:6px 0 0">乗る電車・バス、降りる駅、乗りかえを登録すると、「いま出ると何時に着く」「何時に家を出ればいい」がわかります。</p>
+    <div class="actions"><button onclick="editRoute()" ${S.lines.length ? '' : 'disabled'}>＋ ルートを作る</button></div>
+    ${S.lines.length ? '' : '<p class="note" style="margin-top:10px">先に「📋 時刻表」で駅・バス停の時刻表を入れてね。</p>'}</div>`;
+  S.routes.forEach(r => {
+    const s = routeFromNow(r);
+    h += `<div class="card"><div class="row"><b class="grow">${esc(r.name)}</b><button class="ghost" onclick="editRoute('${r.id}')">✏️</button></div>
+      ${routeOK(r) ? (s ? `<div class="muted small">いま出ると</div>` + stepsHTML(r, s) : '<div class="muted">乗れる電車が見つかりません</div>') : '<p class="note">使っていた時刻表がけされています。直してね</p>'}</div>`;
+  });
+  $main.innerHTML = h;
+}
+function lineOptions(sel) {
+  return S.stops.map(st => `<optgroup label="${esc(st.name)}">` + S.lines.filter(l => l.stopId === st.id)
+    .map(l => `<option value="${l.id}" ${l.id === sel ? 'selected' : ''}>${esc(st.name)}：${esc(l.name)}</option>`).join('') + '</optgroup>').join('');
+}
+function editRoute(id) {
+  const r = id ? JSON.parse(JSON.stringify(byId(S.routes, id))) : { id: uid(), name: '', legs: [{ lineId: S.lines[0].id, off: '', min: 10 }], xfer: [], endWalk: 5 };
+  const draw = () => {
+    const body = document.getElementById('legs');
+    body.innerHTML = r.legs.map((lg, i) => {
+      const line = byId(S.lines, lg.lineId);
+      const sts = line ? line.stations : [];
+      return (i > 0 ? `<label>🔁 乗りかえにかかる時間（分）</label><input type="number" min="0" data-x="${i - 1}" value="${r.xfer[i - 1] || 0}">` : '') +
+        `<div class="legbox"><div class="row"><b class="grow" style="margin-top:8px">${i + 1}本目</b>${i > 0 ? `<button class="danger" data-del="${i}">けす</button>` : ''}</div>
+        <label>乗る電車・バス</label><select data-line="${i}">${lineOptions(lg.lineId)}</select>
+        ${sts.length ? `<label>降りる駅・バス停</label><select data-off="${i}">${sts.map(s => `<option ${s.name === lg.off ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select>`
+          : `<label>降りる駅の名前</label><input data-offname="${i}" value="${esc(lg.off)}"><label>何分乗る？</label><input type="number" min="1" data-min="${i}" value="${lg.min || 10}">
+             <p class="muted small">時刻表に「止まる駅と何分」を入れておくと、ここで選べます。</p>`}</div>`;
+    }).join('') + (r.legs.length < 3 ? `<div class="actions"><button class="sub" id="addLeg">＋ 乗りかえを足す</button></div>` : '');
+    body.querySelectorAll('[data-line]').forEach(s => s.onchange = () => { const lg = r.legs[s.dataset.line]; lg.lineId = s.value; const l = byId(S.lines, s.value); lg.off = l.stations[l.stations.length - 1]?.name || ''; draw(); });
+    body.querySelectorAll('[data-off]').forEach(s => s.onchange = () => r.legs[s.dataset.off].off = s.value);
+    body.querySelectorAll('[data-offname]').forEach(s => s.oninput = () => r.legs[s.dataset.offname].off = s.value);
+    body.querySelectorAll('[data-min]').forEach(s => s.oninput = () => r.legs[s.dataset.min].min = +s.value || 0);
+    body.querySelectorAll('[data-x]').forEach(s => s.oninput = () => r.xfer[s.dataset.x] = +s.value || 0);
+    body.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { const i = +b.dataset.del; r.legs.splice(i, 1); r.xfer.splice(i - 1, 1); draw(); });
+    const add = document.getElementById('addLeg'); if (add) add.onclick = () => { r.legs.push({ lineId: S.lines[0].id, off: '', min: 10 }); r.xfer.push(5); draw(); };
+    // 降りる駅がまだ決まっていなければ、いちばん最後の駅にしておく
+    r.legs.forEach(lg => { const l = byId(S.lines, lg.lineId); if (l && l.stations.length && !l.stations.some(s => s.name === lg.off)) lg.off = l.stations[l.stations.length - 1].name; });
+  };
+  openDlg(id ? 'ルートを直す' : 'ルートを作る', `
+    <label>ルートの名前</label><input id="rName" maxlength="24" placeholder="例：家 → 塾" value="${esc(r.name)}">
+    <div id="legs"></div>
+    <label>降りてから行き先まで歩く時間（分）</label><input id="rEnd" type="number" min="0" value="${r.endWalk}">`,
+    [id ? ['けす', 'danger', () => { if (confirm('このルートをけしますか？（このルートの予定もけえます）')) { S.routes = S.routes.filter(x => x.id !== id); S.plans = S.plans.filter(p => p.routeId !== id); save(); closeDlg(); render(); } }] : null,
+     ['やめる', 'sub', closeDlg],
+     ['保存', '', () => {
+       r.name = document.getElementById('rName').value.trim() || 'ルート'; r.endWalk = Math.max(0, +document.getElementById('rEnd').value || 0);
+       if (id) S.routes[S.routes.findIndex(x => x.id === id)] = r; else S.routes.push(r);
+       save(); closeDlg(); render();
+     }]]);
+  draw();
+}
+
+/* ---------- 📋 時刻表 ---------- */
+function viewTT() {
+  let h = `<div class="card"><b>📋 駅・バス停と時刻表</b>
+    <p class="muted" style="line-height:1.6;margin:6px 0 0">駅や会社の時刻表を見ながら、自分で入れます。紙やサイトの時刻表を<b>コピーして貼りつけ</b>てもOK。</p>
+    <div class="actions"><button onclick="editStop()">＋ 駅・バス停を足す</button>${S.stops.length ? '' : '<button class="sub" onclick="loadSample()">お試しデータ</button>'}</div></div>`;
+  S.stops.forEach(st => {
+    const ls = S.lines.filter(l => l.stopId === st.id);
+    h += `<div class="card"><div class="row"><span class="tag ${st.type === 'bus' ? 'bus' : ''}">${st.type === 'bus' ? '🚌 バス' : '🚃 電車'}</span>
+      <b class="grow">${esc(st.name)}</b><span class="muted small">家から 歩き${st.walk}分</span><button class="ghost" onclick="editStop('${st.id}')">✏️</button></div>`;
+    ls.forEach(l => {
+      h += `<div class="row" style="border-top:1px solid var(--line);margin-top:8px;padding-top:8px">
+        <div class="grow"><div>${esc(l.name)}</div><div class="muted small">平日 ${l.tt.wd.length}本・土曜 ${l.tt.sa.length || '休日と同じ'}${l.tt.sa.length ? '本' : ''}・休日 ${l.tt.ho.length || '土曜と同じ'}${l.tt.ho.length ? '本' : ''}${l.stations.length ? '・止まる駅 ' + l.stations.length : ''}</div></div>
+        <button class="ghost" onclick="editLine('${l.id}')">✏️</button></div>`;
+    });
+    h += `<div class="actions"><button class="sub" onclick="editLine(null,'${st.id}')">＋ 時刻表（行き先）を足す</button></div></div>`;
+  });
+  if (S.stops.length) h += `<div class="card"><b>💾 データ</b><p class="muted small">データはこのスマホ（ブラウザ）の中だけにあります。</p>
+    <div class="actions"><button class="sub" onclick="exportData()">書き出す（コピー）</button><button class="sub" onclick="importData()">読みこむ</button></div></div>`;
+  $main.innerHTML = h;
+}
+function editStop(id) {
+  const st = id ? byId(S.stops, id) : { id: uid(), name: '', type: 'train', walk: 10 };
+  let type = st.type;
+  openDlg(id ? '駅・バス停を直す' : '駅・バス停を足す', `
+    <label>名前</label><input id="sName" maxlength="20" placeholder="例：さくら駅、市役所前" value="${esc(st.name)}">
+    <label>しゅるい</label><div class="seg" id="sType"><button data-v="train">🚃 電車</button><button data-v="bus">🚌 バス</button></div>
+    <label>家から歩いて何分？</label><input id="sWalk" type="number" min="0" max="120" value="${st.walk}">`,
+    [id ? ['けす', 'danger', () => {
+        if (!confirm('この駅と、その時刻表をけしますか？')) return;
+        const lids = S.lines.filter(l => l.stopId === id).map(l => l.id);
+        S.stops = S.stops.filter(x => x.id !== id); S.lines = S.lines.filter(l => l.stopId !== id);
+        S.routes.forEach(r => r.legs = r.legs.filter(lg => !lids.includes(lg.lineId)));
+        save(); closeDlg(); render(); }] : null,
+     ['やめる', 'sub', closeDlg],
+     ['保存', '', () => {
+       st.name = document.getElementById('sName').value.trim(); if (!st.name) return toast('名前を入れてね');
+       st.type = type; st.walk = Math.max(0, +document.getElementById('sWalk').value || 0);
+       if (!id) S.stops.push(st); save(); closeDlg(); render();
+       if (!id) editLine(null, st.id);
+     }]]);
+  const seg = document.getElementById('sType');
+  const paint = () => seg.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === type));
+  seg.onclick = e => { const b = e.target.closest('button'); if (b) { type = b.dataset.v; paint(); } }; paint();
+}
+function editLine(id, stopId) {
+  const l = id ? byId(S.lines, id) : { id: uid(), stopId, name: '', tt: { wd: [], sa: [], ho: [] }, stations: [] };
+  const st = byId(S.stops, l.stopId);
+  const txt = { wd: formatTimes(l.tt.wd), sa: formatTimes(l.tt.sa), ho: formatTimes(l.tt.ho) };
+  let cur = 'wd';
+  openDlg(`${esc(st.name)}の時刻表`, `
+    <label>路線と行き先</label><input id="lName" maxlength="24" placeholder="例：さくら線 中央駅方面、12系統 駅前行き" value="${esc(l.name)}">
+    <label>発車時刻</label><div class="seg" id="lSeg"><button data-v="wd">平日</button><button data-v="sa">土曜</button><button data-v="ho">休日</button></div>
+    <textarea id="lTimes" placeholder="6: 05 15 32 48&#10;7: 02 10 25 40 55&#10;&#10;または 6:05 6:15 6:32"></textarea>
+    <div class="muted small" id="lCount"></div>
+    <p class="muted small" style="line-height:1.6">「時: 分 分 分」の形（時刻表と同じ）でも、「6:05 6:15」の形でもOK。0時〜2時は夜おそくの電車として数えます。
+    土曜と休日が同じダイヤなら、どちらか片方だけ入れればOK。</p>
+    <label>止まる駅と、何分で着くか（1行に1つ・なくてもOK）</label>
+    <textarea id="lSt" style="min-height:80px" placeholder="もみじ台 4&#10;中央駅 12">${esc(l.stations.map(s => s.name + ' ' + s.min).join('\n'))}</textarea>`,
+    [id ? ['けす', 'danger', () => {
+        if (!confirm('この時刻表をけしますか？')) return;
+        S.lines = S.lines.filter(x => x.id !== id); S.routes.forEach(r => r.legs = r.legs.filter(lg => lg.lineId !== id));
+        save(); closeDlg(); render(); }] : null,
+     ['やめる', 'sub', closeDlg],
+     ['保存', '', () => {
+       txt[cur] = document.getElementById('lTimes').value;
+       l.name = document.getElementById('lName').value.trim() || '時刻表';
+       l.tt = { wd: parseTimes(txt.wd), sa: parseTimes(txt.sa), ho: parseTimes(txt.ho) };
+       l.stations = parseStations(document.getElementById('lSt').value);
+       if (!l.tt.wd.length && !l.tt.sa.length && !l.tt.ho.length) return toast('発車時刻を1つ以上入れてね');
+       if (!id) S.lines.push(l); save(); closeDlg(); render(); toast('保存しました');
+     }]]);
+  const ta = document.getElementById('lTimes'), seg = document.getElementById('lSeg'), cnt = document.getElementById('lCount');
+  const show = () => { seg.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === cur)); ta.value = txt[cur]; count(); };
+  const count = () => { const n = parseTimes(ta.value); cnt.textContent = n.length ? `${n.length}本 読みとれた（${formatTimes([n[0]])} 〜 ${formatTimes([n[n.length - 1]])}）` : '（まだ0本）'; };
+  seg.onclick = e => { const b = e.target.closest('button'); if (!b) return; txt[cur] = ta.value; cur = b.dataset.v; show(); };
+  ta.oninput = count; show();
+}
+function exportData() {
+  const s = JSON.stringify({ stops: S.stops, lines: S.lines, routes: S.routes });
+  openDlg('書き出し', `<p class="muted small">下の文字をコピーして、メモなどに残してね。べつのスマホで「読みこむ」に貼ると同じ時刻表になります。</p><textarea readonly style="min-height:180px">${esc(s)}</textarea>`,
+    [['コピー', '', () => { navigator.clipboard?.writeText(s).then(() => toast('コピーしました'), () => toast('長押しでコピーしてね')); }], ['とじる', 'sub', closeDlg]]);
+}
+function importData() {
+  openDlg('読みこみ', `<p class="muted small">書き出した文字を貼りつけてね。いまの時刻表・ルートは入れかわります（予定はそのまま）。</p><textarea id="imp" style="min-height:180px"></textarea>`,
+    [['やめる', 'sub', closeDlg], ['読みこむ', '', () => {
+      try { const d = JSON.parse(document.getElementById('imp').value);
+        if (!Array.isArray(d.stops) || !Array.isArray(d.lines)) throw 0;
+        S.stops = d.stops; S.lines = d.lines; S.routes = d.routes || []; save(); closeDlg(); render(); toast('読みこみました');
+      } catch (e) { toast('読みこめませんでした'); }
+    }]]);
+}
+
+/* ---------- 今日のダイヤを手で変える（右上のボタン） ---------- */
+document.getElementById('dayBtn').onclick = () => {
+  const t = now(); const auto = (() => { const o = S.set.override; S.set.override = null; const v = dayType(t); S.set.override = o; return v; })();
+  openDlg('今日のダイヤ', `<p class="muted small">ふつうは曜日と祝日で自動です（きょうは自動だと「${TYPE_NAME[auto]}」）。臨時のときだけ変えてね。</p>
+    <div class="seg" id="ov"><button data-v="auto">自動</button><button data-v="wd">平日</button><button data-v="sa">土曜</button><button data-v="ho">休日</button></div>`,
+    [['とじる', '', closeDlg]]);
+  const seg = document.getElementById('ov');
+  const paint = () => { const o = S.set.override; const v = o && o.date === ymd(t) ? o.type : 'auto'; seg.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); };
+  seg.onclick = e => { const b = e.target.closest('button'); if (!b) return; S.set.override = b.dataset.v === 'auto' ? null : { date: ymd(t), type: b.dataset.v }; save(); paint(); render(); };
+  paint();
+};
+
+/* ---------- ダイアログ（入力の画面） ---------- */
+const dlg = document.getElementById('dlg');
+function openDlg(title, body, buttons) {
+  dlg.innerHTML = `<div class="dh">${title}</div><div class="db">${body}</div><div class="df"></div>`;
+  const f = dlg.querySelector('.df');
+  buttons.filter(Boolean).forEach(([label, cls, fn], i) => {
+    const b = document.createElement('button'); b.textContent = label; if (cls) b.className = cls; b.onclick = fn;
+    if (cls === 'danger') b.style.marginRight = 'auto'; f.appendChild(b);
+  });
+  if (!dlg.open) dlg.showModal();
+}
+function closeDlg() { dlg.close(); }
+
+/* ---------- お試しデータ（架空の駅。本物の時刻表ではありません） ---------- */
+function loadSample() {
+  const every = (from, to, step, off = 0) => { const a = []; for (let m = from + off; m <= to; m += step) a.push(m); return a; };
+  const sakura = { id: uid(), name: 'さくら駅（お試し）', type: 'train', walk: 8 };
+  const bus = { id: uid(), name: 'ひばり台バス停（お試し）', type: 'bus', walk: 3 };
+  const chuo = { id: uid(), name: '中央駅（お試し）', type: 'train', walk: 0 };
+  const L1 = { id: uid(), stopId: sakura.id, name: 'さくら線 中央駅方面',
+    tt: { wd: [...every(5 * 60 + 2, 7 * 60, 10), ...every(7 * 60 + 4, 9 * 60, 6), ...every(9 * 60 + 5, 24 * 60 + 20, 12)], sa: [], ho: every(5 * 60 + 10, 24 * 60 + 10, 15) },
+    stations: [{ name: 'もみじ台', min: 4 }, { name: 'かえで町', min: 9 }, { name: '中央駅（お試し）', min: 14 }] };
+  const L2 = { id: uid(), stopId: bus.id, name: '12系統 さくら駅行き',
+    tt: { wd: every(6 * 60 + 15, 21 * 60 + 30, 20), sa: every(7 * 60, 20 * 60, 30), ho: [] },
+    stations: [{ name: 'さくら駅（お試し）', min: 7 }] };
+  const L3 = { id: uid(), stopId: chuo.id, name: 'みなと線 港公園方面',
+    tt: { wd: every(5 * 60 + 30, 24 * 60, 8), sa: [], ho: every(6 * 60, 23 * 60 + 30, 12) },
+    stations: [{ name: '港公園', min: 6 }] };
+  S.stops.push(sakura, bus, chuo); S.lines.push(L1, L2, L3);
+  S.routes.push({ id: uid(), name: '家 → 中央駅（お試し）', legs: [{ lineId: L1.id, off: '中央駅（お試し）', min: 14 }], xfer: [], endWalk: 5 });
+  S.routes.push({ id: uid(), name: '家 → 港公園（乗りかえ・お試し）', legs: [{ lineId: L1.id, off: '中央駅（お試し）', min: 14 }, { lineId: L3.id, off: '港公園', min: 6 }], xfer: [4], endWalk: 3 });
+  save(); tab = 'now'; render(); toast('お試しデータを入れました（架空の駅です）');
+}
+
+/* ---------- テスト用（window.TA） ---------- */
+window.TA = { get S() { return S; }, parseTimes, formatTimes, parseStations, dayType, isHoliday, holidaysOf, nextDeps, depsBetween,
+  routeFromNow, routeArriveBy, planEventInfo, planOptions, parseICS, parsePasted, importEvents, guessRoute, googleLink, icsText, loadSample, render, save,
+  setNow(s) { timeShift = new Date(s) - Date.now(); render(); }, reset() { S = blank(); save(); render(); } };
+
+render();
+setInterval(tick, 1000);
+</script>
+</body>
+</html>
