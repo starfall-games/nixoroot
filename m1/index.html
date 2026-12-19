@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#14101f">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg">
+<title>もう1つの M-1 ─ 審査員ごっこ</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#14101f;color:#f3eefc;font-family:-apple-system,"Hiragino Sans",sans-serif;min-height:100vh;padding-bottom:78px}
+h1,h2,h3{margin:0}
+.wrap{max-width:560px;margin:0 auto;padding:14px}
+.top{display:flex;align-items:center;gap:8px;padding:10px 14px;background:#1e1830;position:sticky;top:0;z-index:5;border-bottom:1px solid #352b52}
+.top .code{font-size:20px;font-weight:900;color:#ffc83d;letter-spacing:2px}
+.top .sp{flex:1}
+.live{font-size:11px;padding:2px 8px;border-radius:99px;background:#2b2342;color:#9c90bd}
+.live.on{background:#ff3b5c;color:#fff}
+.live.flash{animation:fl .8s}
+@keyframes fl{0%{box-shadow:0 0 0 0 #ff3b5c}100%{box-shadow:0 0 0 14px #ff3b5c00}}
+.card{background:#211a36;border:1px solid #352b52;border-radius:14px;padding:12px;margin:10px 0}
+.card.done{border-color:#ffc83d55}
+.btn{background:#ffc83d;color:#1a1200;border:0;border-radius:12px;padding:12px 16px;font-weight:800;font-size:16px;cursor:pointer}
+.btn.sub{background:#352b52;color:#f3eefc}
+.btn.sm{padding:6px 10px;font-size:13px;border-radius:9px}
+.btn:disabled{opacity:.4}
+input[type=text],input[type=number],textarea,select{background:#14101f;color:#fff;border:1px solid #4a3d70;border-radius:10px;padding:10px;font-size:16px;width:100%}
+.row{display:flex;gap:8px;align-items:center}
+.muted{color:#9c90bd;font-size:12px}
+.nm{font-weight:800;font-size:17px}
+.chips{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}
+.chip{min-width:44px;text-align:center;padding:3px 4px;border-radius:8px;background:#14101f;border:1px solid #352b52;font-size:12px}
+.chip b{display:block;font-size:16px;color:#ffc83d}
+.chip.q b{color:#4a3d70}
+.score{display:flex;align-items:center;gap:6px;justify-content:center;margin-top:6px}
+.score .v{width:70px;text-align:center;font-size:30px;font-weight:900;color:#7df0c0}
+.nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#1e1830;border-top:1px solid #352b52;padding-bottom:env(safe-area-inset-bottom)}
+.nav button{flex:1;background:none;border:0;color:#9c90bd;padding:10px 0 8px;font-size:11px}
+.nav button i{display:block;font-size:20px;font-style:normal}
+.nav button.on{color:#ffc83d}
+.rk{display:flex;align-items:center;gap:8px;padding:10px;border-radius:12px;background:#211a36;border:1px solid #352b52;margin:6px 0}
+.rk .n{width:34px;font-size:22px;font-weight:900;color:#ffc83d;text-align:center}
+.rk.top1{background:#3b2f10;border-color:#ffc83d}
+.rk.top3 .n{color:#fff}
+.rk .mid{flex:1;min-width:0}
+.rk .pt{text-align:right;font-weight:900;font-size:18px}
+.dif{font-size:12px;font-weight:800}
+.up{color:#7df0c0}.dn{color:#ff7d8f}
+.tag{display:inline-block;font-size:10px;padding:1px 6px;border-radius:6px;background:#352b52;color:#d8cdf5;margin-left:4px}
+.toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:#ff3b5c;color:#fff;padding:10px 16px;border-radius:12px;z-index:9;max-width:90%;font-size:14px}
+.big{font-size:32px;font-weight:900;color:#ffc83d;letter-spacing:6px;text-align:center}
+.gridj{display:grid;grid-template-columns:1fr 90px;gap:6px;align-items:center}
+.opt{display:flex;gap:6px;flex-wrap:wrap}
+.opt button{flex:1;min-width:90px}
+.opt button.on{background:#ffc83d;color:#1a1200}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="toast"></div>
+<script>
+/*LOGIC*/
+// ===== 点数・順位の計算（画面と関係ない部分。テストで使う） =====
+const DEF_COMBIS = ["ジョックロック","ヤーレンズ","豪快キャプテン","空前メテオ","しんみ","ダンビラムーチョ","ミキ","アインシュタイン","真空ジェシカ","敗者復活の組（名前を入れてね）"];
+const DEF_JUDGES = ["博多大吉","駒場孝","塙宣之","山内健司","後藤輝基","哲夫","柴田英嗣","海原ともこ","礼二"];
+function defCfg() {
+  const n = {}, o = [];
+  DEF_COMBIS.forEach((x, i) => { n["c" + i] = x; o.push("c" + i); });
+  return { n, o, j: DEF_JUDGES.slice(), lock: 1 };
+}
+// "91,,93" → [91,null,93,...] （審査員の数にそろえる）
+function parseReal(str, nj) {
+  const a = String(str || "").split(",").map(x => x === "" ? null : Number(x));
+  while (a.length < nj) a.push(null);
+  return a.slice(0, nj).map(v => (v === null || !Number.isFinite(v)) ? null : v);
+}
+function realStat(arr) {
+  const got = arr.filter(v => v !== null);
+  return { n: got.length, sum: got.reduce((a, b) => a + b, 0), max: got.length ? Math.max(...got) : 0, complete: got.length === arr.length && arr.length > 0 };
+}
+function clampScore(v) { v = Math.round(Number(v)); return Number.isFinite(v) ? Math.max(0, Math.min(100, v)) : null; }
+// 順位づけ。users = {uid:{n,s:{id:点},v:id}}。本物の点が全員そろった組だけ順位に入る。
+// 平均点で比べる（みんなが全部の組に点をつけていれば「合計」で比べるのと同じ順番）。
+// 同点のとき：最高点が高い → 本物の合計が高い → 出番が早い順。ぜんぶ同じなら同率。
+function buildRank(cfg, real, users) {
+  const nj = cfg.j.length, rows = [];
+  cfg.o.forEach((id, idx) => {
+    const st = realStat(parseReal(real[id], nj));
+    if (!st.complete) return;
+    const pl = [];
+    Object.keys(users || {}).sort().forEach(u => { const v = users[u].s && users[u].s[id]; if (typeof v === "number") pl.push({ u, v }); });
+    const plSum = pl.reduce((a, b) => a + b.v, 0);
+    const all = parseReal(real[id], nj).concat(pl.map(p => p.v));
+    rows.push({ id, name: cfg.n[id], idx, realSum: st.sum, plSum, total: st.sum + plSum, n: nj + pl.length, plN: pl.length, max: Math.max(...all), pl });
+  });
+  const cmp = (a, b) => (b.total * a.n - a.total * b.n) || (b.max - a.max) || (b.realSum - a.realSum);
+  rows.sort((a, b) => cmp(a, b) || (a.idx - b.idx));
+  rows.forEach((r, i) => { r.rank = (i > 0 && !cmp(rows[i - 1], r)) ? rows[i - 1].rank : i + 1; });
+  rows.forEach(r => { r.tied = rows.some(o => o !== r && o.rank === r.rank); });
+  // 同点（平均が同じ）だったことを教える
+  rows.forEach(r => { r.avgTie = rows.some(o => o !== r && o.total * r.n === r.total * o.n); });
+  return rows;
+}
+// だれが本物に近い？ 本物の審査員9人の平均点との差の平均（小さいほど近い）
+function closeness(cfg, real, users) {
+  const nj = cfg.j.length, out = [];
+  Object.keys(users || {}).forEach(u => {
+    const us = users[u]; let n = 0, sumd = 0, exact = 0; const jd = new Array(nj).fill(0);
+    cfg.o.forEach(id => {
+      const arr = parseReal(real[id], nj), st = realStat(arr), v = us.s && us.s[id];
+      if (!st.complete || typeof v !== "number") return;
+      const avg = st.sum / nj; n++; sumd += Math.abs(v - avg); if (Math.abs(v - avg) <= 1) exact++;
+      arr.forEach((x, k) => { jd[k] += Math.abs(v - x); });
+    });
+    if (!n) return;
+    let bk = 0; jd.forEach((x, k) => { if (x < jd[bk]) bk = k; });
+    out.push({ u, name: us.n || "？", n, mae: sumd / n, exact, twin: cfg.j[bk], twinD: jd[bk] / n });
+  });
+  out.sort((a, b) => (a.mae - b.mae) || (b.n - a.n) || a.name.localeCompare(b.name));
+  out.forEach((r, i) => { r.rank = (i > 0 && Math.abs(out[i - 1].mae - r.mae) < 1e-9 && out[i - 1].n === r.n) ? out[i - 1].rank : i + 1; });
+  return out;
+}
+// 最終決戦。fin = {v:[審査員ごとの票(組のid)]}。本物の票は「本物の上位3組」にだけ入る。
+function finalTally(cfg, real, users, fin, ranks, realRanks) {
+  const top = ranks.slice(0, 3).map(r => r.id), realTop = realRanks.slice(0, 3).map(r => r.id);
+  const rv = (fin && fin.v) || [];
+  const rows = top.map((id, i) => {
+    const realV = realTop.includes(id) ? rv.filter(x => x === id).length : 0;
+    const plV = Object.keys(users || {}).filter(u => users[u].v === id).length;
+    return { id, name: cfg.n[id], pos: i, realV, plV, tot: realV + plV, inReal: realTop.includes(id) };
+  });
+  // 同票は、ファーストラウンドの順位が上の組が勝ち
+  const sorted = rows.slice().sort((a, b) => (b.tot - a.tot) || (a.pos - b.pos));
+  const tieTop = sorted.length > 1 && sorted[0].tot === sorted[1].tot;
+  const realWinner = realTop.length ? (() => {
+    const c = realTop.map((id, i) => ({ id, v: rv.filter(x => x === id).length, i })).sort((a, b) => (b.v - a.v) || (a.i - b.i));
+    return c[0].v > 0 ? c[0].id : null;
+  })() : null;
+  return { rows, winner: sorted.length && sorted[0].tot > 0 ? sorted[0].id : null, tieTop, realTop, realWinner };
+}
+/*END LOGIC*/
+</script>
+<script>
+// =====================================================
+//  つなぐところ（Firebase Realtime Database。大富豪と同じ starfall-ranking の中の "m1/部屋番号"）
+// =====================================================
+const QS = new URLSearchParams(location.search);
+const RTDB_URL = "https://starfall-ranking-default-rtdb.asia-southeast1.firebasedatabase.app";
+const FB_CONF = { apiKey: "AIzaSyBo5h7S82Ni6_oCBrmbkQsaZp-TVDSflMY", projectId: "starfall-ranking", databaseURL: RTDB_URL };
+const USE_LOCAL = QS.get("net") === "local";   // テスト用：同じブラウザのタブどうしだけでつなぐ（本物のデータベースは使わない）
+
+class FBRoom {
+  constructor(code) { this.ref = firebase.database().ref("m1/" + code); }
+  on(cb) { this.f = s => cb(s.val() || {}); this.ref.on("value", this.f, e => cb(null, e)); }
+  off() { if (this.f) this.ref.off("value", this.f); }
+  get() { return this.ref.get().then(s => s.val() || {}); }
+  set(p, v) { return this.ref.child(p).set(v); }
+}
+class LocalRoom {
+  constructor(code) {
+    this.d = {}; this.cb = null; this.bc = new BroadcastChannel("m1-room-" + code);
+    this.bc.onmessage = e => {
+      const m = e.data;
+      if (m.hello) this.bc.postMessage({ dump: this.d });
+      else if (m.dump) { this.d = Object.assign({}, m.dump, this.d); this.emit(); }
+      else { this.put(m.p, m.v); this.emit(); }
+    };
+    this.bc.postMessage({ hello: 1 });
+  }
+  put(p, v) {
+    const k = p.split("/"); let o = this.d;
+    for (let i = 0; i < k.length - 1; i++) o = o[k[i]] = o[k[i]] || {};
+    if (v === null) delete o[k[k.length - 1]]; else o[k[k.length - 1]] = v;
+  }
+  emit() { if (this.cb) this.cb(JSON.parse(JSON.stringify(this.d))); }
+  on(cb) { this.cb = cb; setTimeout(() => this.emit(), 50); }
+  off() { this.cb = null; this.bc.close(); }
+  get() { return new Promise(r => setTimeout(() => r(JSON.parse(JSON.stringify(this.d))), 400)); }
+  set(p, v) { this.put(p, v); this.bc.postMessage({ p, v }); this.emit(); return Promise.resolve(); }
+}
+function loadScript(src) { return new Promise((ok, ng) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = ng; document.head.appendChild(s); }); }
+async function netReady() {
+  if (USE_LOCAL) return;
+  if (!window.firebase || !firebase.database) {
+    await loadScript("https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js");
+    await loadScript("https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js");
+    firebase.initializeApp(FB_CONF);
+  }
+}
+const makeRoom = code => USE_LOCAL ? new LocalRoom(code) : new FBRoom(code);
+
+// =====================================================
+//  ゲームの状態
+// =====================================================
+const SAVE_KEY = "m1-save-v1";
+function loadSave() { try { return JSON.parse(localStorage.getItem(SAVE_KEY)) || {}; } catch (e) { return {}; } }
+const SV = Object.assign({ uid: Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 6), nick: "" }, loadSave());
+function save() { localStorage.setItem(SAVE_KEY, JSON.stringify(SV)); }
+if (QS.get("as")) { SV.uid = "t" + QS.get("as").replace(/[^a-z0-9]/g, ""); SV.nick = SV.nick || QS.get("as"); }   // テスト用：タブごとに別の人になる
+if (!QS.get("as")) save();
+// ネットから来た生データ → 使いやすい形
+const S = { code: "", room: null, raw: null, tab: "judge", err: "", pending: false, flash: 0, connected: false, hostPick: "" };
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+function toast(t) { const e = $("#toast"); e.innerHTML = `<div class="toast">${esc(t)}</div>`; clearTimeout(toast.t); toast.t = setTimeout(() => e.innerHTML = "", 3500); }
+
+// 名前のチェック（本名を書かない・変な言葉を避ける）
+const NG = ["死ね", "しね", "殺", "ころす", "バカ", "ばか", "アホ", "ブス", "ちんこ", "まんこ", "うんこ", "えろ", "エロ", "sex", "fuck"];
+function okName(n) { const l = n.toLowerCase(); return !NG.some(w => l.includes(w.toLowerCase())); }
+
+function D() {   // 画面で使うデータ（毎回つくる。小さいのでOK）
+  const r = S.raw || {};
+  let cfg; try { cfg = r.cfg ? JSON.parse(r.cfg) : null; } catch (e) { cfg = null; }
+  if (!cfg || !cfg.o) cfg = defCfg();
+  const users = {};
+  Object.keys(r.u || {}).forEach(k => { try { users[k] = JSON.parse(r.u[k]); } catch (e) {} });
+  let fin = { v: [] }; try { if (r.fin) fin = JSON.parse(r.fin); } catch (e) {}
+  const real = r.real || {};
+  const ranks = buildRank(cfg, real, users), realRanks = buildRank(cfg, real, {});
+  return { cfg, users, fin, real, host: r.h || "", ranks, realRanks, clo: closeness(cfg, real, users), tally: finalTally(cfg, real, users, fin, ranks, realRanks) };
+}
+const isHost = d => d.host === SV.uid;
+
+// ===== 部屋に入る・つくる =====
+async function enter(code, create) {
+  S.err = "";
+  try { await netReady(); } catch (e) { S.err = "ネットにつながらないよ（電波をたしかめてね）"; return render(); }
+  const room = makeRoom(code);
+  try {
+    const cur = await room.get();
+    if (create && cur.cfg) { room.off && room.off(); return false; }         // 番号がかぶった
+    if (!create && !cur.cfg) { room.off && room.off(); S.err = "その番号の部屋はまだないよ。番号をたしかめてね"; return render(); }
+    if (create) {
+      await room.set("cfg", JSON.stringify(defCfg()));
+      await room.set("h", SV.uid);
+    }
+  } catch (e) {
+    S.err = "データベースの設定がまだみたい（家の人にたのんでルールを足してもらう必要があるよ）";
+    return render();
+  }
+  S.code = code; S.room = room; S.raw = null; SV.last = code; save();
+  S.tab = "judge";
+  room.on((v, e) => {
+    if (e) { S.err = "つながらなかったよ"; S.connected = false; return render(); }
+    S.connected = true; S.raw = v; S.flash = Date.now(); renderSafe();
+  });
+  // 自分をメンバーに入れる（まだなら）
+  const me = await ensureMe();
+  history.replaceState(null, "", "?" + (USE_LOCAL ? "net=local&" : "") + (QS.get("as") ? "as=" + QS.get("as") + "&" : "") + "room=" + code);
+  render();
+  return true;
+}
+async function createRoom() {
+  if (!nickOk()) return;
+  for (let i = 0; i < 6; i++) {
+    const code = String(Math.floor(1000 + Math.random() * 9000));
+    const r = await enter(code, true);
+    if (r !== false) return;
+  }
+  S.err = "部屋がつくれなかった。もう一度ためしてね"; render();
+}
+function nickOk() {
+  const n = (SV.nick || "").trim();
+  if (!n) { S.err = "ニックネームを入れてね（本名はダメだよ）"; render(); return false; }
+  if (!okName(n)) { S.err = "ほかの言葉にしてね"; render(); return false; }
+  return true;
+}
+async function joinRoom() {
+  if (!nickOk()) return;
+  const code = ($("#jc") && $("#jc").value || "").trim();
+  if (!/^[0-9]{4}$/.test(code)) { S.err = "4けたの数字を入れてね"; return render(); }
+  enter(code, false);
+}
+function leaveRoom() { if (S.room) S.room.off(); S.room = null; S.raw = null; S.code = ""; S.connected = false; history.replaceState(null, "", location.pathname + (USE_LOCAL ? "?net=local" : "")); render(); }
+
+// ===== 自分のデータ（点・最終決戦の票）を書く =====
+function me() { const d = D(); return d.users[SV.uid] || { n: SV.nick, s: {}, v: null }; }
+async function writeMe(m) {
+  m.n = SV.nick; if (S.raw) { S.raw.u = S.raw.u || {}; S.raw.u[SV.uid] = JSON.stringify(m); }   // 先に手元に反映（すぐ画面が変わる）
+  try { await S.room.set("u/" + SV.uid, JSON.stringify(m)); } catch (e) { toast("送れなかった。データベースの設定をたしかめてね"); }
+  renderSafe();
+}
+async function ensureMe() { const m = me(); if (!(S.raw && S.raw.u && S.raw.u[SV.uid])) await writeMe({ n: SV.nick, s: {}, v: null }); }
+function locked(d, id) {
+  if (!d.cfg.lock) return false;
+  return parseReal(d.real[id], d.cfg.j.length).some(v => v !== null);   // 本物の点が出はじめたら、自分の点は変えられない
+}
+function setMy(id, v) {
+  const d = D(); if (locked(d, id)) return toast("本物の点が出たから、もう変えられないよ");
+  const m = me(); m.s = m.s || {};
+  if (v === null) delete m.s[id]; else m.s[id] = clampScore(v);
+  writeMe(m);
+}
+function bumpMy(id, dlt) {
+  const d = D(), m = me(), cur = m.s && typeof m.s[id] === "number" ? m.s[id] : null;
+  setMy(id, cur === null ? 88 : cur + dlt);
+}
+function voteMy(id) { const m = me(); m.v = (m.v === id) ? null : id; writeMe(m); }
+
+// ===== 係（本物の点を入れる人）の操作 =====
+const saveCfg = cfg => S.room.set("cfg", JSON.stringify(cfg)).catch(() => toast("送れなかった"));
+function setReal(id, k, val) {
+  const d = D(), arr = parseReal(d.real[id], d.cfg.j.length);
+  const v = String(val).trim() === "" ? null : clampScore(val);
+  arr[k] = v;
+  const s = arr.map(x => x === null ? "" : x).join(",");
+  if (S.raw) { S.raw.real = S.raw.real || {}; S.raw.real[id] = s; }
+  S.room.set("real/" + id, s).catch(() => toast("送れなかった"));
+  renderSafe();
+}
+function clearReal(id) { if (!confirm("この組の本物の点を全部消すよ。いい？")) return; if (S.raw && S.raw.real) delete S.raw.real[id]; S.room.set("real/" + id, null); renderSafe(); }
+function setFinVote(k, id) {
+  const d = D(), v = d.fin.v ? d.fin.v.slice() : []; while (v.length < d.cfg.j.length) v.push(null);
+  v[k] = (v[k] === id) ? null : id;
+  const s = JSON.stringify({ v }); if (S.raw) S.raw.fin = s;
+  S.room.set("fin", s).catch(() => toast("送れなかった")); renderSafe();
+}
+function becomeHost() { if (!confirm("あなたが「係」になるよ。いい？（今の係は本物の点を入れられなくなる）")) return; S.room.set("h", SV.uid); }
+function moveCombi(id, dir) {
+  const d = D(), o = d.cfg.o.slice(), i = o.indexOf(id), j = i + dir; if (j < 0 || j >= o.length) return;
+  [o[i], o[j]] = [o[j], o[i]]; d.cfg.o = o; saveCfg(d.cfg);
+}
+function renameCombi(id, name) { const d = D(); d.cfg.n[id] = name.trim().slice(0, 20) || d.cfg.n[id]; saveCfg(d.cfg); }
+function renameJudge(k, name) { const d = D(); d.cfg.j[k] = name.trim().slice(0, 12) || d.cfg.j[k]; saveCfg(d.cfg); }
+function toggleLock() { const d = D(); d.cfg.lock = d.cfg.lock ? 0 : 1; saveCfg(d.cfg); }
+
+// =====================================================
+//  画面
+// =====================================================
+function renderSafe() {   // 入力中は、画面をかきかえない（文字を打っている最中に消えないように）
+  const a = document.activeElement;
+  if (a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && $("#app").contains(a)) { S.pending = true; return; }
+  render();
+}
+document.addEventListener("focusout", () => setTimeout(() => { const a = document.activeElement; if (S.pending && !(a && /INPUT|TEXTAREA|SELECT/.test(a.tagName))) { S.pending = false; render(); } }, 120));
+
+function render() {
+  S.pending = false;
+  const app = $("#app");
+  app.innerHTML = S.room ? roomView() : homeView();
+  if (S.room) { const l = $(".live"); if (l && Date.now() - S.flash < 1500) l.classList.add("flash"); }
+}
+function homeView() {
+  return `<div class="wrap">
+  <h1 style="margin:20px 0 4px;font-size:26px">もう1つの <span style="color:#ffc83d">M-1</span></h1>
+  <div class="muted">友だちで審査員になりきって、本物の点数にたして、別の M-1 をしよう。</div>
+  <div class="card">
+    <div class="muted">ニックネーム（本名は書かないでね）</div>
+    <input type="text" id="nick" maxlength="8" value="${esc(SV.nick || "")}" placeholder="例：ゆうと審査員" oninput="SV.nick=this.value;save()">
+  </div>
+  <div class="card">
+    <div class="nm">① 係の人が部屋をつくる</div>
+    <div class="muted" style="margin:4px 0 8px">テレビに点が出たら、本物の点を入力する人。みんなのスマホにすぐ出るよ。</div>
+    <button class="btn" onclick="createRoom()">部屋をつくる</button>
+  </div>
+  <div class="card">
+    <div class="nm">② 友だちの部屋に入る</div>
+    <div class="row" style="margin-top:8px"><input type="number" inputmode="numeric" id="jc" placeholder="4けたの番号" value="${esc(QS.get("room") || "")}"><button class="btn" onclick="joinRoom()">入る</button></div>
+  </div>
+  ${S.err ? `<div class="card" style="border-color:#ff3b5c">${esc(S.err)}</div>` : ""}
+  <div class="muted" style="margin-top:14px">・アカウントも広告もないよ。番号を知っている人だけが入れる。<br>・本物の点は「係」が見て入力する形（公式のサイトから自動では取っていないよ）。<br>・M-1 グランプリの公式のアプリではありません。</div>
+  </div>`;
+}
+function roomView() {
+  const d = D(), host = isHost(d);
+  const tabs = [["judge", "🎤", "審査"], ["rank", "🏆", "順位"], ["final", "🔥", "最終決戦"], ["clo", "🎯", "近さ"], ["host", "⚙", host ? "係" : "係・設定"]];
+  let body = "";
+  if (S.tab === "judge") body = judgeView(d); else if (S.tab === "rank") body = rankView(d);
+  else if (S.tab === "final") body = finalView(d); else if (S.tab === "clo") body = cloView(d); else body = hostView(d, host);
+  const n = Object.keys(d.users).length;
+  return `<div class="top"><div><div class="muted">部屋</div><div class="code">${esc(S.code)}</div></div>
+    <div class="sp"></div><span class="muted">${esc(SV.nick)}・${n}人</span>
+    <span class="live ${S.connected ? "on" : ""}">${S.connected ? "● LIVE" : "つなぎ中"}</span>
+    <button class="btn sub sm" onclick="if(confirm('部屋を出る？'))leaveRoom()">出る</button></div>
+  <div class="wrap">${S.err ? `<div class="card" style="border-color:#ff3b5c">${esc(S.err)}</div>` : ""}${body}</div>
+  <div class="nav">${tabs.map(t => `<button class="${S.tab === t[0] ? "on" : ""}" onclick="S.tab='${t[0]}';render()"><i>${t[1]}</i>${t[2]}</button>`).join("")}</div>`;
+}
+function chipsOf(d, id) {
+  const arr = parseReal(d.real[id], d.cfg.j.length);
+  return `<div class="chips">${arr.map((v, k) => `<div class="chip ${v === null ? "q" : ""}">${esc(d.cfg.j[k].slice(0, 4))}<b>${v === null ? "?" : v}</b></div>`).join("")}</div>`;
+}
+function judgeView(d) {
+  const m = d.users[SV.uid] || { s: {} };
+  return `<div class="muted" style="margin:8px 0">あなたが審査員。本物の点が出る前に、点をつけよう（100点まん点）。${d.cfg.lock ? "本物の点が出はじめたら、その組は変えられないよ🔒" : ""}</div>` +
+    d.cfg.o.map((id, i) => {
+      const st = realStat(parseReal(d.real[id], d.cfg.j.length)), mine = m.s && m.s[id], lk = locked(d, id);
+      const set = typeof mine === "number";
+      return `<div class="card ${set ? "done" : ""}"><div class="row"><span class="muted">${i + 1}組目</span><span class="nm">${esc(d.cfg.n[id])}</span>${lk ? '<span class="tag">🔒</span>' : ""}
+        <span class="sp" style="flex:1"></span>${st.complete ? `<span class="tag">本物 ${st.sum}点</span>` : st.n ? `<span class="tag">本物 ${st.n}/${d.cfg.j.length}人</span>` : ""}</div>
+        ${chipsOf(d, id)}
+        <div class="score">${set ? `<button class="btn sub sm" onclick="bumpMy('${id}',-5)" ${lk ? "disabled" : ""}>−5</button><button class="btn sub sm" onclick="bumpMy('${id}',-1)" ${lk ? "disabled" : ""}>−1</button>
+        <div class="v">${mine}</div><button class="btn sub sm" onclick="bumpMy('${id}',1)" ${lk ? "disabled" : ""}>+1</button><button class="btn sub sm" onclick="bumpMy('${id}',5)" ${lk ? "disabled" : ""}>+5</button>`
+          : `<button class="btn" onclick="bumpMy('${id}',0)" ${lk ? "disabled" : ""}>${lk ? "しめきり" : "点をつける"}</button>`}</div></div>`;
+    }).join("");
+}
+function rankRows(d, rows, withDiff) {
+  const realPos = {}; d.realRanks.forEach(r => realPos[r.id] = r.rank);
+  return rows.map(r => {
+    let diff = "";
+    if (withDiff && realPos[r.id]) { const x = realPos[r.id] - r.rank; diff = x > 0 ? `<span class="dif up">▲${x}</span>` : x < 0 ? `<span class="dif dn">▼${-x}</span>` : `<span class="dif muted">＝</span>`; }
+    return `<div class="rk ${r.rank === 1 ? "top1" : r.rank <= 3 ? "top3" : ""}"><div class="n">${r.rank}</div><div class="mid"><div class="nm">${esc(r.name)}${r.tied ? '<span class="tag">同率</span>' : r.avgTie ? '<span class="tag">同点→最高点で</span>' : ""}</div>
+      <div class="muted">本物 ${r.realSum}${withDiff ? ` ＋ みんな ${r.plSum}（${r.plN}人）` : ""}${withDiff && realPos[r.id] ? `　本物の順位 ${realPos[r.id]}位` : ""}</div></div>
+      <div class="pt">${withDiff ? r.total : r.realSum}${withDiff ? ` ${diff}` : ""}</div></div>`;
+  }).join("");
+}
+function rankView(d) {
+  const waiting = d.cfg.o.length - d.ranks.length;
+  return `<h2 style="margin:12px 0 4px">🏆 もう1つの M-1</h2><div class="muted">本物の審査員 ${d.cfg.j.length}人 ＋ みんな ${Object.keys(d.users).length}人。順位は平均点で決めるよ。同点は 最高点→本物の合計 の順。</div>
+  ${d.ranks.length ? rankRows(d, d.ranks, true) : '<div class="card muted">本物の点がそろった組がまだないよ。係が入れるのを待とう。</div>'}
+  ${waiting ? `<div class="muted">まだ点が出ていない組：${waiting}組</div>` : ""}
+  <h3 style="margin:18px 0 4px;font-size:15px">📺 本物だけの順位</h3>
+  ${d.realRanks.length ? rankRows(d, d.realRanks, false) : '<div class="muted">まだ</div>'}`;
+}
+function finalView(d) {
+  const t = d.tally, m = d.users[SV.uid] || {}, all = d.ranks.length === d.cfg.o.length;
+  if (d.ranks.length < 3) return `<div class="card muted" style="margin-top:14px">3組の本物の点がそろったら、最終決戦ができるよ。</div>`;
+  const nm = id => esc(d.cfg.n[id]);
+  return `<h2 style="margin:12px 0 4px">🔥 最終決戦</h2>
+  <div class="muted">もう1つの M-1 の上位3組。あなたの1票を入れよう（${all ? "全組の点がそろったよ" : "まだ点が出ていない組があるから、今は仮の上位3組"}）。</div>
+  ${t.rows.map(r => `<div class="card ${m.v === r.id ? "done" : ""}"><div class="row"><span class="nm">${r.pos + 1}位 ${esc(r.name)}</span><span style="flex:1"></span><b style="font-size:22px;color:#ffc83d">${r.tot}票</b></div>
+    <div class="muted">本物の審査員 ${r.inReal ? r.realV + "票" : "なし（本物の決戦には出ていない組）"} ＋ みんな ${r.plV}票</div>
+    <button class="btn ${m.v === r.id ? "" : "sub"}" style="margin-top:8px;width:100%" onclick="voteMy('${r.id}')">${m.v === r.id ? "✔ あなたの1票" : "この組に入れる"}</button></div>`).join("")}
+  ${t.winner ? `<div class="card" style="border-color:#ffc83d;text-align:center"><div class="muted">もう1つの M-1 チャンピオン</div><div style="font-size:26px;font-weight:900;color:#ffc83d">👑 ${nm(t.winner)}</div>${t.tieTop ? '<div class="muted">同票→ファーストラウンドの順位が上の組</div>' : ""}</div>` : ""}
+  <div class="muted">本物のチャンピオン：${t.realWinner ? nm(t.realWinner) : "まだ"}${t.realWinner && t.winner && t.realWinner !== t.winner ? "（もう1つの M-1 と ちがう！）" : t.realWinner && t.winner === t.realWinner ? "（同じ！）" : ""}</div>`;
+}
+function cloView(d) {
+  return `<h2 style="margin:12px 0 4px">🎯 だれが本物に近い？</h2><div class="muted">本物の審査員9人の平均点とのズレが小さい順。±1点いないは「ぴったり」。</div>
+  ${d.clo.length ? d.clo.map(r => `<div class="rk ${r.rank === 1 ? "top1" : ""}"><div class="n">${r.rank}</div><div class="mid"><div class="nm">${esc(r.name)}${r.u === SV.uid ? '<span class="tag">あなた</span>' : ""}</div>
+    <div class="muted">${r.n}組で比べたよ・ぴったり ${r.exact}回・いちばん似ている審査員：${esc(r.twin)}（ズレ${r.twinD.toFixed(1)}）</div></div><div class="pt">±${r.mae.toFixed(1)}</div></div>`).join("") : '<div class="card muted">本物の点がそろった組に点をつけた人が出ると、ここに出るよ。</div>'}`;
+}
+function hostView(d, host) {
+  const code = S.code, url = location.origin + location.pathname + "?room=" + code;
+  let h = `<div class="card"><div class="muted">友だちを呼ぶ番号</div><div class="big">${esc(code)}</div>
+    <div class="row" style="margin-top:8px"><input type="text" readonly value="${esc(url)}" onclick="this.select()"><button class="btn sm" onclick="navigator.clipboard&&navigator.clipboard.writeText('${esc(url)}').then(()=>toast('コピーしたよ'))">コピー</button></div></div>`;
+  if (!host) return h + `<div class="card"><div class="muted">本物の点を入れられるのは「係」だけ。いまの係は${esc((d.users[d.host] && d.users[d.host].n) || "（だれか）")}。</div><button class="btn sub" style="margin-top:8px" onclick="becomeHost()">自分が係になる</button></div>`;
+  const cur = S.hostPick && d.cfg.o.includes(S.hostPick) ? S.hostPick : (d.cfg.o.find(id => !realStat(parseReal(d.real[id], d.cfg.j.length)).complete) || d.cfg.o[0]);
+  const arr = parseReal(d.real[cur], d.cfg.j.length);
+  h += `<h2 style="margin:12px 0 4px">⚙ 係：本物の点を入れる</h2><div class="muted">テレビで点が出たらすぐ入れてね。入れた瞬間にみんなのスマホに出るよ。</div>
+  <div class="card"><select onchange="S.hostPick=this.value;render()">${d.cfg.o.map((id, i) => `<option value="${id}" ${id === cur ? "selected" : ""}>${i + 1}組目 ${esc(d.cfg.n[id])}${realStat(parseReal(d.real[id], d.cfg.j.length)).complete ? " ✔" : ""}</option>`).join("")}</select>
+    <div class="gridj" style="margin-top:10px">${d.cfg.j.map((jn, k) => `<div>${esc(jn)}</div><input type="number" inputmode="numeric" min="0" max="100" id="rj${k}" value="${arr[k] === null ? "" : arr[k]}" onchange="setReal('${cur}',${k},this.value);const n=document.getElementById('rj${k + 1}');if(n)n.focus()">`).join("")}</div>
+    <div class="row" style="margin-top:10px"><button class="btn sub sm" onclick="clearReal('${cur}')">この組の点を消す</button><span class="muted">合計 ${realStat(arr).sum}（${realStat(arr).n}/${d.cfg.j.length}人）</span></div></div>`;
+  const top = d.realRanks.slice(0, 3);
+  if (top.length === 3) h += `<div class="card"><div class="nm">本物の最終決戦の票</div><div class="muted">本物の上位3組：審査員ごとに、どの組に入れたか</div>
+    <div class="gridj" style="margin-top:8px">${d.cfg.j.map((jn, k) => `<div>${esc(jn)}</div><div></div><div class="opt" style="grid-column:1/3">${top.map(r => `<button class="btn sub sm ${d.fin.v && d.fin.v[k] === r.id ? "on" : ""}" onclick="setFinVote(${k},'${r.id}')">${esc(r.name.slice(0, 7))}</button>`).join("")}</div>`).join("")}</div></div>`;
+  h += `<div class="card"><div class="nm">組の名前と順番</div><div class="muted">出番が決まったら ↑↓ でならびかえ。敗者復活の組の名前もここで直す。</div>
+    ${d.cfg.o.map((id, i) => `<div class="row" style="margin-top:6px"><input type="text" value="${esc(d.cfg.n[id])}" maxlength="20" onchange="renameCombi('${id}',this.value)"><button class="btn sub sm" onclick="moveCombi('${id}',-1)">↑</button><button class="btn sub sm" onclick="moveCombi('${id}',1)">↓</button></div>`).join("")}
+    <div class="muted" style="margin-top:10px">審査員の名前</div>
+    ${d.cfg.j.map((jn, k) => `<input type="text" style="margin-top:4px" value="${esc(jn)}" maxlength="12" onchange="renameJudge(${k},this.value)">`).join("")}
+    <label class="muted" style="display:block;margin-top:10px"><input type="checkbox" ${d.cfg.lock ? "checked" : ""} onchange="toggleLock()"> 本物の点が出たら、みんなの点を変えられなくする</label></div>`;
+  return h;
+}
+
+// ===== はじまり =====
+window.addEventListener("load", () => {
+  if (location.protocol.startsWith("http") && "serviceWorker" in navigator && false) navigator.serviceWorker.register("sw.js");
+  if (QS.get("demo")) {   // 見本の画面（写真用・データベースにはつながない）
+    const c = defCfg(), real = {}, us = {};
+    [[91,93,90,95,88,92,94,89,96],[88,86,90,87,89,85,91,88,90],[95,93,96,94,97,92,95,96,94],[84,86,85,88,83,87,86,85,84],[92,90,93,91,94,92,90,93,95]].forEach((a, i) => real["c" + i] = a.join(","));
+    const mk = (n, d) => JSON.stringify({ n, s: { c0: 92 + d, c1: 87 + d, c2: 96 - d, c3: 85, c4: 91 + d }, v: "c2" });
+    us.aaaaaa1 = mk("ゆうと", 0); us.aaaaaa2 = mk("みお", 3); us.aaaaaa3 = mk("そうた", -4);
+    S.code = "1234"; S.connected = true; S.tab = QS.get("demo");
+    S.room = { set() { return Promise.resolve(); }, off() {} };
+    S.raw = { cfg: JSON.stringify(c), real, u: us, h: SV.uid, fin: JSON.stringify({ v: ["c2","c2","c2","c0","c2","c0","c2","c2","c0"] }) };
+    SV.nick = "ゆうと";
+  }
+  render();
+});
+window.M1 = { S, SV, D, enter, createRoom, setReal, setMy, bumpMy, voteMy, setFinVote, moveCombi, renameCombi, becomeHost, toggleLock, render, buildRank, closeness, finalTally };
+</script>
+</body>
+</html>
