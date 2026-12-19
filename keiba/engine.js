@@ -1,0 +1,487 @@
+// ===============================================================
+//  レースの計算（シミュレーター）＋ オッズ ＋ 払い戻し
+//  画面（3D）とは分けてある。ブラウザでも node でも同じ物が動く。
+//  ・同じ seed（乱数のたね）なら、かならず同じ結果になる
+//  ・計算は 0.1 秒きざみ。3D の画面は、そのあいだをなめらかにつないで見せる
+// ===============================================================
+(function (root) {
+  'use strict';
+  const DT = 0.1;                 // 計算の1コマ（秒）
+  const BODY = 2.4;               // 1馬身（m）
+
+  // ---- 乱数（seed から毎回同じ数が出る） ----
+  function rng(seed) {
+    let a = seed >>> 0;
+    const f = () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    f.n = () => { let u = 0, v = 0; while (!u) u = f(); v = f(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(6.283185 * v); };  // ふつう分布
+    return f;
+  }
+  const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+
+  // ---- コース（だいたいの大きさ。楕円＝直線2本＋半円2つで近似） ----
+  // C=1周の長さ, home=最後の直線, turn=右回り/左回り, hill=ゴール前の坂の強さ
+  const COURSES = {
+    '中山': { C: 1840, home: 310, turn: 'R', hill: 1.0 },
+    '東京': { C: 2083, home: 525, turn: 'L', hill: 0.6 },
+    '京都': { C: 1894, home: 404, turn: 'R', hill: 0.0 },
+    '阪神': { C: 2089, home: 474, turn: 'R', hill: 1.0 },
+    '中京': { C: 1705, home: 412, turn: 'L', hill: 0.8 },
+    // 2026-12-19 足した（G2/G3 のため。1周と直線の長さはだいたいの数字）
+    '新潟': { C: 2223, home: 659, turn: 'L', hill: 0.1 },
+    '札幌': { C: 1641, home: 266, turn: 'R', hill: 0.0 },
+    '函館': { C: 1627, home: 262, turn: 'R', hill: 0.3 },
+    '福島': { C: 1600, home: 292, turn: 'R', hill: 0.3 },
+    '小倉': { C: 1615, home: 293, turn: 'R', hill: 0.2 },
+  };
+  function track(course) {
+    const c = COURSES[course] || COURSES['東京'];
+    const L = c.home, R = (c.C - 2 * L) / (2 * Math.PI);
+    // u＝ゴールから進行方向に測った内ラチ上の位置（0〜C）。
+    // 0 → 1・2コーナー（半円）→ 向こう正面 → 3・4コーナー（半円）→ ホームの直線 → ゴール(C)
+    return { ...c, name: course, L, R, segs: [['curve', Math.PI * R], ['straight', L], ['curve', Math.PI * R], ['straight', L]] };
+  }
+  // u がカーブの中か（カーブなら外を回るほど損）
+  function onCurve(T, u) { u = ((u % T.C) + T.C) % T.C; const a = Math.PI * T.R; return u < a || (u >= a + T.L && u < 2 * a + T.L); }
+
+  const STYLE_FRAC = { '逃げ': 0, '先行': 0.22, '差し': 0.58, '追込': 0.9 };
+  const STYLE_SPURT = { '逃げ': 560, '先行': 600, '差し': 650, '追込': 700 };
+  const STYLE_KICK = { '逃げ': 0, '先行': 0.006, '差し': 0.016, '追込': 0.022 };   // 後ろの馬は最後の伸びが少し上
+  const TUNE = { cond: 0.017, top: 0.05, kick: 1.3, draft: 0.88, wind: 1.04, apt: 1 };   // apt＝コース・馬場の適性の強さ（0 にすると前と同じ）
+  const GOING = { '良': 1, '稍重': 0.992, '重': 0.981, '不良': 0.968 };
+
+  // 距離ごとの「ふつうの速さ」（m/秒）。2000m で 17.1
+  function baseSpeed(dist, going, course) { const c = COURSES[course]; return (17.3 - (dist - 2000) * 0.00065) * (GOING[going] || 1) * (c && c.hill >= 1 ? 0.992 : 1); }
+
+  // ---- 適性（推定）：-2〜+2。コースの形とかけあわせて、速さを少しだけ変える ----
+  // 右回り/左回り・ゴール前の坂・最後の直線の長さ・重い馬場。全部合わせて ±2% くらい
+  const APT_W = { turn: 0.0026, hill: 0.0021, st: 0.0021, heavy: 0.0025 };
+  function courseFit(h, race, goingIdx) {
+    const p = h.apt; if (!p || !TUNE.apt) return 1;
+    const c = COURSES[race.course] || COURSES['東京'];
+    const e = APT_W.turn * p.turnR * (c.turn === 'R' ? 1 : -1)
+      + APT_W.hill * p.hill * (c.hill - 0.6) / 0.4
+      + APT_W.st * p.longSt * (c.home - 420) / 105
+      + APT_W.heavy * p.heavy * Math.max(0, goingIdx);
+    return 1 + e * TUNE.apt;
+  }
+  // 画面と表で使う「このレースに合うか」の点（距離・芝ダ・コース・馬場をまとめて。1 がふつう）
+  function aptScore(h, race) {
+    const gi = Math.max(0, ['良', '稍重', '重', '不良'].indexOf(race.going));
+    const dz = (race.dist - h.dist.c) / h.dist.w;
+    const fs = race.surface === 'ダート' ? (h.dirt || 0.93) : (h.turf || 1);
+    const sv = TUNE.apt; TUNE.apt = 1; const fc = courseFit(h, race, gi); TUNE.apt = sv;
+    return (0.955 + 0.045 * Math.exp(-0.5 * dz * dz)) * fs * fc;
+  }
+
+  // ---------------------------------------------------------------
+  // 1レースを走らせる
+  // race: {course, dist, going}, field: [{ab, dist:{c,w}, style, turf, jockey:{skill}}]
+  // opts: { seed, cond: [その日の調子 -1〜1]（なければ乱数）, record: true なら 3D 用に毎コマ記録 }
+  // ---------------------------------------------------------------
+  function runRace(race, field, opts) {
+    opts = opts || {};
+    const R = rng(opts.seed || 1);
+    const T = track(race.course);
+    const D = race.dist, n = field.length;
+    const B = baseSpeed(D, race.going, race.course);
+    const goingIdx = ['良', '稍重', '重', '不良'].indexOf(race.going);
+    // ペース：逃げ馬が多いほど速い
+    const nFront = field.filter(h => h.style === '逃げ').length + 0.35 * field.filter(h => h.style === '先行').length;
+    const pace = B * (0.968 + 0.0055 * Math.min(nFront, 6) + R.n() * 0.004);
+    const spread = 14 + D * 0.0075;                // 先頭から最後方までの長さの目安（m）
+    const kd = 1.0 * B / D;                        // スタミナの減り方（ふつうの速さで最後まで走ると、ちょうど使いきる）
+    const H = field.map((h, i) => {
+      const a = h.ab;
+      const cond = opts.cond ? opts.cond[i] : clamp(R.n() * 0.45, -1, 1);     // その日の調子
+      const dz = (D - h.dist.c) / h.dist.w;
+      const fitD = 0.955 + 0.045 * Math.exp(-0.5 * dz * dz);                // 距離が合うか
+      const fitS = race.surface === 'ダート' ? (h.dirt || 0.93) : (h.turf || 1);
+      const fitG = 1 - goingIdx * 0.006 * (1 - a.power / 100);               // 重い馬場はパワー
+      const fitC = courseFit(h, race, goingIdx);                             // 競馬場（回り・坂・直線）と馬場の適性
+      const fat = 1 - Math.min(100, h.fat || 0) / 100 * 0.005;               // 疲れ（馬主モード）：100 で 0.5% おそい
+      const fit = fitD * fitS * fitG * fitC * fat * (1 + cond * TUNE.cond);
+      const sk = (h.jockey && h.jockey.skill || 75) / 100;
+      const stamFit = D > h.dist.c ? 1 - Math.min(0.06, (D - h.dist.c) / h.dist.w * 0.02) : 1;
+      // 出遅れ（気性とスタートのうまさで確率が変わる）
+      const late = R() < 0.025 + (70 - a.temper) * 0.0007 + (0.85 - sk) * 0.04 ? 0.3 + R() * 0.9 : 0;
+      // かかる（行きたがる）
+      const kakaru = R() < 0.04 + (65 - a.temper) * 0.0022 ? { at: D * (0.2 + R() * 0.35), len: 200 + R() * 300 * (1.2 - sk) } : null;
+      return {
+        i, h, cond, fit, sk, late, kakaru,
+        vTop: B * (1.027 + TUNE.top * ((0.45 * a.spd + 0.55 * a.kick) / 100 - 0.8) + STYLE_KICK[h.style] * TUNE.kick) * fit,
+        vE: B * (1.0 + 0.04 * (a.sta / 100 - 0.75)) * Math.sqrt(fit) * stamFit,
+        acc: 2.2 + a.early / 100 * 1.6,
+        frac: clamp(STYLE_FRAC[h.style] + (R() - 0.5) * 0.12, 0, 1),
+        spurtAt: STYLE_SPURT[h.style] + (a.kick - 75) * 2 + R.n() * (1.05 - sk) * 140,
+        misjudge: 1 + R.n() * (1.0 - sk) * 0.35,        // 残りのスタミナの読みちがい（うまい騎手ほど小さい）
+        guts: a.guts / 100,
+        x: 0, u0: 0, lane: 1.0 + i * 1.05, wantLane: 1, v: 0, E: 1, t: 0, fin: 0, finT: 0, fin3f: 0, t600: 0,
+        pass: [], passRank: [], pq: 0, blocked: 0, done: false,
+      };
+    });
+    const startU = ((-D % T.C) + T.C) % T.C;
+    const rec = opts.record ? [] : null;
+    const ev = [];
+    if (rec) H.forEach(o => { if (o.late) ev.push({ t: 0.5, k: 'late', i: o.i }); if (o.kakaru) ev.push({ t: -1, k: 'kakaru', i: o.i, at: o.kakaru.at }); });
+    const passPts = [0.25, 0.5, 0.75, Math.max(0.5, (D - T.L - 40) / D)].map(p => p * D);
+    let t = 0, finished = 0, leaderSplits = [], nextSplit = 200; const passCnt = passPts.map(() => 0);
+    const order = H.slice();
+    while (finished < n && t < 600) {
+      t += DT;
+      order.sort((a, b) => b.x - a.x);
+      const lead = order[0];
+      // 先頭の 200m ごとのタイム（ハロンタイム）
+      while (lead.x >= nextSplit && nextSplit <= D) { leaderSplits.push(+t.toFixed(1)); nextSplit += 200; }
+      for (let k = 0; k < n; k++) {
+        const o = order[k];
+        if (o.done) { o.v = Math.max(9, o.v - 1.2 * DT); o.x += o.v * DT; o.lane += (o.wantLane - o.lane) * 0.02; continue; }
+        if (t < o.late) continue;                    // 出遅れ中
+        const left = D - o.x;
+        let target;
+        const kak = o.kakaru && o.x > o.kakaru.at && o.x < o.kakaru.at + o.kakaru.len;
+        if (left > o.spurtAt) {
+          // ---- 道中：脚質に合った位置をとる ----
+          const gap = lead.x - o.x, want = o.frac * spread;
+          if (o.h.style === '逃げ' && o.x < D * 0.35) target = lead === o ? pace * 1.004 : pace * 1.022;   // 逃げはハナをとりに行く
+          else target = pace + clamp((gap - want) * 0.06, -0.035 * B, 0.03 * B);
+          if (o === lead && o.h.style !== '逃げ') target = Math.min(target, pace * 0.995);
+          if (kak) target *= 1.02;
+          target = Math.min(target, o.vTop * 0.985);
+        } else {
+          // ---- 追い出し：残りのスタミナで、ゴールまでもつ速さ ----
+          const Eg = o.E * o.misjudge;
+          const vs = Math.cbrt(Math.max(0, Eg) * Math.pow(o.vE, 4) / (kd * Math.max(left, 30)));
+          target = Math.min(o.vTop, Math.max(vs, o.vE * 0.86));   // スタミナが切れても、バテた速さでは走る
+          if (left < 200) target *= 1 + (COURSES[race.course] ? COURSES[race.course].hill : 0) * (o.h.ab.power - 70) * 0.00025;
+        }
+        if (o.E <= 0) target = Math.min(target, o.vE * 0.88);    // バテた
+        // ---- 前がふさがっているか（前の馬の真後ろ） ----
+        let block = null, draft = false;
+        for (let j = k - 1; j >= 0 && j >= k - 6; j--) {
+          const p = order[j]; const dx = p.x - o.x;
+          if (dx > 4) break;
+          if (dx > 0.05 && Math.abs(p.lane - o.lane) < 0.95) { if (dx < 2.8 && p.v < target) block = p; if (dx < 5) draft = true; }
+        }
+        // 勝負根性：最後の 300m で、ならんだ馬がいると少しがんばる
+        if (left < 300) for (let j = Math.max(0, k - 2); j < Math.min(n, k + 3); j++) { const p = order[j]; if (p !== o && !p.done && Math.abs(p.x - o.x) < 1.6 && Math.abs(p.lane - o.lane) < 3) { target *= 1 + (o.guts - 0.6) * 0.008; break; } }
+        if (block) { target = Math.min(target, block.v); o.blocked += DT; }
+        // ---- 内・外の動き ----
+        if (block && left < o.spurtAt + 150) o.wantLane = block.lane + 1.5;   // 追い出しで前があかない → 外へ
+        else if (!block && left > o.spurtAt + 150) o.wantLane = 0.9 + (o.lane > 4 ? 0 : 0);   // 道中は内をねらう
+        const dir = Math.sign(o.wantLane - o.lane);
+        if (dir && Math.abs(o.wantLane - o.lane) > 0.05) {
+          const nl = o.lane + dir * Math.min(Math.abs(o.wantLane - o.lane), 0.9 * DT * (dir > 0 ? 1.6 : 1));
+          let free = nl >= 0.6;
+          for (let j = Math.max(0, k - 4); j < Math.min(n, k + 5) && free; j++) { const p = order[j]; if (p !== o && Math.abs(p.x - o.x) < BODY * 1.1 && Math.abs(p.lane - nl) < 0.95 && Math.sign(p.lane - o.lane) === dir) free = false; }
+          if (free) o.lane = nl;
+        }
+        // ---- 速さを変える（急には変わらない） ----
+        const a = t - o.late < 6 ? o.acc : 0.9;
+        if (o.v < target) o.v = Math.min(target, o.v + a * DT); else o.v = Math.max(target, o.v - 1.4 * DT);
+        // ---- スタミナ ----
+        let drain = kd * Math.pow(o.v / o.vE, 4) * DT;
+        if (draft && left > 400) drain *= TUNE.draft;  // 風よけ（前に馬がいると楽）
+        else if (o === lead) drain *= TUNE.wind;      // 先頭は風を受ける
+        if (kak) drain *= 1.35;
+        if (t - o.late < 4) drain *= 0.5;              // スタート直後はまだ楽
+        o.E -= drain;
+        // ---- 進む（カーブで外を回ると、そのぶん進まない） ----
+        const u = startU + o.x;
+        const gain = onCurve(T, u) ? T.R / (T.R + o.lane) : 1;
+        const px = o.x;
+        o.x += o.v * DT * gain;
+        if (px < D - 600 && o.x >= D - 600) o.t600 = t - DT + (D - 600 - px) / (o.x - px) * DT;
+        if (o.x >= D) {
+          o.done = true; finished++;
+          o.finT = t - DT + (D - px) / (o.x - px) * DT;
+          o.fin3f = o.finT - o.t600;
+          o.wantLane = o.lane + 2;
+        }
+      }
+      if (rec) {
+        const f = new Float32Array(n * 3);
+        for (const o of H) { f[o.i * 3] = o.x; f[o.i * 3 + 1] = o.lane; f[o.i * 3 + 2] = o.v; }
+        rec.push(f);
+      }
+      // 通過順を記録（その地点を通った順番）
+      for (let k = 0; k < n; k++) { const o = order[k];
+        while (o.pq < passPts.length && o.x >= passPts[o.pq]) { o.passRank.push(++passCnt[o.pq]); o.pq++; }
+      }
+    }
+    // おわったあとも少し走らせる（3D で止まるまで見せる）
+    if (rec) for (let s = 0; s < 40; s++) {
+      for (const o of H) { o.v = Math.max(8, o.v - 1.5 * DT); o.x += o.v * DT; o.lane += 0.08 * DT; }
+      const f = new Float32Array(n * 3); for (const o of H) { f[o.i * 3] = o.x; f[o.i * 3 + 1] = o.lane; f[o.i * 3 + 2] = o.v; } rec.push(f);
+    }
+    H.forEach(o => { if (!o.done) { o.finT = t + (D - o.x) / Math.max(5, o.v); o.fin3f = o.finT - (o.t600 || t); } });   // 念のため（ゴールしなかった馬）
+    const res = H.slice().sort((a, b) => a.finT - b.finT);
+    const top = res[0].finT;
+    const rows = res.map((o, k) => ({
+      i: o.i, pos: k + 1, time: o.finT, last3f: o.fin3f,
+      margin: k === 0 ? '' : marginText((o.finT - res[k - 1].finT) * o.v / BODY),
+      behind: o.finT - top, pass: o.passRank.slice(), late: o.late > 0, kakaru: !!o.kakaru, blocked: o.blocked,
+    }));
+    return { order: rows.map(r => r.i), rows, splits: leaderSplits, pace: pace / B, frames: rec, events: ev, track: T, startU, D, B, dt: DT, cond: H.map(o => o.cond) };
+  }
+
+  // 着差を言葉に（馬身）
+  function marginText(len) {
+    if (len < 0.05) return 'ハナ'; if (len < 0.15) return 'アタマ'; if (len < 0.3) return 'クビ';
+    if (len < 0.62) return '1/2'; if (len < 0.87) return '3/4';
+    if (len > 10) return '大差';
+    const w = Math.floor(len), f = len - w;
+    const fr = f < 0.125 ? '' : f < 0.375 ? '1/4' : f < 0.625 ? '1/2' : f < 0.875 ? '3/4' : '';
+    const ww = f >= 0.875 ? w + 1 : w;
+    return w >= 3 ? String(Math.round(len)) : fr ? `${ww}${fr === '' ? '' : ' ' + fr}` : String(ww);
+  }
+
+  // ---------------------------------------------------------------
+  // オッズ：同じ計算を裏で何百回もまわして「勝つ確率」を出す
+  // （その日の調子はみんなに分からないので、毎回ランダム）
+  // ---------------------------------------------------------------
+  const RET = { win: 0.80, place: 0.80, quinella: 0.775, wide: 0.775, exacta: 0.75, trio: 0.75, trifecta: 0.725 };
+  function computeOdds(race, field, seed, N) {
+    N = N || 300;
+    const n = field.length, win = new Array(n).fill(0), top3 = new Array(n).fill(0);
+    for (let s = 0; s < N; s++) {
+      const r = runRace(race, field, { seed: oddsSeed(seed, s) });
+      win[r.order[0]]++; for (let k = 0; k < 3; k++) top3[r.order[k]]++;
+    }
+    return oddsFrom(field, win, top3, N);
+  }
+  // 試行の数（何回1着・何回3着以内）からオッズを作る（ブラウザでは少しずつ数える）
+  // 重賞の勝ちを「G1＝1・G2＝0.5・G3＝0.3」で数える（2026-12-19 から g1 の中に G2/G3 も入った。形は「年 格 名前」）
+  const GW = { G1: 1, G2: 0.5, G3: 0.3, OP: 0.15 };
+  function gradeWins(h) { let t = 0; for (const g of h.g1 || []) { const m = / (G1|G2|G3|OP) /.exec(g); t += m ? GW[m[1]] : 1; } return t; }
+  function oddsSeed(seed, s) { return (seed * 7919 + s * 104729 + 13) >>> 0; }
+  function oddsFrom(field, win, top3, N) {
+    const n = field.length;
+    // 1回も勝たなかった馬も同じオッズにならないように、3着以内の数も少し使う
+    const raw = win.map((w, i) => w + 0.03 * top3[i] + 0.1); const sr = raw.reduce((a, b) => a + b, 0);
+    const p = raw.map(x => x / sr);
+    // みんなの予想（人気）：大穴が少し買われすぎ・有名な馬と騎手は少し買われすぎ
+    let q = p.map((x, i) => Math.pow(x, 0.96) * (1 + 0.06 * Math.min(4, gradeWins(field[i])) / 4) * (1 + ((field[i].jockey && field[i].jockey.skill) || 75) / 100 * 0.05));
+    const sq = q.reduce((a, b) => a + b, 0); q = q.map(x => x / sq);
+    const pl = top3.map(w => (w + 0.6) / (N + 1.8 * n) * 3); const spl = pl.reduce((a, b) => a + b, 0); const qpl = pl.map(x => x / spl * 3);
+    const winOdds = q.map(x => fl(RET.win / x));
+    const pop = winOdds.map((o, i) => i).sort((a, b) => winOdds[a] - winOdds[b] || a - b);
+    const popRank = new Array(n); pop.forEach((i, k) => popRank[i] = k + 1);
+    const placeRaw = qpl.map(x => fl(RET.place / Math.min(0.999, x)));
+    return { p, q, qpl, winRaw: winOdds, placeRaw, win: winOdds.map(x => shade(x, 'win')), place: placeRaw.map(x => shade(x, 'place')), popRank, N };
+  }
+  const fl = x => Math.max(1.0, Math.min(9999.9, Math.floor(x * 10) / 10));   // 上限 9999.9 倍
+
+  // 組み合わせの確率（Harville の式：勝つ確率から 2着・3着の確率を出す）
+  // そのまま使うと、人気薄が2着・3着に来る確率を低く見すぎる（＝払い戻しが多すぎて、コインがふえる穴になる）。
+  // だから 2着・3着は確率を少しならした物（q の 0.9乗・0.8乗）で計算する（Henery/Lo の方法）
+  function powNorm(q, g) { const a = q.map(x => Math.pow(x, g)); const s = a.reduce((x, y) => x + y, 0); return a.map(x => x / s); }
+  function prep(odds) { if (!odds._q2) { Object.defineProperty(odds, '_q2', { value: powNorm(odds.q, 0.9) }); Object.defineProperty(odds, '_q3', { value: powNorm(odds.q, 0.8) }); } return odds; }
+  function pEx(o, a, b) { return o.q[a] * o._q2[b] / (1 - o._q2[a]); }
+  function pTri(o, a, b, c) { return o.q[a] * o._q2[b] / (1 - o._q2[a]) * o._q3[c] / (1 - o._q3[a] - o._q3[b]); }
+  function pTop3Pair(o, a, b) {           // a と b がどちらも3着以内
+    let s = 0; const n = o.q.length;
+    for (let c = 0; c < n; c++) if (c !== a && c !== b) { s += pTri(o, a, b, c) + pTri(o, b, a, c) + pTri(o, a, c, b) + pTri(o, b, c, a) + pTri(o, c, a, b) + pTri(o, c, b, a); }
+    return s;
+  }
+  // 馬券1点のオッズ：計算した倍率に「大穴ほど少しへらす」と「種類ごとの上限」をかける
+  // （大穴の確率は何百回走らせても正しく分からない。多く払いすぎると、コインがふえる穴になるため）
+  const CAP = { win: 300, place: 60, quinella: 1500, wide: 400, exacta: 3000, trio: 5000, trifecta: 9999.9 };
+  function shade(x, type) {
+    if (x > 10) x = x / (1 + 0.12 * Math.log(x / 10));
+    if (x < 20 && (type === 'trifecta' || type === 'trio' || type === 'exacta')) x *= 0.85;
+    if (x < 8 && type === 'trifecta') x *= 0.75;   // 2026-12-19 2代目：G2/G3 を入れたら 〜5倍 が 114% になったので 0.9→0.75   // 2026-12-19：適性を入れたら、三連単のとても低い倍率だけ 102% になったので   // 本命どうしの組み合わせも、少しだけ払いすぎていたので
+    return fl(Math.min(CAP[type], x));
+  }
+  function betOdds(odds, type, sel) { return shade(rawOdds(odds, type, sel), type); }
+  function rawOdds(odds, type, sel) {
+    const q = prep(odds);
+    switch (type) {
+      case 'win': return (odds.winRaw || odds.win)[sel[0]];
+      case 'place': return (odds.placeRaw || odds.place)[sel[0]];
+      case 'quinella': return fl(RET.quinella / (pEx(q, sel[0], sel[1]) + pEx(q, sel[1], sel[0])));
+      case 'wide': return fl(RET.wide / pTop3Pair(q, sel[0], sel[1]) * 0.995);
+      case 'exacta': return fl(RET.exacta / pEx(q, sel[0], sel[1]));
+      case 'trio': { const [a, b, c] = sel; return fl(RET.trio / (pTri(q, a, b, c) + pTri(q, a, c, b) + pTri(q, b, a, c) + pTri(q, b, c, a) + pTri(q, c, a, b) + pTri(q, c, b, a))); }
+      case 'trifecta': return fl(RET.trifecta / pTri(q, sel[0], sel[1], sel[2]));
+    }
+    return 0;
+  }
+  // 当たりか（order＝着順の馬の番号の列）
+  function isHit(type, sel, order) {
+    const [f1, f2, f3] = order;
+    const top3 = [f1, f2, f3];
+    switch (type) {
+      case 'win': return sel[0] === f1;
+      case 'place': return top3.includes(sel[0]);
+      case 'quinella': return (sel[0] === f1 && sel[1] === f2) || (sel[0] === f2 && sel[1] === f1);
+      case 'wide': return top3.includes(sel[0]) && top3.includes(sel[1]);
+      case 'exacta': return sel[0] === f1 && sel[1] === f2;
+      case 'trio': return sel.every(x => top3.includes(x));
+      case 'trifecta': return sel[0] === f1 && sel[1] === f2 && sel[2] === f3;
+    }
+    return false;
+  }
+  const BET_TYPES = [
+    { id: 'win', name: '単勝', k: 1, ordered: true, help: '1着を当てる' },
+    { id: 'place', name: '複勝', k: 1, ordered: true, help: '3着までに入る馬' },
+    { id: 'quinella', name: '馬連', k: 2, ordered: false, help: '1着と2着の2頭（順番は自由）' },
+    { id: 'wide', name: 'ワイド', k: 2, ordered: false, help: '3着までに入る2頭' },
+    { id: 'exacta', name: '馬単', k: 2, ordered: true, help: '1着→2着を順番どおり' },
+    { id: 'trio', name: '三連複', k: 3, ordered: false, help: '1〜3着の3頭（順番は自由）' },
+    { id: 'trifecta', name: '三連単', k: 3, ordered: true, help: '1着→2着→3着を順番どおり' },
+  ];
+  // ボックス：選んだ馬の組み合わせを全部
+  function combos(type, picks) {
+    const bt = BET_TYPES.find(b => b.id === type), k = bt.k, out = [];
+    if (k === 1) return picks.map(p => [p]);
+    const rec = (cur, rest) => {
+      if (cur.length === k) { out.push(cur); return; }
+      rest.forEach((p, idx) => rec(cur.concat(p), bt.ordered ? rest.filter(x => x !== p) : rest.slice(idx + 1)));
+    };
+    rec([], picks.slice().sort((a, b) => a - b));
+    return out;
+  }
+
+  // ---------------------------------------------------------------
+  // 出馬表を作る：データ（実名・推定の能力）から 16 頭と騎手をえらぶ
+  // ---------------------------------------------------------------
+  const WAKU_COLORS = ['#f4f4f4', '#222222', '#e0322e', '#2f6fd6', '#f2d23a', '#2f9e4a', '#f08a24', '#f07fb0'];
+  const STY = ['逃げ', '先行', '差し', '追込'];
+  // data/real.json の馬は配列でしまってある（小さくするため）→ ゲームで使う形にもどす。強さの順も作る
+  function unpack(data) {
+    if (data._ready) return data;
+    if (data.keys) {
+      const K = data.keys, ix = k => K.indexOf(k);
+      data.horses = data.horses.map(r => ({
+        id: r[ix('id')], name: r[ix('name')], sex: r[ix('sex')] || null, birth: r[ix('birth')] || null,
+        sireName: r[ix('sireName')] || null, damName: r[ix('damName')] || null, damsireName: r[ix('damsireName')] || null,
+        ab: { spd: r[ix('spd')], sta: r[ix('sta')], kick: r[ix('kick')], early: r[ix('early')], power: r[ix('power')], temper: r[ix('temper')], guts: r[ix('guts')] },
+        dist: { c: r[ix('distC')], w: r[ix('distW')] }, distSrc: r[ix('distSrc')], style: STY[r[ix('style')]] || '先行',
+        turf: r[ix('dirt')] ? 0.95 : 1, dirt: r[ix('dirt')] ? 1 : 0.94,
+        apt: ix('turnR') >= 0 ? { turnR: r[ix('turnR')], hill: r[ix('hill')], longSt: r[ix('longSt')], heavy: r[ix('heavy')], turfG: r[ix('turfG')], dirtG: r[ix('dirtG')], src: r[ix('aptSrc')] } : null, g1: r[ix('g1')] ? r[ix('g1')].split('|') : [], sl: r[ix('sl')] || 0, color: r[ix('color')] || null, est: true,
+      }));
+    }
+    data.horses.forEach(h => {
+      h.power0 = (h.ab.spd + h.ab.kick + h.ab.sta) / 3;
+      // 芝・ダートの適性を5だんに（A=1.0 … E=0.94）。前の「芝か、ダートか」の2つだけより細かい
+      if (h.apt) { h.turf = 0.976 + 0.012 * h.apt.turfG; h.dirt = 0.976 + 0.012 * h.apt.dirtG; }
+    });
+    data.ranked = data.horses.slice().sort((a, b) => b.power0 - a.power0);
+    data._ready = true; return data;
+  }
+  // レースのクラス（2026-12-19 から本物の名前）：G1 は本物のレース（情報アプリの races）、その下は条件の名前
+  // 前の形（★3 ドリーム級・★2 オープン・★1 一般、オリジナルの名前）は、データに races がないときだけ使う
+  // 2026-12-19 G2・G3 も本物のレース名に（raceSeries の 2026 年の条件）
+  const CLASSES = [{ star: 3, name: 'G1', from: 0, to: 260, w: 0.28, real: 'G1' }, { star: 3, name: 'G2', from: 60, to: 700, w: 0.17, real: 'G2' },
+    { star: 2, name: 'G3', from: 200, to: 1400, w: 0.2, real: 'G3' }, { star: 2, name: 'オープン', from: 600, to: 2200, w: 0.08 },
+    { star: 2, name: '3勝クラス', from: 1200, to: 3200, w: 0.1 }, { star: 1, name: '2勝クラス', from: 2500, to: 5500, w: 0.09 }, { star: 1, name: '1勝クラス', from: 4200, to: 99999, w: 0.08 }];
+  const CLASSES_OLD = [{ star: 3, name: 'ドリーム級', from: 0, to: 220, w: 0.4 }, { star: 2, name: 'オープン', from: 150, to: 1000, w: 0.35 }, { star: 1, name: '一般', from: 700, to: 99999, w: 0.25 }];
+  // レース名はオリジナル（実在のレースの名前は使わない）
+  function raceName(R, rt, cls) {
+    const pick = a => a[Math.floor(R() * a.length)];
+    if (cls.star === 1) return `${rt.course}${rt.dist}m ${pick(['一般戦', 'チャレンジ戦', 'ルーキー戦'])}`;
+    const cat = rt.surface === 'ダート' ? 'dirt' : rt.dist <= 1400 ? 'sp' : rt.dist <= 1800 ? 'mile' : rt.dist <= 2200 ? 'mid' : rt.dist <= 2600 ? 'long' : 'stay';
+    const N3 = { dirt: ['サンドストーム・カップ', 'デザートキング賞'], sp: ['ペガサス・スプリント', 'ライトニング賞'], mile: ['ブルーリボン・マイル', 'スターダスト・マイル'], mid: ['ゴールデンターフ賞', 'クラウンカップ'], long: ['グランドスター・トロフィー', 'ドリーム・クラシック'], stay: ['ムーンライト・ステイヤーズ', 'ギャラクシー長距離賞'] };
+    const N2 = ['サファイア', 'エメラルド', 'トパーズ', 'オパール', 'ガーネット', 'アクアマリン', 'ラピスラズリ', 'コスモス', 'ひまわり', 'すずらん'];
+    return cls.star === 3 ? pick(N3[cat]) : `${pick(N2)}${pick(['カップ', '特別', 'トロフィー'])}`;
+  }
+  function makeCard(data, seed, nField, opts) {
+    opts = opts || {};
+    unpack(data);
+    const R = rng(seed * 31 + 7 + (opts.variant || 0) * 7919);   // variant＝馬主モードで選べる「同じ日のほかのレース」
+    nField = Math.min(nField || 16, data.horses.length);
+    const realOK = data.races && data.races.length;
+    const CL = realOK ? CLASSES : CLASSES_OLD;
+    let rt = data.raceTypes[Math.floor(R() * data.raceTypes.length)];
+    let cr = R(), cls = CL[0]; for (const c of CL) { if (cr < c.w) { cls = c; break; } cr -= c.w; }
+    if (opts.cls) cls = CL.find(c => c.name === opts.cls) || cls;     // 馬主モード：自分の馬のクラスのレースにする
+    let rname, real = null;
+    if (realOK && cls.real) {
+      let pool = data.races.filter(r => cls.real === true ? true : (r.grade || 'G1') === cls.real);   // その格のレースから
+      if (opts.own && opts.own.sex !== '牝') pool = pool.filter(r => !r.filly);   // 馬主モード：牡馬・せん馬は牝馬限定のレースに出られない
+      if (!pool.length) pool = data.races;
+      real = pool[Math.floor(R() * pool.length)]; rt = { course: real.course, surface: real.surface, dist: real.dist }; rname = real.name; }
+    else if (realOK) rname = `${rt.course}${rt.surface === 'ダート' ? 'ダ' : '芝'}${rt.dist}m ${cls.name}`;
+    else rname = raceName(R, rt, cls);
+    const gr = R();
+    const race = { ...rt, name: rname, grade: real ? real.grade : null, filly: real ? !!real.filly : false, age: real ? real.age || '' : '', hist: real ? real.hist || '' : '', star: cls.star, cls: cls.name, going: gr < 0.68 ? '良' : gr < 0.85 ? '稍重' : gr < 0.95 ? '重' : '不良', weather: gr < 0.6 ? '晴' : gr < 0.85 ? 'くもり' : '雨', seed };
+    // そのクラスの強さの馬から、距離と芝ダートが合う馬ほど選ばれやすく（毎回ちがう顔ぶれ）
+    // 強さが近い馬どうしで走る（クラスの中から、はば 260 頭ぶんの「同じくらいの強さ」の帯をえらぶ）
+    const hi = Math.min(cls.to, data.ranked.length), lo = Math.max(0, Math.min(hi - 260, cls.from + Math.floor(R() * Math.max(1, hi - 260 - cls.from))));
+    let band = data.ranked.slice(lo, Math.max(lo + 40, Math.min(hi, lo + 260)));
+    if (race.filly) {                                  // 牝馬のレース：牝馬だけ（足りなければ下の方まで広げる）
+      band = band.filter(h => h.sex === '牝');
+      if (band.length < nField * 2) band = data.ranked.slice(lo).filter(h => h.sex === '牝').slice(0, Math.max(nField * 3, 60));
+    }
+    const sample = []; for (let k = 0; k < Math.min(band.length, 90); k++) sample.push(band[Math.floor(R() * band.length)]);
+    const uniq = [...new Set(sample)];
+    const cand = uniq.filter(h => !opts.own || h.id !== opts.own.id).map(h => { const z = (rt.dist - h.dist.c) / h.dist.w; const sf = rt.surface === 'ダート' ? h.dirt : h.turf; return { h, s: Math.exp(-0.5 * z * z) * 0.8 + (sf >= 0.99 ? 0.5 : 0) + R() * 0.9 + (real && h.g1.some(g => g.endsWith(' ' + real.name)) ? 0.7 : 0) }; }).sort((a, b) => b.s - a.s).slice(0, nField).map(c => c.h);
+    for (let i = cand.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [cand[i], cand[j]] = [cand[j], cand[i]]; }
+    const js = data.jockeys.slice().sort((a, b) => b.skill - a.skill).slice(0, cls.star === 3 ? 24 : 51);
+    for (let i = js.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [js[i], js[j]] = [js[j], js[i]]; }
+    // 馬主モード：自分の馬を1頭入れる（入れる場所は別の乱数で決める＝ほかの馬の顔ぶれは変わらない）
+    if (opts.own) { const R2 = rng(seed * 53 + 1); cand[Math.floor(R2() * cand.length)] = opts.own; }
+    const per = nField / 8;
+    const field = cand.map((h, i) => ({
+      ...h, no: i + 1, waku: Math.min(8, Math.floor(i / per) + 1),
+      jockey: js[i % js.length] || { name: '（騎手）', skill: 75 },
+      silk: h.own ? (opts.silk || silkOf('own')) : silkOf(h.id),
+    }));
+    return { race, field };
+  }
+  // 勝負服：本物の勝負服の絵は使わない。ID から「色と模様の数字」を作る
+  function silkOf(id) {
+    let x = 0; for (const c of id) x = (x * 31 + c.charCodeAt(0)) >>> 0;
+    const pal = ['#d22', '#1a3fa0', '#f5d000', '#0a7a3a', '#111', '#fff', '#e86a00', '#7a2fb0', '#e94b8a', '#36b6e0', '#8b5a2b', '#9bd13a'];
+    const a = x % pal.length, b = (a + 1 + (x >>> 5) % (pal.length - 1)) % pal.length;
+    return { base: pal[a], sub: pal[b], pat: (x >>> 9) % 7, sleeve: (x >>> 13) % 3 };   // pat: 0無地 1たすき 2縦じま 3横じま 4山形 5玉あられ 6うろこ
+  }
+
+  // ===============================================================
+  //  馬主モードの計算（画面と関係なし。tools/owner-sim.js でもテストする）
+  // ===============================================================
+  const LADDER = ['1勝クラス', '2勝クラス', '3勝クラス', 'オープン', 'G3', 'G2', 'G1'];
+  const LADDER_MULT = [1, 1.4, 2, 3, 4, 6, 10];   // 2026-12-19 owner-sim 40回で、上のクラスでかせげすぎる馬がいたので G3 4.5→4・G2 7→6・G1 12→10
+  const PRIZE = [2500, 1000, 650, 380, 250];
+  const ABK = ['spd', 'sta', 'kick', 'early', 'power', 'temper', 'guts'];
+  const OWN = {
+    LADDER, LADDER_MULT, PRIZE, MAX_HORSES: 3, RETIRE: 30, GAIN_ONE: 8, GAIN_ALL: 20,
+    // 値段：強さの順位から（いちばん強い馬で約10万・500位で約2万・1000位で約5千）。owner-sim.js で「30戦でだいたいトントン〜少しマイナス」に合わせた
+    price(rank) { return Math.round((1500 + 100000 * Math.exp(-rank / 300)) / 100) * 100; },
+    // 買ったときのクラス：その馬が「帯の上の方」になる、いちばん下のクラス（ただしオープンまで）
+    startCls(rank) { for (let k = 0; k <= 3; k++) { const c = CLASSES.find(x => x.name === LADDER[k]); if (c && rank >= c.from) return k; } return 3; },
+    fee(L) { return Math.round(100 * LADDER_MULT[L] / 10) * 10; },
+    prize(L, pos) { return pos <= 5 ? Math.round(PRIZE[pos - 1] * LADDER_MULT[L] / 10) * 10 : 0; },
+    // 今週のセリ（5レースごとに変わる）：強い1・ふつう2・安い3
+    market(data, week) {
+      unpack(data); const R = rng(week * 7717 + 3), rk = data.ranked, out = [], seen = new Set();
+      const pick = (a, b) => { for (let t = 0; t < 30; t++) { const r = a + Math.floor(R() * Math.min(rk.length - a, b - a)); if (!seen.has(r)) { seen.add(r); return r; } } return a; };
+      [[0, 300], [300, 1500], [300, 1500], [1500, 99999], [1500, 99999], [1500, 99999]].forEach(([a, b]) => { const r = pick(a, b); out.push({ hid: rk[r].id, rank: r, price: OWN.price(r) }); });
+      return out;
+    },
+    // 自分の馬を、レースに出せる形にする（データの馬＋調教の上がり−年のおとろえ）
+    horse(data, o) {
+      unpack(data); const base = data.horses.find(h => h.id === o.hid); if (!base) return null;
+      const old = Math.max(0, o.runs - 16) * 0.6;          // 16戦をこえると少しずつおとろえる
+      const ab = {}; ABK.forEach(k => ab[k] = Math.max(20, Math.min(110, base.ab[k] + (o.gain[k] || 0) - ((k === 'spd' || k === 'kick') ? old : 0))));
+      return { ...base, ab, own: true, fat: o.fat || 0 };
+    },
+    // 調教：kind＝hanro/wood/awase/rest。seed で上がる量が決まる。上限つき
+    TRAIN: { hanro: { name: '坂路', ab: ['spd', 'power'], fat: 25, cost: 200 }, wood: { name: 'ウッド', ab: ['sta', 'guts'], fat: 25, cost: 200 }, awase: { name: '併せ馬', ab: ['kick', 'temper'], fat: 30, cost: 300 }, rest: { name: '放牧', ab: [], fat: -60, cost: 100 } },
+    // 登録できるレースの候補（同じレース番号の variant 0〜2）。fit＝この馬に合うか（大きいほど合う）
+    options(data, raceNo, o) {
+      const h = OWN.horse(data, o); const out = [];
+      for (let v = 0; v < 3; v++) { const c = makeCard(data, raceNo, 16, { cls: LADDER[o.cls], own: h, variant: v }); out.push({ v, race: c.race, fit: aptScore(h, c.race) }); }
+      return out;
+    },
+    train(o, kind, seed) {
+      const T = OWN.TRAIN[kind], R = rng(seed); const up = {};
+      const tot = () => ABK.reduce((a, k) => a + (o.gain[k] || 0), 0);
+      T.ab.forEach((k, j) => { const v = j === 0 ? 1 + (R() < 0.45 ? 1 : 0) : (R() < 0.6 ? 1 : 0); const room = Math.min(OWN.GAIN_ONE - (o.gain[k] || 0), OWN.GAIN_ALL - tot()); const d = Math.max(0, Math.min(v, room)); if (d) { o.gain[k] = (o.gain[k] || 0) + d; up[k] = d; } });
+      o.fat = Math.max(0, Math.min(100, (o.fat || 0) + T.fat)); return up;
+    },
+  };
+
+  const KB = { OWN, courseFit, aptScore, unpack, CLASSES, oddsSeed, oddsFrom, TUNE, WAKU_COLORS, makeCard, silkOf, DT, BODY, rng, COURSES, track, onCurve, runRace, computeOdds, betOdds, isHit, BET_TYPES, combos, marginText, baseSpeed, RET };
+  if (typeof module !== 'undefined') module.exports = KB; else root.KB = KB;
+})(this);

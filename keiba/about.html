@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>データについて｜ターフ・ドリーム（仮）</title>
+<style>
+  body { margin:0; background:#0e1a12; color:#eef5ef; font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif; line-height:1.7; }
+  main { max-width:760px; margin:0 auto; padding:calc(env(safe-area-inset-top) + 16px) 16px 40px; }
+  h1 { font-size:22px; } h2 { font-size:16px; color:#f2c94c; margin-top:22px; }
+  a { color:#9fd0f2; } .box { background:#16261b; border:1px solid #2a4231; border-radius:12px; padding:10px 14px; }
+  .warn { border-color:#f2c94c88; }
+</style>
+</head>
+<body><main>
+<p><a href="./">← ゲームにもどる</a></p>
+<h1>📄 データについて</h1>
+
+<div class="box warn">
+  <b>これは非公式のファンゲームです。</b>実在の団体・競馬の主催者・馬主・騎手・調教師とは関係ありません。<br>
+  馬の能力・脚質・適性の数字は、ゲームが決めた<b>推定</b>で、本当の強さではありません。レースの結果はゲームの中だけの「夢のレース」です。<br>
+  ゲームのコインは<b>本物のお金とは関係ありません</b>（買うことも、本物のお金にかえることもできません）。本物の馬券を買えるサイトへのリンクはありません。
+</div>
+
+<h2>使っているデータ</h2>
+<ul>
+  <li><b>馬の名前、血統（父・母・母の父）、生まれた年、性別</b>：<a href="https://www.wikidata.org/" rel="nofollow">Wikidata</a>（<a href="https://creativecommons.org/publicdomain/zero/1.0/deed.ja" rel="nofollow">CC0</a>）。一部の馬は日本語版 Wikipedia から</li>
+  <li><b>騎手の名前と重賞の勝ち数</b>：Wikidata と、日本語版 Wikipedia の各レースの「歴代優勝馬」の表</li>
+  <li><b>重賞レースの名前・格・競馬場・距離（2026年の条件）、歴代の勝ち馬</b>：日本語版 <a href="https://ja.wikipedia.org/wiki/%E9%87%8D%E8%B3%9E" rel="nofollow">Wikipedia「重賞」</a>と、各レースの記事の「歴代優勝馬」の表（<a href="https://creativecommons.org/licenses/by-sa/4.0/deed.ja" rel="nofollow">CC BY-SA 4.0</a>）。作った人たちは、それぞれの記事の履歴にのっています</li>
+  <li>このゲームのデータファイル <code>data/real.json</code> は、上のデータをゲーム用にまとめなおしたものです（Wikipedia の内容を元にしているので、このファイルも <b>CC BY-SA 4.0</b> です）。</li>
+</ul>
+
+<h2>使っていないもの</h2>
+<ul>
+  <li>JRA（日本中央競馬会）・netkeiba などのサイトのデータ、写真、ロゴ、映像、勝負服の絵は使っていません。サイトを自動で読みとること（スクレイピング）もしていません。</li>
+  <li>勝負服は、ゲームが作った「色と模様」です（本物の勝負服ではありません）。</li>
+</ul>
+
+<h2>ゲームの推定のしかた（かんたんに）</h2>
+<p>有名さ（Wikipedia の言語版の数）・重賞の勝ち（その年の格で数える）・父や母の父の子どもの成績・ゆらぎ、から能力を決めています。データが少ない馬は、ほとんど「ゆらぎ」です。</p>
+
+<h2>そのほか</h2>
+<ul>
+  <li>3D の表示に <a href="https://threejs.org/" rel="nofollow">three.js</a>（MIT ライセンス）を使っています。</li>
+  <li>本物の馬券は20歳になるまで買えません。</li>
+</ul>
+</main></body>
+</html>

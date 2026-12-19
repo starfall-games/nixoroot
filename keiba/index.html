@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>ターフ・ドリーム（仮）</title>
+<style>
+  :root { --bg:#0e1a12; --card:#16261b; --line:#2a4231; --txt:#eef5ef; --sub:#9db5a3; --acc:#f2c94c; --hit:#ff5a5a; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { margin:0; height:100%; background:var(--bg); color:var(--txt); font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif; overscroll-behavior:none; }
+  /* ⑥ ボタン（2026-12-19）：芝の色の「押せる板」。押すと下にしずむ。上のふちに白いラチの線 */
+  button { font:inherit; color:inherit; border:0; border-radius:12px; padding:10px 14px; cursor:pointer; position:relative;
+    background:linear-gradient(#35603f,#24452d); border-top:2px solid #e9f3ea55; box-shadow:0 3px 0 #0e2214, 0 4px 6px #0006; transition:transform .06s, box-shadow .06s; touch-action:manipulation; }
+  button:active { transform:translateY(3px); box-shadow:0 0 0 #0e2214, 0 1px 2px #0006; }
+  /* だいじなボタン＝金色の「ゴール板」ふう（内がわに細いふち） */
+  button.main { background:linear-gradient(#ffe48f,#f0bf3c 55%,#d39a1f); color:#2b1e00; font-weight:900; border-top-color:#fff8; box-shadow:0 4px 0 #8a5a10, 0 6px 10px #0007; text-shadow:0 1px 0 #fff6; }
+  button.main:active { box-shadow:0 0 0 #8a5a10, 0 1px 2px #0006; }
+  button.main::before { content:''; position:absolute; inset:3px; border:1px solid #fff7; border-radius:9px; pointer-events:none; }
+  button:disabled { opacity:.4; box-shadow:none; transform:none; }
+  .scr { position:fixed; inset:0; overflow:auto; display:none; padding:calc(env(safe-area-inset-top) + 8px) 10px calc(env(safe-area-inset-bottom) + 10px); }
+  .scr.on { display:block; }
+  .coins { font-weight:800; color:var(--acc); }
+  .note { font-size:11px; color:var(--sub); line-height:1.5; }
+  .badge { display:inline-block; font-size:10px; padding:1px 6px; border-radius:6px; background:#4a3b12; color:#ffd970; vertical-align:middle; }
+  /* タイトル */
+  #home { text-align:center; background:radial-gradient(ellipse at 50% 120%, #2c6b33 0%, #0e1a12 65%); }
+  #home h1 { font-size:34px; margin:46px 0 4px; letter-spacing:2px; text-shadow:0 3px 0 #000; }
+  #home h1 small { display:block; font-size:13px; color:var(--sub); letter-spacing:0; margin-top:6px; }
+  .bigbtn { display:block; width:min(420px,92%); margin:14px auto; padding:16px; font-size:18px; }
+  .stats { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; width:min(420px,92%); margin:10px auto; }
+  .stats div { background:var(--card); border-radius:10px; padding:8px 4px; font-size:11px; color:var(--sub); }
+  .stats b { display:block; font-size:16px; color:var(--txt); }
+  /* 出馬表 */
+  .rhead { background:linear-gradient(90deg,#3a1f5c,#1d3f6b); border-radius:12px; padding:10px 12px; margin-bottom:8px; }
+  .rhead h2 { margin:0; font-size:20px; } .rhead .g { background:#b8860b; color:#fff8dc; border-radius:5px; padding:0 6px; font-size:13px; margin-right:6px; }
+  .rhead .c { font-size:12px; color:#cfe0ff; margin-top:3px; }
+  table.card { width:100%; border-collapse:collapse; font-size:13px; }
+  table.card td { border-bottom:1px solid var(--line); padding:6px 3px; vertical-align:middle; }
+  .wk { width:22px; height:22px; border-radius:4px; display:inline-flex; align-items:center; justify-content:center; font-weight:800; font-size:12px; border:1px solid #0004; }
+  .hn { font-weight:700; font-size:14px; } .hs { font-size:10.5px; color:var(--sub); }
+  .od { text-align:right; font-weight:700; } .od small { display:block; font-weight:400; font-size:10px; color:var(--sub); }
+  tr.sel td { background:#3a3410; } .mark { font-size:11px; font-weight:800; color:#2b1e00; background:var(--acc); border-radius:50%; width:20px; height:20px; display:inline-flex; align-items:center; justify-content:center; }
+  .info { padding:4px 7px; font-size:14px; background:#24382a; min-width:38px; min-height:38px; }   /* スマホで押しやすく */
+  #betbar { position:sticky; bottom:0; background:#0b150e; border-top:2px solid var(--line); padding:8px 4px 4px; margin:8px -10px 0; }
+  @media (max-height: 600px) { #betbar { position:static; } }   /* 横向きのスマホでは、馬券の場所が出馬表をかくさないように */
+  .chips { display:flex; gap:5px; overflow-x:auto; padding-bottom:4px; }
+  .chips button { padding:10px 12px; font-size:14px; white-space:nowrap; background:#1f3325; }
+  .chips button.on { background:var(--acc); color:#2b1e00; font-weight:800; }
+  /* 馬券の種類＝切符の形（両はしに丸い切りかき） */
+  #bType button { border-radius:4px; padding:10px 16px; background:linear-gradient(#f7f1de,#e6dcc0); color:#3b2a12; font-weight:700; border-top:0; box-shadow:0 3px 0 #8d7f5c;
+    -webkit-mask:radial-gradient(circle 6px at 0 50%,#0000 97%,#000) left/51% 100% no-repeat, radial-gradient(circle 6px at 100% 50%,#0000 97%,#000) right/51% 100% no-repeat;
+    mask:radial-gradient(circle 6px at 0 50%,#0000 97%,#000) left/51% 100% no-repeat, radial-gradient(circle 6px at 100% 50%,#0000 97%,#000) right/51% 100% no-repeat; }
+  #bType button.on { background:linear-gradient(#ff7a6b,#d93a2b); color:#fff; box-shadow:0 3px 0 #7a1a10; }
+  /* 1点の金額＝コインの形 */
+  #bAmt button { border-radius:999px; min-width:52px; background:radial-gradient(circle at 35% 30%,#fff3b0,#e0b23a 60%,#a8781a); color:#4a3200; font-weight:800; border-top:0; box-shadow:0 3px 0 #6b4a0c; }
+  #bAmt button.on { outline:3px solid #fff; outline-offset:1px; }
+  .row { display:flex; gap:6px; align-items:center; margin-top:6px; flex-wrap:wrap; font-size:13px; }
+  .cart { font-size:12px; margin-top:6px; max-height:90px; overflow:auto; }
+  .cart div { display:flex; justify-content:space-between; border-bottom:1px dashed var(--line); padding:3px 0; }
+  .prog { height:4px; background:#233; border-radius:3px; overflow:hidden; margin:4px 0; } .prog i { display:block; height:100%; background:var(--acc); width:0; }
+  /* レース */
+  #race { padding:0; overflow:hidden; background:#000; }
+  #cv { position:absolute; inset:0; width:100%; height:100%; display:block; }
+  .hud { position:absolute; pointer-events:none; }
+  #hOrder { top:calc(env(safe-area-inset-top) + 6px); left:6px; right:110px; display:flex; flex-wrap:wrap; gap:2px; }
+  #hOrder span { width:22px; height:22px; border-radius:4px; font-size:12px; font-weight:800; display:flex; align-items:center; justify-content:center; border:1px solid #0006; }
+  #hPerf { top:calc(env(safe-area-inset-top) + 6px); right:6px; font:11px monospace; background:#0008; padding:3px 6px; border-radius:6px; text-align:right; }
+  #hInfo { top:calc(env(safe-area-inset-top) + 34px); left:6px; background:#000a; padding:4px 8px; border-radius:8px; font-size:12px; }
+  #hInfo b { font-size:16px; color:var(--acc); }
+  #mini { position:absolute; left:6px; bottom:calc(env(safe-area-inset-bottom) + 6px); width:150px; height:90px; background:#0009; border-radius:10px; }
+  #hCap { bottom:calc(env(safe-area-inset-bottom) + 64px); left:50%; transform:translateX(-50%); background:#000b; padding:6px 14px; border-radius:20px; font-weight:700; font-size:15px; white-space:nowrap; max-width:94%; overflow:hidden; text-overflow:ellipsis; opacity:0; transition:opacity .3s; }
+  #hBtns { position:absolute; right:6px; bottom:calc(env(safe-area-inset-bottom) + 6px); display:flex; gap:6px; }
+  #hBtns button { background:#000a; padding:9px 11px; font-size:13px; border-top:1px solid #fff4; box-shadow:0 2px 0 #000; backdrop-filter:blur(3px); }
+  /* ③ レース中の「自分の馬券」パネル（右がわ・開け閉めできる） */
+  #hBets { position:absolute; right:6px; top:calc(env(safe-area-inset-top) + 40px); width:178px; max-height:calc(100% - 110px); overflow:auto; background:#06120bcc; border:1px solid #f2c94c66; border-radius:12px; padding:6px 7px; font-size:12px; pointer-events:auto; }
+  #hBets.off { display:none; }
+  #hBets h4 { margin:0 0 4px; font-size:12px; color:var(--acc); display:flex; justify-content:space-between; }
+  #hBets .bt { border-top:1px dashed #ffffff26; padding:4px 0; }
+  #hBets .bt.now { background:#4b1b1b; border-radius:6px; padding:4px; }
+  #hBets .bt.now .lbl::after { content:' いま当たり！'; color:#ff9f9f; font-weight:800; }
+  #hBets .hz { display:flex; align-items:center; gap:4px; margin-top:2px; }
+  #hBets .hz b { margin-left:auto; font-size:13px; }
+  #hShot { top:calc(env(safe-area-inset-top) + 34px); left:auto; right:190px; background:#c0392b; color:#fff; font-size:11px; font-weight:800; padding:2px 8px; border-radius:4px; letter-spacing:1px; }
+  #hShot.wide { right:6px; }
+  #toast { position:fixed; left:50%; bottom:calc(env(safe-area-inset-bottom) + 18px); transform:translateX(-50%); background:#000d; border:1px solid var(--acc); padding:8px 16px; border-radius:20px; font-weight:700; font-size:14px; z-index:40; opacity:0; transition:opacity .3s; pointer-events:none; max-width:94%; }
+  /* ④ 馬主モード */
+  #owner h3 { font-size:15px; margin:12px 0 6px; color:var(--acc); }
+  .ogrid { display:grid; grid-template-columns:repeat(auto-fill,minmax(290px,1fr)); gap:8px; }
+  .ocard .abl span { white-space:nowrap; }
+  .ocard { background:linear-gradient(160deg,#1d3324,#132018); border:1px solid var(--line); border-radius:14px; padding:9px 10px; font-size:12px; position:relative; }
+  .ocard .nm { font-size:16px; font-weight:800; } .ocard .sub { color:var(--sub); font-size:11px; }
+  .ocard .btns { display:flex; flex-wrap:wrap; gap:5px; margin-top:6px; } .ocard .btns button { padding:7px 9px; font-size:12px; }
+  .ocard .price { position:absolute; right:10px; top:9px; font-weight:900; color:var(--acc); font-size:15px; }
+  .fat { height:7px; border-radius:4px; background:#233; overflow:hidden; margin:3px 0; } .fat i { display:block; height:100%; background:linear-gradient(90deg,#4caf50,#f2c94c,#e74c3c); }
+  .gain { color:#7fe08a; font-weight:800; font-size:10px; }
+  .entry { background:#3a1f5c; border-radius:8px; padding:4px 6px; margin-top:5px; }
+  .opt { display:block; width:100%; text-align:left; margin-top:5px; font-size:12px; }
+  tr.own td { background:#2b2410; } .ownb { background:#ff7a00; color:#fff; font-size:10px; font-weight:800; border-radius:4px; padding:0 4px; margin-left:4px; }
+  /* ⑤ 縦向きのとき「横にしてね」 */
+  #rotate { position:fixed; inset:0; z-index:50; background:#0e1a12f2; display:none; flex-direction:column; align-items:center; justify-content:center; gap:14px; text-align:center; padding:20px; }
+  #rotate .ph { width:54px; height:90px; border:4px solid #f2c94c; border-radius:10px; animation:rot 2.2s ease-in-out infinite; }
+  @keyframes rot { 0%,25% { transform:rotate(0); } 60%,100% { transform:rotate(-90deg); } }
+  @media (orientation: portrait) and (max-width: 900px) { body:not(.portraitOK) #rotate { display:flex; } }
+  /* ⑤ 横向きのスマホ（高さが小さい）：出馬表は左、馬券は右にならべる */
+  @media (orientation: landscape) and (max-height: 560px) {
+    #card.on { display:grid; grid-template-columns:minmax(0,1fr) 300px; column-gap:10px; align-items:start; }
+    #card > * { grid-column:1; }
+    #card > #betbar { grid-column:2; grid-row:1 / 99; position:sticky; top:0; margin:0; max-height:calc(100vh - 16px); overflow:auto; border:2px solid var(--line); border-radius:12px; }
+    #home h1 { margin-top:14px; font-size:28px; }
+    .bigbtn { margin:8px auto; padding:12px; }
+    #result.on { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); column-gap:12px; align-items:start; }
+    #result > * { grid-column:1; } #result > #sTable { grid-column:2; grid-row:1 / 99; }
+  }
+  /* 結果 */
+  table.res { width:100%; border-collapse:collapse; font-size:12px; }
+  table.res th { font-size:10px; color:var(--sub); font-weight:400; text-align:left; border-bottom:1px solid var(--line); }
+  table.res td { border-bottom:1px solid var(--line); padding:5px 2px; }
+  .pay { display:grid; grid-template-columns:auto 1fr auto; gap:3px 10px; font-size:13px; background:var(--card); border-radius:10px; padding:8px 10px; margin:8px 0; }
+  .pay .y { text-align:right; font-weight:700; }
+  .mybets div { display:flex; justify-content:space-between; font-size:13px; padding:4px 6px; border-radius:6px; }
+  .mybets .hit { background:#4b1b1b; color:#ffb3b3; font-weight:800; }
+  .big { font-size:28px; font-weight:900; text-align:center; margin:8px 0; }
+  /* 馬の情報 */
+  #modal { position:fixed; inset:0; background:#000a; display:none; align-items:flex-end; justify-content:center; z-index:20; }
+  #modal.on { display:flex; }
+  #modal .in { background:var(--card); width:min(520px,100%); max-height:82%; overflow:auto; border-radius:16px 16px 0 0; padding:14px 14px calc(env(safe-area-inset-bottom) + 14px); }
+  .bar { display:flex; align-items:center; gap:6px; font-size:12px; margin:3px 0; } .bar i { flex:1; height:8px; background:#233; border-radius:4px; overflow:hidden; } .bar i b { display:block; height:100%; background:linear-gradient(90deg,#4caf50,#f2c94c); }
+  .gchip { display:inline-block; border:1.5px solid #ffe7a0; color:#ffe7a0; border-radius:999px; padding:0 8px; font-size:12px; font-weight:800; margin-right:6px; vertical-align:2px; }
+  .apt { display:inline-block; min-width:18px; text-align:center; font-size:10.5px; font-weight:800; border-radius:4px; padding:0 3px; margin-left:4px; }
+  .aptA { background:#f2c94c; color:#2b1e00; } .aptB { background:#7fc98a; color:#062; } .aptC { background:#46604d; color:#dfe; } .aptD { background:#5a3a3a; color:#fcc; } .aptE { background:#3a2222; color:#f99; }
+  .agrid { display:grid; grid-template-columns:repeat(4,1fr); gap:4px; font-size:11.5px; } .agrid div { background:#203427; border-radius:6px; padding:4px; text-align:center; } .agrid div.now { outline:2px solid var(--acc); }
+  .ped { display:grid; grid-template-columns:1fr 1fr; gap:4px; font-size:12px; } .ped div { background:#203427; border-radius:6px; padding:5px; }
+  @media (max-width: 500px) {   /* 縦向きのスマホ：順位の帯が2だんになっても、残り距離とかさならないように */
+    #hOrder span { width:19px; height:19px; font-size:10.5px; }
+    #hInfo { top:calc(env(safe-area-inset-top) + 50px); }
+    #hCap { bottom:calc(env(safe-area-inset-bottom) + 104px); font-size:13px; }
+  }
+</style>
+</head>
+<body>
+<!-- ============ タイトル ============ -->
+<div id="home" class="scr on">
+  <h1>ターフ・ドリーム<small>名馬たちの夢のレースを予想しよう（仮の名前）</small></h1>
+  <div>コイン <span class="coins" id="hCoins">0</span></div>
+  <button class="bigbtn main" id="bGo">🏇 今週のレースへ</button>
+  <button class="bigbtn" id="bOwner">🐴 馬主モード（馬を買って走らせる）</button>
+  <div class="stats" id="hStats"></div>
+  <p class="note" style="width:min(420px,92%);margin:14px auto">
+    🎫 馬券モードと 🐴 馬主モード。🏇 騎手モードはこれから。<br>
+    このゲームのコインは、本物のお金とは関係ありません（買うこともできません）。本物の馬券は20歳になるまで買えません。<br>
+    馬と騎手の名前は実在（データ：競馬情報アプリ＝Wikidata・Wikipedia）。<b>能力・適性の数字はゲームの推定</b>で、本当の強さ・脚質ではありません。重賞（G1・G2・G3 の130レース）の名前・競馬場・距離は実在（Wikipedia の表から・2026年の条件）ですが、出る馬と結果はゲームの中だけの夢のレースです。<br><b>非公式のファンゲームです。実在の団体・人とは関係ありません。能力は推定です。お金は使えません。</b> <a href="about.html" style="color:#ffe7a0">📄 データについて（出典とライセンス）</a>
+  </p>
+  <div class="row" style="justify-content:center"><button id="bSound">🔊 音</button><button id="bComm">🎙 実況</button><button id="bQual">画質</button></div>
+</div>
+
+<!-- ============ 出馬表と馬券 ============ -->
+<div id="card" class="scr">
+  <div class="row" style="justify-content:space-between;margin:0 0 6px"><button id="bBack">← もどる</button><span>コイン <span class="coins" id="cCoins">0</span></span></div>
+  <div class="rhead" id="rHead"></div>
+  <div id="oddsWait" class="note">オッズを計算中…（このレースを裏で何百回も走らせています）<div class="prog"><i id="oddsBar"></i></div></div>
+  <table class="card" id="tCard"></table>
+  <p class="note">◎○△＝パドックで見た今日の調子（だいたい）。脚質・能力は<b>ゲームの推定</b>。</p>
+  <div id="betbar">
+    <div class="chips" id="bType"></div>
+    <div class="row"><span id="bHelp" class="note"></span></div>
+    <div class="row">
+      <div class="chips" id="bMode"></div>
+      <span>1点</span><div class="chips" id="bAmt"></div>
+    </div>
+    <div class="row"><span id="bPick" style="flex:1"></span><button id="bAdd">カートに入れる</button></div>
+    <div class="cart" id="bCart"></div>
+    <div class="row"><span style="flex:1">合計 <b id="bTotal">0</b> / 上限 <span id="bLimit"></span></span><button class="main" id="bBuy" disabled>買ってレースへ ▶</button></div>
+    <div class="row" id="bWatchRow" style="display:none"><button id="bWatch" style="flex:1">🐴 馬券を買わずに自分の馬を見る ▶</button></div>
+  </div>
+</div>
+
+<!-- ============ ④ 馬主モード ============ -->
+<div id="owner" class="scr">
+  <div class="row" style="justify-content:space-between;margin:0 0 6px"><button id="bOBack">← もどる</button><span>コイン <span class="coins" id="oCoins">0</span>・次は第<b id="oNo"></b>レース</span></div>
+  <p class="note" style="margin:0">馬はゲームの中のコインで買います（本物のお金は使えません）。能力はゲームの推定です。調教はレースとレースのあいだに1頭1回。登録すると、次のレースの出馬表に自分の馬が入ります。</p>
+  <h3>🐴 自分の馬（3頭まで）</h3><div class="ogrid" id="oMine"></div>
+  <h3>🔨 今週のセリ（5レースごとに変わる）</h3><div class="ogrid" id="oMarket"></div>
+  <h3>🏆 殿堂（引退した馬）</h3><div id="oHall" class="note"></div>
+</div>
+
+<!-- ============ レース（3D） ============ -->
+<div id="race" class="scr">
+  <canvas id="cv"></canvas>
+  <div class="hud" id="hOrder"></div>
+  <div class="hud" id="hPerf"></div>
+  <div class="hud" id="hInfo"></div>
+  <canvas id="mini" width="300" height="180"></canvas>
+  <div class="hud" id="hCap"></div>
+  <div class="hud" id="hShot"></div>
+  <div id="hBets"></div>
+  <div id="hBtns"><button id="bBetsT">🎫 馬券</button><button id="bCam">🎥 おまかせ</button><button id="bSpd">×1</button><button id="bSkip">結果へ ⏭</button></div>
+</div>
+
+<!-- ============ 結果 ============ -->
+<div id="result" class="scr">
+  <div class="rhead" id="sHead"></div>
+  <div class="big" id="sBig"></div>
+  <div class="mybets" id="sMine"></div>
+  <h3 style="margin:10px 0 4px;font-size:14px">払い戻し（100コインあたり）</h3>
+  <div class="pay" id="sPay"></div>
+  <table class="res" id="sTable"></table>
+  <p class="note" id="sNote"></p>
+  <div class="row" style="justify-content:center;margin:12px 0"><button id="bReplay">🔁 もう一度見る</button><button class="main" id="bNext">次のレースへ ▶</button></div>
+</div>
+
+<div id="modal"><div class="in" id="mIn"></div></div>
+<div id="toast"></div>
+<!-- ⑤ 縦向きのとき -->
+<div id="rotate"><div class="ph"></div><b style="font-size:20px">スマホを横にしてね</b><span class="note">このゲームは横向きで遊ぶように作っています</span><button id="bPortrait" style="font-size:12px;padding:6px 12px">縦のまま見る</button></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>document.write('<script src="engine.js?v=' + Date.now() + '"><\/script><script src="view3d.js?v=' + Date.now() + '"><\/script>')</script>
+<script>
+// ===============================================================
+//  画面の流れ：タイトル → 出馬表（オッズ・馬券を買う）→ 3D のレース → 結果・払い戻し
+// ===============================================================
+'use strict';
+const URLQ = new URLSearchParams(location.search);
+const MUTE = URLQ.has('mute') || URLQ.has('auto');      // テスト用：?mute（と ?auto）は音を出さない
+const SAVE_KEY = URLQ.has('test') ? 'keiba-save-test' : 'keiba-save-v1';   // ?test は別のセーブ（ユーザーのセーブを消さない）
+const $ = id => document.getElementById(id);
+const ODDS_N = 200;                                      // オッズのために裏で走らせる回数
+
+// ---------- セーブ ----------
+let S = load();
+function load() {
+  let s = null; try { s = JSON.parse(localStorage.getItem(SAVE_KEY)); } catch (e) { }
+  s = Object.assign({ v: 1, coins: 10000, raceNo: 1, stats: { races: 0, bets: 0, hits: 0, spent: 0, ret: 0, best: 0 }, hist: [], pending: null, day: '', opt: { sound: true, comm: true, q: 'mid' } }, s || {});
+  s.opt = Object.assign({ sound: true, comm: true, q: 'mid', betPanel: true }, s.opt || {});   // 新しい設定は、古いセーブにも足す
+  s.own = Object.assign({ horses: [], entry: null, hall: [], log: [], bought: [], silk: { base: '#ff7a00', sub: '#1a3fa0', pat: 1, sleeve: 0 } }, s.own || {});   // ④ 馬主モード
+  const today = new Date().toISOString().slice(0, 10);
+  if (s.day !== today) {                                  // 毎日のボーナス（0 になってももどれる）
+    s.day = today; s.coins += 500; if (s.coins < 1000) s.coins = 1000; s.bonusMsg = true;
+  }
+  return s;
+}
+function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { } }
+save();
+const betLimit = () => Math.min(S.coins, Math.max(300, Math.min(3000, Math.floor(S.coins * 0.3 / 100) * 100)));   // 1レースで使えるコインの上限
+
+// ---------- データ（情報アプリから作った data/real.json。なければ架空の馬） ----------
+let DATA = null;
+async function loadData() {
+  try { const r = await fetch('data/real.json', { cache: 'no-cache' }); if (r.ok) { DATA = await r.json(); return; } } catch (e) { }
+  DATA = fakeData();
+}
+function fakeData() {                                    // データが読めないときの架空の馬（名前も架空）
+  const R = KB.rng(42), syl = ['サクラ', 'ミライ', 'ハヤテ', 'ソラ', 'ホシ', 'カゼ', 'ツキ', 'ヒカリ', 'ナミ', 'アオ', 'ユメ', 'ライ'], end = ['オー', 'スター', 'ボーイ', 'クイーン', 'ドリーム', 'ラン', 'キング'];
+  const horses = []; for (let i = 0; i < 40; i++) { const st = ['逃げ', '先行', '差し', '追込'][Math.floor(R() * 4)]; const b = 70 + R() * 22; horses.push({ id: 'f' + i, name: syl[i % 12] + end[Math.floor(R() * 7)] + '（架空）', sex: R() < .5 ? '牡' : '牝', g1: [], est: true, ab: { spd: b | 0, sta: (b - 5 + R() * 15) | 0, kick: (b - 5 + R() * 12) | 0, early: st === '逃げ' ? 85 : st === '先行' ? 72 : 55, power: 60, temper: 60, guts: 70 }, dist: { c: 1600 + R() * 1200 | 0, w: 500 }, style: st, turf: 1, dirt: .95 }); }
+  return { horses, jockeys: Array.from({ length: 16 }, (_, i) => ({ id: 'fj' + i, name: '騎手' + (i + 1) + '（架空）', skill: 72 + i })), raceTypes: [{ course: '東京', surface: '芝', dist: 2400 }] };
+}
+
+// ---------- 音と実況（実況は最初からオン。テストは ?mute） ----------
+function speak(text) {
+  cap(text);
+  if (MUTE || !S.opt.sound || !S.opt.comm || !window.speechSynthesis || document.hidden) return;
+  try {
+    const u = new SpeechSynthesisUtterance(text); u.lang = 'ja-JP'; u.rate = 1.15; u.pitch = 1.0;
+    const v = speechSynthesis.getVoices().find(v => /^ja/i.test(v.lang)); if (v) u.voice = v;
+    speechSynthesis.speak(u);
+  } catch (e) { }
+}
+let capTimer = 0, toastTimer = 0;
+function toast(text) { const c = $('toast'); c.textContent = text; c.style.opacity = 1; clearTimeout(toastTimer); toastTimer = setTimeout(() => c.style.opacity = 0, 3000); }
+function cap(text) { const c = $('hCap'); c.textContent = text; c.style.opacity = 1; clearTimeout(capTimer); capTimer = setTimeout(() => c.style.opacity = 0, 3200); }
+
+// ---------- 画面の切りかえ ----------
+function show(id) { document.querySelectorAll('.scr').forEach(e => e.classList.toggle('on', e.id === id)); }
+const fmtT = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
+const wakuSpan = (h) => `<span class="wk" style="background:${KB.WAKU_COLORS[h.waku - 1]};color:${[1, 5].includes(h.waku) ? '#111' : '#fff'}">${h.no}</span>`;
+
+function drawHome() {
+  $('hCoins').textContent = S.coins.toLocaleString();
+  const st = S.stats, roi = st.spent ? Math.round(st.ret / st.spent * 100) : 0;
+  $('hStats').innerHTML = `<div>レース<b>${st.races}</b></div><div>的中率<b>${st.bets ? Math.round(st.hits / st.bets * 100) : 0}%</b></div><div>回収率<b>${roi}%</b></div><div>買った点数<b>${st.bets}</b></div><div>最高払い戻し<b>${st.best.toLocaleString()}</b></div><div>コイン<b>${S.coins.toLocaleString()}</b></div>`;
+  $('bGo').textContent = S.pending ? '🏇 買ったレースの続きを見る' : '🏇 今週のレースへ';
+  $('bSound').textContent = S.opt.sound ? '🔊 音 オン' : '🔇 音 オフ';
+  $('bComm').textContent = S.opt.comm ? '🎙 実況 オン' : '🎙 実況 オフ';
+  $('bQual').textContent = '画質：' + ({ low: '軽い', mid: 'ふつう' })[S.opt.q];
+  if (S.bonusMsg) { S.bonusMsg = false; save(); setTimeout(() => alert('今日のボーナス +500 コイン！'), 200); }
+}
+
+// ---------- 出馬表 ----------
+let CARD = null, ODDS = null, RESULT = null, bets = [], picks = [], btype = 'win', bmode = 'normal', amt = 100;
+function openCard() {
+  // データが新しくなると同じレース番号でも別のレースになる → 前の版で買ったままの馬券は、コインをもどす
+  if (S.pending && S.pending.dv !== dataVer()) {
+    const back = S.pending.bets.reduce((a, b) => a + b.amt, 0); S.coins += back; S.pending = null; save();
+    setTimeout(() => alert(`ゲームのデータが新しくなったので、前に買った馬券（${back.toLocaleString()} コイン）をもどしました`), 100);
+  }
+  // ④ 自分の馬が登録されているレース：自分の馬を入れた出馬表（登録したときの能力で。同じレース番号なら同じ結果）
+  const E = S.own.entry;
+  if (E && E.dv !== dataVer()) { S.coins += E.fee; S.own.entry = null; save(); setTimeout(() => alert('ゲームのデータが新しくなったので、馬の登録を取り消して登録料をもどしました'), 100); }
+  const ownE = S.own.entry && S.own.entry.raceNo === S.raceNo ? S.own.entry : null;
+  const ownH = ownE ? KB.OWN.horse(DATA, { ...ownE.snap, hid: ownE.hid }) : null;
+  CARD = ownH ? KB.makeCard(DATA, S.raceNo, 16, { cls: KB.OWN.LADDER[ownE.cls], own: ownH, variant: ownE.v, silk: S.own.silk }) : KB.makeCard(DATA, S.raceNo);
+  $('bWatchRow').style.display = ownH && !S.pending ? '' : 'none';
+  APT = aptRanks();
+  // レースの本番の結果は、ここで決まる（同じ seed なので、リロードしても変わらない）
+  RESULT = KB.runRace(CARD.race, CARD.field, { seed: S.raceNo * 1000 + 1, record: true });
+  ODDS = null; bets = S.pending ? S.pending.bets : []; picks = []; $('cCoins').textContent = S.coins.toLocaleString();
+  const r = CARD.race;
+  const cc = KB.COURSES[r.course] || {};
+  $('rHead').innerHTML = `<h2><span class="gchip">${r.grade || r.cls || ''}</span>${r.name}</h2><div class="c">第${S.raceNo}レース・${r.course} ${r.surface}${r.dist}m（${distCat(r.dist)}）・${cc.turn === 'R' ? '右' : '左'}回り・直線 ${cc.home || '?'}m・${cc.hill >= 1 ? '急な坂あり' : cc.hill > 0.5 ? '坂あり' : '坂ほぼなし'}・${r.weather}・馬場 ${r.going}${r.filly ? '・牝馬だけ' : ''}${r.age ? '・（本物は ' + r.age + '）' : ''}${r.hist ? '・格のうつりかわり ' + r.hist : ''}・${CARD.field.length}頭 <span class="badge">能力・適性はゲームの推定</span></div>`;
+  show('card'); drawCard(); drawBet();
+  if (S.pending) { $('oddsWait').style.display = 'none'; ODDS = S.pending.odds; drawCard(); startRace(); return; }
+  // オッズは少しずつ計算（画面が止まらないように）
+  const n = CARD.field.length, win = new Array(n).fill(0), top3 = new Array(n).fill(0); let s = 0;
+  $('oddsWait').style.display = '';
+  const step = () => {
+    const t0 = performance.now();
+    while (s < ODDS_N && performance.now() - t0 < 12) { const rr = KB.runRace(CARD.race, CARD.field, { seed: KB.oddsSeed(S.raceNo, s) }); win[rr.order[0]]++; for (let k = 0; k < 3; k++) top3[rr.order[k]]++; s++; }
+    $('oddsBar').style.width = (s / ODDS_N * 100) + '%';
+    if (s < ODDS_N) return requestAnimationFrame(step);
+    const o = KB.oddsFrom(CARD.field, win, top3, ODDS_N);
+    ODDS = { q: o.q, win: o.win, place: o.place, winRaw: o.winRaw, placeRaw: o.placeRaw, popRank: o.popRank };
+    $('oddsWait').style.display = 'none'; drawCard(); drawBet();
+    if (URLQ.has('auto')) autoBet();
+  };
+  requestAnimationFrame(step);
+}
+// ---------- 適性（推定）：このレースに合う順。A＝とても合う … D＝合わない ----------
+let APT = [];
+const dataVer = () => `${DATA.schemaVersion || 0}:${DATA.made || ''}:${DATA.horses.length}`;
+const distCat = d => d <= 1400 ? '短距離' : d <= 1800 ? 'マイル' : d <= 2200 ? '中距離' : d <= 2600 ? '中長距離' : '長距離';
+function aptRanks() { const sc = CARD.field.map((h, i) => ({ i, a: KB.aptScore(h, CARD.race) })).sort((x, y) => y.a - x.a); const r = []; sc.forEach((o, k) => r[o.i] = k < 3 ? 'A' : k < 7 ? 'B' : k < 12 ? 'C' : 'D'); return r; }
+const gLetter = v => v == null ? '?' : 'EDCBA'[v + 2];
+const aptChip = l => `<span class="apt apt${l}">${l}</span>`;
+// パドックの印：今日の調子（本当の調子＋見まちがい）
+function paddock(i) { const R = KB.rng(S.raceNo * 97 + i); const c = RESULT.cond[i] + R.n() * 0.45; return c > 0.45 ? '◎' : c > 0 ? '○' : c > -0.45 ? '△' : '−'; }
+function drawCard() {
+  const f = CARD.field;
+  $('tCard').innerHTML = f.map((h, i) => {
+    const k = picks.indexOf(i);
+    return `<tr data-i="${i}" class="${k >= 0 ? 'sel' : ''} ${h.own ? 'own' : ''}">
+      <td>${wakuSpan(h)}</td>
+      <td>${k >= 0 ? `<span class="mark">${bmode === 'normal' && KB.BET_TYPES.find(b => b.id === btype).ordered && KB.BET_TYPES.find(b => b.id === btype).k > 1 ? '①②③'[k] : '✓'}</span>` : ''}</td>
+      <td><div class="hn">${h.name}${h.own ? '<span class="ownb">自分の馬</span>' : ''}</div><div class="hs">${h.sex || ''}${h.birth ? ' ' + h.birth + '年生' : ''}・父 ${h.sireName || '?'}・${h.jockey.name}・${h.style} 適性${aptChip(APT[i] || 'C')}</div></td>
+      <td style="font-size:15px;text-align:center">${paddock(i)}</td>
+      <td class="od">${ODDS ? ODDS.win[i].toFixed(1) : '…'}<small>${ODDS ? ODDS.popRank[i] + '番人気' : ''}</small></td>
+      <td><button class="info" data-info="${i}">ⓘ</button></td></tr>`;
+  }).join('');
+}
+$('tCard').onclick = e => {
+  const ib = e.target.closest('[data-info]'); if (ib) return showHorse(+ib.dataset.info);
+  const tr = e.target.closest('tr'); if (!tr || !ODDS || S.pending) return;
+  const i = +tr.dataset.i, bt = KB.BET_TYPES.find(b => b.id === btype);
+  const k = picks.indexOf(i);
+  if (k >= 0) picks.splice(k, 1);
+  else if (bmode === 'box' || bt.k === 1) picks.push(i);
+  else if (picks.length < bt.k) picks.push(i);
+  drawCard(); drawBet();
+};
+function aptBox(h) {
+  const p = h.apt; if (!p) return '';
+  const r = CARD.race, c = KB.COURSES[r.course] || {}, gi = ['良', '稍重', '重', '不良'].indexOf(r.going);
+  const cell = (name, v, now) => `<div class="${now ? 'now' : ''}">${name}<br>${aptChip(gLetter(v))}</div>`;
+  return `<h4 style="margin:10px 0 4px">適性 <span class="badge">推定（${p.src}から）</span> <span class="note">わく＝このレース</span></h4>
+    <div class="agrid">${cell('芝', p.turfG, r.surface !== 'ダート')}${cell('ダート', p.dirtG, r.surface === 'ダート')}${cell('右回り', p.turnR, c.turn === 'R')}${cell('左回り', -p.turnR, c.turn === 'L')}
+    ${cell('坂', p.hill, c.hill >= 0.8)}${cell('長い直線', p.longSt, c.home >= 470)}${cell('短い直線', -p.longSt, c.home <= 330)}${cell('重い馬場', p.heavy, gi >= 2)}</div>
+    <div class="note">このレースに合うか：${aptChip(APT[CARD.field.indexOf(h)] || 'C')}（距離・芝ダート・コース・馬場をまとめて、出る馬の中でくらべた順）</div>`;
+}
+function showHorse(i) {
+  const h = CARD.field[i], a = h.ab;
+  const bar = (n, v) => `<div class="bar"><span style="width:62px">${n}</span><i><b style="width:${v}%"></b></i><span style="width:24px">${v}</span></div>`;
+  $('mIn').innerHTML = `<div class="row" style="margin:0">${wakuSpan(h)}<b style="font-size:18px">${h.name}</b></div>
+    <div class="note">${h.nameEn || ''} ${h.sex || ''} ${h.birth ? h.birth + '年生' : ''}・騎手 ${h.jockey.name}</div>
+    <h4 style="margin:10px 0 4px">能力 <span class="badge">ゲームの推定（成績・血統から）</span></h4>
+    ${bar('スピード', a.spd)}${bar('スタミナ', a.sta)}${bar('末脚', a.kick)}${bar('先行力', a.early)}${bar('パワー', a.power)}${bar('気性', a.temper)}${bar('根性', a.guts)}
+    <div class="note">脚質 ${h.style}・得意な距離 だいたい ${h.dist.c}m（±${h.dist.w}m）・騎手のうで ${h.jockey.skill}（推定）</div>
+    ${aptBox(h)}
+    <h4 style="margin:10px 0 4px">血統</h4>
+    <div class="ped"><div>父<br><b>${h.sireName || '?'}</b></div><div>母<br><b>${h.damName || '?'}</b></div><div>母の父<br><b>${h.damsireName || '?'}</b></div><div>重賞の勝ち（データにある分・その年の格）<br><b>${(h.g1 || []).length ? h.g1.join('<br>') : 'なし'}</b></div></div>
+    <p class="note">データ：競馬情報アプリ（${DATA.made || ''}）。能力の数字・脚質はゲームが決めた推定で、本物とはちがいます。</p>
+    <button style="width:100%;margin-top:8px" onclick="$('modal').classList.remove('on')">とじる</button>`;
+  $('modal').classList.add('on');
+}
+$('modal').onclick = e => { if (e.target.id === 'modal') $('modal').classList.remove('on'); };
+
+// ---------- 馬券 ----------
+function drawBet() {
+  const bt = KB.BET_TYPES.find(b => b.id === btype);
+  $('bType').innerHTML = KB.BET_TYPES.map(b => `<button data-t="${b.id}" class="${b.id === btype ? 'on' : ''}">${b.name}</button>`).join('');
+  $('bMode').innerHTML = bt.k === 1 ? '' : ['normal', 'box'].map(m => `<button data-m="${m}" class="${m === bmode ? 'on' : ''}">${m === 'normal' ? '通常' : 'ボックス'}</button>`).join('');
+  $('bAmt').innerHTML = [100, 200, 500, 1000].map(a => `<button data-a="${a}" class="${a === amt ? 'on' : ''}">${a}</button>`).join('');
+  $('bHelp').textContent = bt.help + (bt.k > 1 && bmode === 'normal' ? (bt.ordered ? `（${bt.k}頭を着順の順にタップ）` : `（${bt.k}頭をタップ）`) : bt.k > 1 ? '（何頭でも。組み合わせを全部買う）' : '（何頭でも。1頭ずつ買う）');
+  const cs = curCombos();
+  $('bPick').innerHTML = picks.length ? `${picks.map(i => i + 1).join(bt.ordered && bmode === 'normal' ? '→' : '・')}　<b>${cs.length}点</b>${cs.length === 1 && ODDS ? '　' + KB.betOdds(ODDS, btype, cs[0]).toFixed(1) + '倍' : ''}` : '<span class="note">上の表で馬をタップ</span>';
+  $('bAdd').disabled = !cs.length || !ODDS;
+  $('bCart').innerHTML = bets.map((b, k) => `<div><span>${KB.BET_TYPES.find(x => x.id === b.type).name} ${b.sel.map(i => i + 1).join(KB.BET_TYPES.find(x => x.id === b.type).ordered ? '→' : '-')}（${b.odds.toFixed(1)}倍）</span><span>${b.amt} ${S.pending ? '' : `<a data-del="${k}" style="color:#f88;margin-left:6px">✕</a>`}</span></div>`).join('');
+  const tot = bets.reduce((a, b) => a + b.amt, 0);
+  $('bTotal').textContent = tot.toLocaleString(); $('bLimit').textContent = betLimit().toLocaleString();
+  $('bBuy').disabled = !tot || tot > betLimit() || !ODDS;
+}
+function curCombos() {
+  const bt = KB.BET_TYPES.find(b => b.id === btype);
+  if (bt.k === 1) return picks.map(p => [p]);
+  if (bmode === 'box') return picks.length >= bt.k ? KB.combos(btype, picks) : [];
+  if (picks.length < bt.k) return [];
+  return [bt.ordered ? picks.slice() : picks.slice().sort((a, b) => a - b)];
+}
+$('bType').onclick = e => { const b = e.target.closest('[data-t]'); if (!b) return; btype = b.dataset.t; picks = []; drawCard(); drawBet(); };
+$('bMode').onclick = e => { const b = e.target.closest('[data-m]'); if (!b) return; bmode = b.dataset.m; picks = []; drawCard(); drawBet(); };
+$('bAmt').onclick = e => { const b = e.target.closest('[data-a]'); if (!b) return; amt = +b.dataset.a; drawBet(); };
+$('bCart').onclick = e => { const b = e.target.closest('[data-del]'); if (!b) return; bets.splice(+b.dataset.del, 1); drawBet(); };
+$('bAdd').onclick = () => {
+  for (const sel of curCombos()) bets.push({ type: btype, sel, amt, odds: KB.betOdds(ODDS, btype, sel) });
+  picks = []; drawCard(); drawBet();
+};
+$('bWatch').onclick = () => { if (!ODDS || S.pending) return; bets = []; S.pending = { raceNo: S.raceNo, bets: [], odds: ODDS, dv: dataVer() }; save(); startRace(); };
+$('bBuy').onclick = () => {
+  const tot = bets.reduce((a, b) => a + b.amt, 0);
+  if (!tot || tot > betLimit()) return;
+  // 買ったらすぐにコインをへらしてセーブ（リロードで取り消せない）
+  S.coins -= tot; S.pending = { raceNo: S.raceNo, bets, odds: ODDS, dv: dataVer() }; save();
+  startRace();
+};
+function autoBet() {                                     // ?auto：テスト用に自動で買う
+  const fav = ODDS.popRank.indexOf(1), sec = ODDS.popRank.indexOf(2), thr = ODDS.popRank.indexOf(3);
+  bets = [{ type: 'win', sel: [fav], amt: 100, odds: ODDS.win[fav] }, { type: 'trio', sel: [fav, sec, thr].sort((a, b) => a - b), amt: 100, odds: KB.betOdds(ODDS, 'trio', [fav, sec, thr].sort((a, b) => a - b)) }];
+  drawBet(); setTimeout(() => $('bBuy').onclick(), 300);
+}
+
+// ---------- レース ----------
+let raf = 0, said = {}, lastFrame = 0, frameMs = 16, RACEBETS = [], betsTick = 0;
+function startRace() {
+  show('race'); V3D.resize();
+  // ③ レース中に見る自分の馬券（結果の画面で S.pending が消えても、リプレイで見られるようにコピーしておく）
+  RACEBETS = S.pending && S.pending.raceNo === S.raceNo ? S.pending.bets.map(b => ({ ...b })) : [];
+  $('hBets').classList.toggle('off', !S.opt.betPanel); $('hShot').classList.toggle('wide', !S.opt.betPanel);
+  said = {};
+  V3D.load(CARD.race, CARD.field, RESULT, { end: () => setTimeout(showResult, 600), tick: onTick });
+  $('bSpd').textContent = '×1'; if (URLQ.has('fast')) { V3D.setSpeed(4); $('bSpd').textContent = '×4'; }
+  speak(`${CARD.race.name}、${CARD.field.length}頭、いまスタートです！`);
+  cancelAnimationFrame(raf);
+  const loop = now => { raf = requestAnimationFrame(loop); if (lastFrame) frameMs = frameMs * 0.9 + (now - lastFrame) * 0.1; lastFrame = now; V3D.frame(now); };
+  raf = requestAnimationFrame(loop);
+}
+function onTick(o) {
+  const f = CARD.field, D = RESULT.D;
+  // 順位の帯
+  $('hOrder').innerHTML = o.sorted.map(i => `<span style="background:${KB.WAKU_COLORS[f[i].waku - 1]};color:${[1, 5].includes(f[i].waku) ? '#111' : '#fff'}">${i + 1}</span>`).join('');
+  $('hPerf').innerHTML = `${frameMs.toFixed(1)}ms<br>${o.calls}回`;
+  if (o.shot) { $('hShot').textContent = '📺 ' + o.shot; }
+  if (S.opt.betPanel && (++betsTick % 6 === 0 || o.t < 0.1)) drawRaceBets(o);   // 6コマに1回で十分（軽くするため）
+  const left = Math.max(0, Math.round(o.left));
+  $('hInfo').innerHTML = o.t < 0 ? 'まもなくスタート' : left > 0 ? `残り <b>${left}</b>m　${fmtT(Math.max(0, o.t))}` : `ゴール！ ${fmtT(RESULT.rows[0].time)}`;
+  drawMini(o.st);
+  // 実況
+  const nm = i => f[i].name, top = o.sorted[0], T = RESULT.track;
+  const once = (k, fn) => { if (!said[k]) { said[k] = 1; fn(); } };
+  if (o.t > 1.2) once('late', () => { const l = RESULT.rows.filter(r => r.late).map(r => nm(r.i)); if (l.length) speak(`${l.join('、')}は出遅れました`); });
+  if (o.t > 9) once('lead', () => speak(`先頭は${nm(top)}。2番手に${nm(o.sorted[1])}`));
+  if (RESULT.splits[4] && o.t > RESULT.splits[4]) once('1000', () => speak(`1000メートルの通過は${Math.floor(RESULT.splits[4] / 60) ? '1分' : ''}${(RESULT.splits[4] % 60).toFixed(1).replace('.', '秒')}`));
+  if (o.left < T.L + 330 && o.left > T.L) once('c3', () => speak(`3コーナーから4コーナー、先頭は${nm(top)}`));
+  if (o.left < T.L && o.left > 0) once('st', () => { const f2 = o.sorted.slice(0, 8).sort((a, b) => o.st[b].v - o.st[a].v)[0]; speak(`さあ最後の直線！${nm(top)}が先頭、${f2 !== top ? '外から' + nm(f2) + '！' : ''}`); });
+  if (o.left < 200 && o.left > 0) once('200', () => speak(`残り200！${nm(top)}、${nm(o.sorted[1])}`));
+  if (o.left <= 0) once('goal', () => { const w = RESULT.rows[0], s2 = RESULT.rows[1]; speak(`${nm(w.i)}、1着でゴールイン！${s2.margin === 'ハナ' || s2.margin === 'アタマ' ? '写真判定です' : ''}`); });
+}
+// ③ 自分の馬券と、その馬の「いまの順位」
+const MARU = n => n <= 20 ? String.fromCharCode(9311 + n) : '(' + n + ')';   // ①②③…
+function drawRaceBets(o) {
+  const f = CARD.field, rank = []; o.sorted.forEach((i, k) => rank[i] = k + 1);
+  const oi = f.findIndex(h => h.own);
+  const ownRow = oi >= 0 ? `<div class="bt" style="background:#ff7a0033;border-radius:6px;padding:4px"><div class="lbl">🐴 自分の馬</div><div class="hz">${wakuSpan(f[oi])}<span style="overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:84px">${f[oi].name}</span><b>${o.t > 0 ? rank[oi] + '番手' : '−'}</b></div></div>` : '';
+  if (!RACEBETS.length) { $('hBets').innerHTML = '<h4>🎫 自分の馬券</h4>' + ownRow + '<div class="note">このレースは馬券なし</div>'; return; }
+  const tot = RACEBETS.reduce((a, b) => a + b.amt, 0);
+  $('hBets').innerHTML = `<h4><span>🎫 自分の馬券</span><span>${tot.toLocaleString()}</span></h4>` + ownRow + RACEBETS.map(b => {
+    const bt = KB.BET_TYPES.find(x => x.id === b.type), now = o.t > 0 && KB.isHit(b.type, b.sel, o.sorted);
+    return `<div class="bt ${now ? 'now' : ''}"><div class="lbl">${bt.name} ${b.sel.map(i => MARU(i + 1)).join(bt.ordered ? '→' : '-')}</div>` +
+      b.sel.map(i => `<div class="hz">${wakuSpan(f[i])}<span style="overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:84px">${f[i].name}</span><b>${o.t > 0 ? rank[i] + '番手' : '−'}</b></div>`).join('') +
+      `<div class="note">${b.amt} × ${b.odds.toFixed(1)}倍 → ${Math.floor(b.amt * b.odds).toLocaleString()}</div></div>`;
+  }).join('');
+}
+$('bBetsT').onclick = () => { S.opt.betPanel = !S.opt.betPanel; save(); $('hBets').classList.toggle('off', !S.opt.betPanel); $('hShot').classList.toggle('wide', !S.opt.betPanel); };
+// ⑤ 縦のまま見る（このタブのあいだだけ）
+$('bPortrait').onclick = () => { document.body.classList.add('portraitOK'); try { sessionStorage.setItem('keiba-portrait-ok', '1'); } catch (e) { } };
+try { if (sessionStorage.getItem('keiba-portrait-ok')) document.body.classList.add('portraitOK'); } catch (e) { }
+function drawMini(st) {
+  const c = $('mini'), g = c.getContext('2d'), T = RESULT.track, sc = Math.min(c.width / (T.L + 2 * T.R + 40), c.height / (2 * T.R + 40));
+  g.clearRect(0, 0, c.width, c.height);
+  g.save(); g.translate(c.width / 2, c.height / 2); g.scale(sc, sc);
+  g.strokeStyle = '#5c9'; g.lineWidth = 14 / sc * sc; g.beginPath();
+  for (let u = 0; u <= T.C; u += 30) { const p = V3D.pos(u, 6); u ? g.lineTo(p.x, p.z) : g.moveTo(p.x, p.z); } g.closePath(); g.stroke();
+  const gp = V3D.pos(0, 0); g.fillStyle = '#fff'; g.fillRect(gp.x - 3, gp.z - 18, 6, 22);
+  st.forEach((s, i) => { const p = V3D.pos(RESULT.startU + s.x, s.lane); g.fillStyle = KB.WAKU_COLORS[CARD.field[i].waku - 1]; g.beginPath(); g.arc(p.x, p.z, 5 / sc, 0, 7); g.fill(); g.strokeStyle = '#000'; g.lineWidth = 1 / sc; g.stroke(); });
+  g.restore();
+}
+$('bSpd').onclick = () => { const s = { '×1': 2, '×2': 4, '×4': 1 }[$('bSpd').textContent]; V3D.setSpeed(s); $('bSpd').textContent = '×' + s; };
+$('bCam').onclick = () => { $('bCam').textContent = '🎥 ' + V3D.cam(); };
+$('bSkip').onclick = () => V3D.skip();
+addEventListener('resize', () => V3D.resize());
+
+// ---------- 結果と払い戻し ----------
+function showResult() {
+  cancelAnimationFrame(raf); V3D.stop(); if (window.speechSynthesis) speechSynthesis.cancel();
+  const f = CARD.field, ord = RESULT.order, r = CARD.race;
+  let pay = 0, hits = 0;
+  const P = S.pending;
+  const mine = (P ? P.bets : []).map(b => { const hit = KB.isHit(b.type, b.sel, ord); const back = hit ? Math.floor(b.amt * b.odds) : 0; pay += back; hits += hit; return { ...b, hit, back }; });
+  if (P && P.raceNo === S.raceNo) {                      // 払い戻しは1回だけ
+    const spent = P.bets.reduce((a, b) => a + b.amt, 0);
+    S.coins += pay; S.stats.races++; S.stats.bets += P.bets.length; S.stats.hits += hits; S.stats.spent += spent; S.stats.ret += pay; S.stats.best = Math.max(S.stats.best, pay);
+    S.hist.unshift({ no: S.raceNo, name: r.name, win: f[ord[0]].name, spent, pay }); S.hist = S.hist.slice(0, 50);
+    ownerResult(ord);                                   // ④ 自分の馬の賞金
+    S.own.horses.forEach(o => o.fat = Math.max(0, (o.fat || 0) - 15));   // レースが1つ進むと、疲れが少しとれる
+    S.pending = null; S.lastResult = S.raceNo; S.raceNo++; save();
+  }
+  $('sHead').innerHTML = $('rHead').innerHTML;
+  if (LASTOWN && LASTOWN.raceNo === S.lastResult) $('sHead').innerHTML += `<div class="entry" style="margin-top:6px">🐴 ${LASTOWN.name}：<b>${LASTOWN.pos}着</b>　賞金 <b class="coins">${LASTOWN.prize.toLocaleString()}</b>${LASTOWN.up ? '　🎉 ' + LASTOWN.up + ' に上がった！' : ''}</div>`;
+  const spent = mine.reduce((a, b) => a + b.amt, 0);
+  $('sBig').innerHTML = spent ? (pay ? `<span style="color:var(--hit)">的中！ +${pay.toLocaleString()} コイン</span>` : `はずれ… −${spent.toLocaleString()}`) : '見るだけ';
+  $('sMine').innerHTML = mine.map(b => `<div class="${b.hit ? 'hit' : ''}"><span>${KB.BET_TYPES.find(x => x.id === b.type).name} ${b.sel.map(i => i + 1).join(KB.BET_TYPES.find(x => x.id === b.type).ordered ? '→' : '-')}</span><span>${b.amt} → ${b.hit ? b.back.toLocaleString() : 0}</span></div>`).join('') + `<div style="justify-content:center" class="note">コイン ${S.coins.toLocaleString()}</div>`;
+  // 払い戻しの表（当たりの組み合わせとオッズ）
+  const O = P ? P.odds : ODDS, top3 = ord.slice(0, 3);
+  const pr = (t, sel) => Math.floor(KB.betOdds(O, t, sel) * 100).toLocaleString();
+  const so = a => a.slice().sort((x, y) => x - y);
+  const n1 = i => i + 1;
+  const W = [['単勝', n1(ord[0]), pr('win', [ord[0]])],
+    ['複勝', top3.map(n1).join(' / '), top3.map(i => pr('place', [i])).join(' / ')],
+    ['馬連', so(ord.slice(0, 2)).map(n1).join('-'), pr('quinella', so(ord.slice(0, 2)))],
+    ['ワイド', [[0, 1], [0, 2], [1, 2]].map(([a, b]) => so([ord[a], ord[b]]).map(n1).join('-')).join(' / '), [[0, 1], [0, 2], [1, 2]].map(([a, b]) => pr('wide', so([ord[a], ord[b]]))).join(' / ')],
+    ['馬単', ord.slice(0, 2).map(n1).join('→'), pr('exacta', ord.slice(0, 2))],
+    ['三連複', so(top3).map(n1).join('-'), pr('trio', so(top3))],
+    ['三連単', top3.map(n1).join('→'), pr('trifecta', top3)]];
+  $('sPay').innerHTML = W.map(w => `<span>${w[0]}</span><span>${w[1]}</span><span class="y">${w[2]}</span>`).join('');
+  $('sTable').innerHTML = '<tr><th>着</th><th></th><th>馬名・騎手</th><th>タイム</th><th>着差</th><th>上がり</th><th>通過</th><th>人気</th></tr>' + RESULT.rows.map(x => {
+    const h = f[x.i];
+    return `<tr><td>${x.pos}</td><td>${wakuSpan(h)}</td><td><b>${h.name}</b><div class="hs">${h.jockey.name}${x.late ? '・出遅れ' : ''}${x.kakaru ? '・かかった' : ''}</div></td><td>${fmtT(x.time)}</td><td>${x.margin}</td><td>${x.last3f.toFixed(1)}</td><td style="font-size:10px">${x.pass.join('-')}</td><td>${O ? O.popRank[x.i] : ''}</td></tr>`;
+  }).join('');
+  const sp = RESULT.splits; const lap = sp.map((t, k) => (t - (sp[k - 1] || 0)).toFixed(1));
+  $('sNote').innerHTML = `ラップ（200mごと）：${lap.join(' - ')}<br>ペース：${RESULT.pace > 1.0 ? 'ハイペース' : RESULT.pace < 0.985 ? 'スローペース' : 'ふつう'}・能力はゲームの推定です`;
+  show('result');
+  if (URLQ.has('auto')) setTimeout(() => { if (URLQ.get('auto') === 'loop') $('bNext').onclick(); }, 2500);
+}
+// ===============================================================
+//  ④ 馬主モード
+// ===============================================================
+let LASTOWN = null;
+const OWN = () => KB.OWN;
+function ownerResult(ord) {
+  const E = S.own.entry; if (!E || E.raceNo !== S.raceNo) return;
+  const o = S.own.horses.find(x => x.hid === E.hid); S.own.entry = null; if (!o) return;
+  const i = CARD.field.findIndex(h => h.own), pos = ord.indexOf(i) + 1, L = o.cls;
+  const prize = OWN().prize(L, pos); S.coins += prize;
+  o.runs++; o.earn += prize; o.fat = Math.min(100, (o.fat || 0) + 35);
+  let up = '';
+  if (pos === 1) { o.wins++; if (o.cls < OWN().LADDER.length - 1 && L === o.top) { o.cls++; up = OWN().LADDER[o.cls]; } }
+  o.top = Math.max(o.top || 0, o.cls);
+  o.hist.unshift(`第${S.raceNo}R ${CARD.race.name} ${pos}着${prize ? ' +' + prize : ''}`); o.hist = o.hist.slice(0, 12);
+  LASTOWN = { raceNo: S.raceNo, name: CARD.field[i].name, pos, prize, up };
+  if (o.runs >= OWN().RETIRE) retire(o, '30戦を走りきって引退');
+}
+function retire(o, why) {
+  const h = DATA.horses.find(x => x.id === o.hid);
+  S.own.hall.unshift({ name: h ? h.name : o.hid, runs: o.runs, wins: o.wins, earn: o.earn, top: OWN().LADDER[o.top || o.cls], why, no: S.raceNo });
+  S.own.horses = S.own.horses.filter(x => x !== o);
+}
+const lt = L => OWN().LADDER[L];
+function drawOwner() {
+  const O = OWN(), E = S.own.entry;
+  $('oCoins').textContent = S.coins.toLocaleString(); $('oNo').textContent = S.raceNo;
+  const lock = !!S.pending;                              // 馬券を買ったレースの途中は、馬主の操作はできない
+  const abl = { spd: 'スピ', sta: 'スタ', kick: '末脚', early: '先行', power: 'パワ', temper: '気性', guts: '根性' };
+  $('oMine').innerHTML = S.own.horses.length ? S.own.horses.map((o, k) => {
+    const h = O.horse(DATA, o); if (!h) return `<div class="ocard">（データにいない馬）<div class="btns"><button data-sell="${k}">売る</button></div></div>`;
+    const ent = E && E.hid === o.hid;
+    const trained = o.lastTrain === S.raceNo;
+    return `<div class="ocard"><div class="nm">${h.name}</div>
+      <div class="sub">${h.sex || ''} 父 ${h.sireName || '?'}・${h.style}・得意 ${h.dist.c}m・<b>${lt(o.cls)}</b>・${o.runs}戦${o.wins}勝・賞金 ${o.earn.toLocaleString()}</div>
+      <div class="abl" style="display:grid;grid-template-columns:repeat(4,1fr);gap:2px;margin-top:4px">${Object.keys(abl).map(a => `<span>${abl[a]} <b>${Math.round(h.ab[a])}</b>${o.gain[a] ? `<span class="gain">+${o.gain[a]}</span>` : ''}</span>`).join('')}</div>
+      <div class="sub">疲れ ${Math.round(o.fat)}<div class="fat"><i style="width:${o.fat}%"></i></div>成長 ${Object.values(o.gain).reduce((a, b) => a + b, 0)}/${O.GAIN_ALL}・${o.runs > 16 ? '少しおとろえてきた' : 'まだ若い'}（${O.RETIRE}戦で引退）</div>
+      ${ent ? `<div class="entry">📝 第${E.raceNo}レース「${E.name}」に登録ずみ <button data-unent="1" style="padding:3px 8px;font-size:11px">取り消す</button></div>` : ''}
+      <div class="btns">${Object.entries(O.TRAIN).map(([kk, T]) => `<button data-train="${k}:${kk}" ${trained || ent || lock || S.coins < T.cost ? 'disabled' : ''}>${{ hanro: '⛰', wood: '🌲', awase: '🐎', rest: '🌾' }[kk]} ${T.name} ${T.cost}</button>`).join('')}
+        <button class="main" data-ent="${k}" ${E || lock ? 'disabled' : ''}>📝 次のレースに登録</button><button data-sell="${k}" ${ent || lock ? 'disabled' : ''}>売る</button></div>
+      ${trained ? '<div class="sub">このレースの前の調教はおわり</div>' : ''}
+      <div id="oOpt${k}"></div>
+      <div class="sub">${o.hist.slice(0, 3).join('<br>')}</div></div>`;
+  }).join('') : '<div class="note">まだ馬がいません。下のセリで買ってみよう。</div>';
+  const mk = O.market(DATA, Math.floor(S.raceNo / 5));
+  $('oMarket').innerHTML = mk.map((m, k) => {
+    const h = DATA.horses.find(x => x.id === m.hid), sold = S.own.bought.includes(m.hid + '@' + Math.floor(S.raceNo / 5)) || S.own.horses.some(o => o.hid === m.hid);
+    return `<div class="ocard"><span class="price">${m.price.toLocaleString()}</span><div class="nm" style="padding-right:80px">${h.name}</div>
+      <div class="sub">${h.sex || ''} ${h.birth ? h.birth + '年生' : ''}・父 ${h.sireName || '?'}・${h.style}・得意 ${h.dist.c}m・${h.dirt > h.turf ? 'ダート' : '芝'}</div>
+      <div class="sub">強さ ${m.rank + 1}位（推定）・はじめは <b>${lt(O.startCls(m.rank))}</b>${(h.g1 || []).length ? '・重賞 ' + h.g1.length + '勝' : ''}</div>
+      <div class="btns"><button class="main" data-buy="${k}" ${sold || lock || S.coins < m.price || S.own.horses.length >= O.MAX_HORSES ? 'disabled' : ''}>${sold ? '売れた' : '🔨 買う'}</button></div></div>`;
+  }).join('');
+  $('oHall').innerHTML = S.own.hall.length ? S.own.hall.map(x => `🏆 <b>${x.name}</b> ${x.runs}戦${x.wins}勝・賞金 ${x.earn.toLocaleString()}・最高 ${x.top}（${x.why}）`).join('<br>') : 'まだいません';
+}
+$('owner').onclick = e => {
+  const O = OWN(), t = e.target.closest('button'); if (!t || t.disabled) return;
+  if (t.dataset.buy != null) {
+    const m = O.market(DATA, Math.floor(S.raceNo / 5))[+t.dataset.buy], h = DATA.horses.find(x => x.id === m.hid);
+    if (!confirm(`${h.name} を ${m.price.toLocaleString()} コインで買いますか？（ゲームの中のコインです）`)) return;
+    S.coins -= m.price; S.own.bought.push(m.hid + '@' + Math.floor(S.raceNo / 5)); S.own.bought = S.own.bought.slice(-60);
+    S.own.horses.push({ hid: m.hid, price: m.price, buyNo: S.raceNo, cls: O.startCls(m.rank), top: O.startCls(m.rank), gain: {}, fat: 0, runs: 0, wins: 0, earn: 0, hist: [], lastTrain: -1 });
+    save(); drawOwner(); return;
+  }
+  if (t.dataset.train) {
+    const [k, kind] = t.dataset.train.split(':'), o = S.own.horses[+k], T = O.TRAIN[kind];
+    if (S.coins < T.cost || o.lastTrain === S.raceNo) return;
+    S.coins -= T.cost; o.lastTrain = S.raceNo;
+    const up = O.train(o, kind, S.raceNo * 131 + (+k) * 17 + kind.length);
+    save(); drawOwner();
+    const names = { spd: 'スピード', sta: 'スタミナ', kick: '末脚', power: 'パワー', temper: '気性', guts: '根性' };
+    toast(kind === 'rest' ? '🌾 のんびり休んで、疲れがとれた' : Object.keys(up).length ? `${T.name}：` + Object.entries(up).map(([a, v]) => `${names[a]} +${v}`).join('・') : `${T.name}：今日は上がらなかった（成長の上限かも）`);
+    return;
+  }
+  if (t.dataset.ent != null) {                         // 登録できるレースを3つ見せる
+    const k = +t.dataset.ent, o = S.own.horses[k], ops = O.options(DATA, S.raceNo, o);
+    const best = ops.slice().sort((a, b) => b.fit - a.fit);
+    const fee = O.fee(o.cls);
+    $('oOpt' + k).innerHTML = `<div class="sub" style="margin-top:6px">第${S.raceNo}レースの候補（登録料 ${fee}）：</div>` + ops.map(x => {
+      const r = x.race, gr = 'ABCD'[best.indexOf(x)] || 'C';
+      return `<button class="opt" data-pick="${k}:${x.v}">${aptChip(gr)} <b>${r.name}</b><br><span class="sub">${r.course} ${r.surface}${r.dist}m・馬場 ${r.going}</span></button>`;
+    }).join('');
+    return;
+  }
+  if (t.dataset.pick) {
+    const [k, v] = t.dataset.pick.split(':').map(Number), o = S.own.horses[k], fee = O.fee(o.cls);
+    if (S.coins < fee) return alert('コインが足りません');
+    const r = O.options(DATA, S.raceNo, o)[v].race;
+    S.coins -= fee; S.own.entry = { raceNo: S.raceNo, hid: o.hid, cls: o.cls, v, fee, name: r.name, dv: dataVer(), snap: { gain: { ...o.gain }, fat: o.fat, runs: o.runs } };
+    save(); drawOwner(); toast(`📝 ${r.name} に登録しました。「今週のレースへ」から見られます`); return;
+  }
+  if (t.dataset.unent) { const E = S.own.entry; if (E && !S.pending) { S.coins += E.fee; S.own.entry = null; save(); drawOwner(); } return; }
+  if (t.dataset.sell != null) {
+    const o = S.own.horses[+t.dataset.sell], back = Math.round(o.price * 0.5 * Math.max(0.2, 1 - o.runs / O.RETIRE) / 10) * 10;
+    if (!confirm(`売りますか？ ${back.toLocaleString()} コインもどります（殿堂に名前がのこります）`)) return;
+    S.coins += back; retire(o, '売った'); save(); drawOwner(); return;
+  }
+};
+$('bOwner').onclick = () => { show('owner'); drawOwner(); };
+$('bOBack').onclick = () => { show('home'); drawHome(); };
+
+$('bReplay').onclick = () => { show('race'); V3D.replay(); said = {}; cancelAnimationFrame(raf); const loop = now => { raf = requestAnimationFrame(loop); if (lastFrame) frameMs = frameMs * 0.9 + (now - lastFrame) * 0.1; lastFrame = now; V3D.frame(now); }; raf = requestAnimationFrame(loop); };
+$('bNext').onclick = () => { openCard(); };
+
+// ---------- タイトルのボタン ----------
+$('bGo').onclick = () => openCard();
+$('bBack').onclick = () => { if (!S.pending) { show('home'); drawHome(); } };
+$('bSound').onclick = () => { S.opt.sound = !S.opt.sound; save(); drawHome(); };
+$('bComm').onclick = () => { S.opt.comm = !S.opt.comm; save(); drawHome(); };
+$('bQual').onclick = () => { S.opt.q = S.opt.q === 'low' ? 'mid' : 'low'; save(); drawHome(); alert('次にページを開いたときに変わります'); };
+
+// ---------- テスト用（?test のときだけ）：G.sim(n) で n レースを計算だけする ----------
+if (URLQ.has('test')) window.G = { S, KB, seek: t => V3D.seek(t), bench: n => V3D.bench(n), sim(n) { const out = []; for (let k = 0; k < (n || 1); k++) { const c = KB.makeCard(DATA, S.raceNo + k); const r = KB.runRace(c.race, c.field, { seed: (S.raceNo + k) * 1000 + 1 }); out.push(c.field[r.order[0]].name); } return out; } };
+
+(async () => {
+  V3D.quality = S.opt.q;
+  V3D.init($('cv'));
+  await loadData();
+  if (URLQ.has('seed') && !S.pending) S.raceNo = +URLQ.get('seed');   // 買ったレースがあるときは、そのレースのまま
+  drawHome();
+  if (URLQ.has('auto')) openCard();
+})();
+</script>
+</body>
+</html>
