@@ -91,6 +91,8 @@
   .ocard { background:linear-gradient(160deg,#1d3324,#132018); border:1px solid var(--line); border-radius:14px; padding:9px 10px; font-size:12px; position:relative; }
   .ocard .nm { font-size:16px; font-weight:800; } .ocard .sub { color:var(--sub); font-size:11px; }
   .ocard .btns { display:flex; flex-wrap:wrap; gap:5px; margin-top:6px; } .ocard .btns button { padding:7px 9px; font-size:12px; }
+  .ocard .nmform { display:flex; gap:5px; margin-top:6px; flex-wrap:wrap; align-items:center; } .ocard .nmform input { flex:1; min-width:120px; font-size:16px; padding:6px 8px; border-radius:8px; border:1px solid var(--line); background:#0d1a12; color:#fff; }
+  .ocard .nmerr { color:#ff9b8a; font-size:11px; width:100%; }
   .ocard .price { position:absolute; right:10px; top:9px; font-weight:900; color:var(--acc); font-size:15px; }
   .fat { height:7px; border-radius:4px; background:#233; overflow:hidden; margin:3px 0; } .fat i { display:block; height:100%; background:linear-gradient(90deg,#4caf50,#f2c94c,#e74c3c); }
   .gain { color:#7fe08a; font-weight:800; font-size:10px; }
@@ -177,7 +179,7 @@
 
 <!-- ============ ④ 馬主モード ============ -->
 <div id="owner" class="scr">
-  <div class="row" style="justify-content:space-between;margin:0 0 6px"><button id="bOBack">← もどる</button><span>コイン <span class="coins" id="oCoins">0</span>・次は第<b id="oNo"></b>レース</span></div>
+  <div class="row" style="justify-content:space-between;margin:0 0 6px"><button id="bOBack">← もどる</button><span>コイン <span class="coins" id="oCoins">0</span>・次は第<b id="oNo"></b>レース（ゲームの中は <b id="oYear"></b>年）</span></div>
   <p class="note" style="margin:0">馬はゲームの中のコインで買います（本物のお金は使えません）。能力はゲームの推定です。調教はレースとレースのあいだに1頭1回。登録すると、次のレースの出馬表に自分の馬が入ります。</p>
   <h3>🐴 自分の馬（3頭まで）</h3><div class="ogrid" id="oMine"></div>
   <h3>🔨 今週のセリ（5レースごとに変わる）</h3><div class="ogrid" id="oMarket"></div>
@@ -234,6 +236,7 @@ function load() {
   s = Object.assign({ v: 1, coins: 10000, raceNo: 1, stats: { races: 0, bets: 0, hits: 0, spent: 0, ret: 0, best: 0 }, hist: [], pending: null, day: '', opt: { sound: true, comm: true, q: 'mid' } }, s || {});
   s.opt = Object.assign({ sound: true, comm: true, q: 'mid', betPanel: true }, s.opt || {});   // 新しい設定は、古いセーブにも足す
   s.own = Object.assign({ horses: [], entry: null, hall: [], log: [], bought: [], silk: { base: '#ff7a00', sub: '#1a3fa0', pat: 1, sleeve: 0 } }, s.own || {});   // ④ 馬主モード
+  s.own.horses.forEach(o => { if (o.year == null && o.name == null && !o.legacy) o.legacy = 1; });   // 2026-12-19 名前つけより前に買った馬は、前の名前のまま
   const today = new Date().toISOString().slice(0, 10);
   if (s.day !== today) {                                  // 毎日のボーナス（0 になってももどれる）
     s.day = today; s.coins += 500; if (s.coins < 1000) s.coins = 1000; s.bonusMsg = true;
@@ -298,7 +301,7 @@ function openCard() {
   const E = S.own.entry;
   if (E && E.dv !== dataVer()) { S.coins += E.fee; S.own.entry = null; save(); setTimeout(() => alert('ゲームのデータが新しくなったので、馬の登録を取り消して登録料をもどしました'), 100); }
   const ownE = S.own.entry && S.own.entry.raceNo === S.raceNo ? S.own.entry : null;
-  const ownH = ownE ? KB.OWN.horse(DATA, { ...ownE.snap, hid: ownE.hid }) : null;
+  const ownH = ownE ? KB.OWN.horse(DATA, (o => ({ ...ownE.snap, hid: ownE.hid, buyNo: o && o.buyNo, year: o && o.year, name: o && o.name, legacy: o && o.legacy }))(S.own.horses.find(x => x.hid === ownE.hid))) : null;
   CARD = ownH ? KB.makeCard(DATA, S.raceNo, 16, { cls: KB.OWN.LADDER[ownE.cls], own: ownH, variant: ownE.v, silk: S.own.silk }) : KB.makeCard(DATA, S.raceNo);
   $('bWatchRow').style.display = ownH && !S.pending ? '' : 'none';
   APT = aptRanks();
@@ -559,20 +562,24 @@ function ownerResult(ord) {
 }
 function retire(o, why) {
   const h = DATA.horses.find(x => x.id === o.hid);
-  S.own.hall.unshift({ name: h ? h.name : o.hid, runs: o.runs, wins: o.wins, earn: o.earn, top: OWN().LADDER[o.top || o.cls], why, no: S.raceNo });
+  S.own.hall.unshift({ name: h ? OWN().name(DATA, o) : o.hid, runs: o.runs, wins: o.wins, earn: o.earn, top: OWN().LADDER[o.top || o.cls], why, no: S.raceNo });
   S.own.horses = S.own.horses.filter(x => x !== o);
 }
 const lt = L => OWN().LADDER[L];
+const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+$('owner').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id && e.target.id.startsWith('oNmIn')) { const b = document.querySelector(`[data-setname="${e.target.id.slice(5)}"]`); if (b) b.click(); } });
 function drawOwner() {
   const O = OWN(), E = S.own.entry;
-  $('oCoins').textContent = S.coins.toLocaleString(); $('oNo').textContent = S.raceNo;
+  $('oCoins').textContent = S.coins.toLocaleString(); $('oNo').textContent = S.raceNo; $('oYear').textContent = O.year(S.raceNo);
   const lock = !!S.pending;                              // 馬券を買ったレースの途中は、馬主の操作はできない
   const abl = { spd: 'スピ', sta: 'スタ', kick: '末脚', early: '先行', power: 'パワ', temper: '気性', guts: '根性' };
   $('oMine').innerHTML = S.own.horses.length ? S.own.horses.map((o, k) => {
     const h = O.horse(DATA, o); if (!h) return `<div class="ocard">（データにいない馬）<div class="btns"><button data-sell="${k}">売る</button></div></div>`;
     const ent = E && E.hid === o.hid;
     const trained = o.lastTrain === S.raceNo;
-    return `<div class="ocard"><div class="nm">${h.name}</div>
+    return `<div class="ocard"><div class="nm">${esc(h.name)}</div>
+      <div class="sub">${o.name ? (o.legacy ? '' : `幼名 ${esc(O.youmei(DATA, o.hid, o.year))}・`) : o.legacy ? '' : 'まだ名前がありません（いまは幼名）・'}<button data-name="${k}" style="padding:3px 8px;font-size:11px" ${lock ? 'disabled' : ''}>✏️ ${o.name ? '名前を変える' : '名前をつける'}</button></div>
+      <div id="oNm${k}"></div>
       <div class="sub">${h.sex || ''} 父 ${h.sireName || '?'}・${h.style}・得意 ${h.dist.c}m・<b>${lt(o.cls)}</b>・${o.runs}戦${o.wins}勝・賞金 ${o.earn.toLocaleString()}</div>
       <div class="abl" style="display:grid;grid-template-columns:repeat(4,1fr);gap:2px;margin-top:4px">${Object.keys(abl).map(a => `<span>${abl[a]} <b>${Math.round(h.ab[a])}</b>${o.gain[a] ? `<span class="gain">+${o.gain[a]}</span>` : ''}</span>`).join('')}</div>
       <div class="sub">疲れ ${Math.round(o.fat)}<div class="fat"><i style="width:${o.fat}%"></i></div>成長 ${Object.values(o.gain).reduce((a, b) => a + b, 0)}/${O.GAIN_ALL}・${o.runs > 16 ? '少しおとろえてきた' : 'まだ若い'}（${O.RETIRE}戦で引退）</div>
@@ -586,9 +593,10 @@ function drawOwner() {
   const mk = O.market(DATA, Math.floor(S.raceNo / 5));
   $('oMarket').innerHTML = mk.map((m, k) => {
     const h = DATA.horses.find(x => x.id === m.hid), sold = S.own.bought.includes(m.hid + '@' + Math.floor(S.raceNo / 5)) || S.own.horses.some(o => o.hid === m.hid);
-    return `<div class="ocard"><span class="price">${m.price.toLocaleString()}</span><div class="nm" style="padding-right:80px">${h.name}</div>
-      <div class="sub">${h.sex || ''} ${h.birth ? h.birth + '年生' : ''}・父 ${h.sireName || '?'}・${h.style}・得意 ${h.dist.c}m・${h.dirt > h.turf ? 'ダート' : '芝'}</div>
-      <div class="sub">強さ ${m.rank + 1}位（推定）・はじめは <b>${lt(O.startCls(m.rank))}</b>${(h.g1 || []).length ? '・重賞 ' + h.g1.length + '勝' : ''}</div>
+    const by = O.year(S.raceNo) - 2;
+    return `<div class="ocard"><span class="price">${m.price.toLocaleString()}</span><div class="nm" style="padding-right:80px">${esc(O.youmei(DATA, m.hid, by))}</div>
+      <div class="sub">${h.sex || ''} ${by}年生・父 ${h.sireName || '?'}・${h.style}・得意 ${h.dist.c}m・${h.dirt > h.turf ? 'ダート' : '芝'}</div>
+      <div class="sub">強さ ${m.rank + 1}位（推定）・はじめは <b>${lt(O.startCls(m.rank))}</b>・買ったら名前をつけられます</div>
       <div class="btns"><button class="main" data-buy="${k}" ${sold || lock || S.coins < m.price || S.own.horses.length >= O.MAX_HORSES ? 'disabled' : ''}>${sold ? '売れた' : '🔨 買う'}</button></div></div>`;
   }).join('');
   $('oHall').innerHTML = S.own.hall.length ? S.own.hall.map(x => `🏆 <b>${x.name}</b> ${x.runs}戦${x.wins}勝・賞金 ${x.earn.toLocaleString()}・最高 ${x.top}（${x.why}）`).join('<br>') : 'まだいません';
@@ -596,11 +604,24 @@ function drawOwner() {
 $('owner').onclick = e => {
   const O = OWN(), t = e.target.closest('button'); if (!t || t.disabled) return;
   if (t.dataset.buy != null) {
-    const m = O.market(DATA, Math.floor(S.raceNo / 5))[+t.dataset.buy], h = DATA.horses.find(x => x.id === m.hid);
-    if (!confirm(`${h.name} を ${m.price.toLocaleString()} コインで買いますか？（ゲームの中のコインです）`)) return;
+    const m = O.market(DATA, Math.floor(S.raceNo / 5))[+t.dataset.buy], by = O.year(S.raceNo) - 2;
+    if (!confirm(`${O.youmei(DATA, m.hid, by)} を ${m.price.toLocaleString()} コインで買いますか？（ゲームの中のコインです）`)) return;
     S.coins -= m.price; S.own.bought.push(m.hid + '@' + Math.floor(S.raceNo / 5)); S.own.bought = S.own.bought.slice(-60);
-    S.own.horses.push({ hid: m.hid, price: m.price, buyNo: S.raceNo, cls: O.startCls(m.rank), top: O.startCls(m.rank), gain: {}, fat: 0, runs: 0, wins: 0, earn: 0, hist: [], lastTrain: -1 });
-    save(); drawOwner(); return;
+    S.own.horses.push({ hid: m.hid, price: m.price, buyNo: S.raceNo, year: by, name: null, cls: O.startCls(m.rank), top: O.startCls(m.rank), gain: {}, fat: 0, runs: 0, wins: 0, earn: 0, hist: [], lastTrain: -1 });
+    save(); drawOwner(); toast('🐴 買いました！「✏️ 名前をつける」で名前をつけられます'); return;
+  }
+  if (t.dataset.name != null) {                        // 名前をつける：入力らんを出す
+    const k = +t.dataset.name, o = S.own.horses[k];
+    $('oNm' + k).innerHTML = `<div class="nmform"><input id="oNmIn${k}" maxlength="12" placeholder="カタカナ2〜9文字" value="${esc(o.name || '')}" autocomplete="off"><button class="main" data-setname="${k}">決める</button><button data-nmcancel="${k}">やめる</button><div class="nmerr" id="oNmErr${k}">ひらがなで書いても、カタカナになります。ほかの馬と同じ名前はつけられません</div></div>`;
+    $('oNmIn' + k).focus(); return;
+  }
+  if (t.dataset.nmcancel != null) { $('oNm' + t.dataset.nmcancel).innerHTML = ''; return; }
+  if (t.dataset.setname != null) {
+    const k = +t.dataset.setname, o = S.own.horses[k];
+    const own = { horses: S.own.horses.filter(x => x !== o), hall: S.own.hall };
+    const r = O.checkName(DATA, $('oNmIn' + k).value, own);
+    if (r.err) { $('oNmErr' + k).textContent = '⚠ ' + r.err; return; }
+    o.name = r.n; save(); drawOwner(); toast(`✏️ 「${r.n}」と名づけました`); return;
   }
   if (t.dataset.train) {
     const [k, kind] = t.dataset.train.split(':'), o = S.own.horses[+k], T = O.TRAIN[kind];

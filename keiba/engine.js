@@ -459,12 +459,41 @@
       [[0, 300], [300, 1500], [300, 1500], [1500, 99999], [1500, 99999], [1500, 99999]].forEach(([a, b]) => { const r = pick(a, b); out.push({ hid: rk[r].id, rank: r, price: OWN.price(r) }); });
       return out;
     },
+    // 2026-12-19 名前：買ったばかりの馬は「母の名前＋の＋生まれた年」（幼名）。母はデータの牝馬からえらぶ（hid で決まる）
+    // ゲームの中の年：第1レースが 2027年、48レースで1年すすむ。買う馬は2歳なので、生まれた年は その年−2
+    year(raceNo) { return 2027 + Math.floor(Math.max(0, raceNo - 1) / 48); },
+    dam(data, hid) {
+      unpack(data);
+      if (!data.mares) data.mares = data.ranked.filter(h => h.sex === '牝').slice(0, 800);
+      let x = 7; for (const ch of String(hid)) x = (x * 31 + ch.charCodeAt(0)) >>> 0;
+      for (let t = 0; t < 5; t++) { const m = data.mares[(x + t * 97) % data.mares.length]; if (m.id !== hid) return m.name; }
+      return data.mares[0].name;
+    },
+    youmei(data, hid, year) { return `${OWN.dam(data, hid)}の${year}`; },
+    // 見せる名前：自分でつけた名前 → なければ幼名（前のセーブの馬は、前と同じ名前のまま）
+    name(data, o) {
+      if (o.name) return o.name;
+      if (o.legacy) { const b = data.horses.find(h => h.id === o.hid); if (b) return b.name; }
+      return OWN.youmei(data, o.hid, o.year || OWN.year(o.buyNo || 1) - 2);
+    },
+    // つける名前を直して調べる：ひらがな→カタカナ、カタカナ2〜9文字、データの馬・自分の馬・殿堂の馬と同じはだめ
+    fixName(t) { return String(t || '').replace(/[\s　]/g, '').replace(/[ぁ-ゖ]/g, c => String.fromCharCode(c.charCodeAt(0) + 0x60)).replace(/[-－ｰ〜~]/g, 'ー'); },
+    checkName(data, t, own) {
+      unpack(data); const n = OWN.fixName(t);
+      if (!/^[ァ-ヶー]+$/.test(n)) return { n, err: 'カタカナ（ひらがなでもOK）だけで書いてね' };
+      if (n.length < 2 || n.length > 9) return { n, err: '2〜9文字にしてね' };
+      if (/^ー/.test(n)) return { n, err: '「ー」から始まる名前はつけられません' };
+      if (!data._names) data._names = new Set(data.horses.map(h => h.name));
+      if (data._names.has(n)) return { n, err: 'その名前の馬はもういます（ほかの名前にしてね）' };
+      if (own && (own.horses || []).some(o => o.name === n) || own && (own.hall || []).some(x => x.name === n)) return { n, err: '自分の馬（殿堂もふくむ）に同じ名前がいます' };
+      return { n, err: '' };
+    },
     // 自分の馬を、レースに出せる形にする（データの馬＋調教の上がり−年のおとろえ）
     horse(data, o) {
       unpack(data); const base = data.horses.find(h => h.id === o.hid); if (!base) return null;
       const old = Math.max(0, o.runs - 16) * 0.6;          // 16戦をこえると少しずつおとろえる
       const ab = {}; ABK.forEach(k => ab[k] = Math.max(20, Math.min(110, base.ab[k] + (o.gain[k] || 0) - ((k === 'spd' || k === 'kick') ? old : 0))));
-      return { ...base, ab, own: true, fat: o.fat || 0 };
+      return { ...base, name: OWN.name(data, o), realName: base.name, birth: o.legacy ? base.birth : (o.year || base.birth), g1: o.legacy ? base.g1 : [], ab, own: true, fat: o.fat || 0 };
     },
     // 調教：kind＝hanro/wood/awase/rest。seed で上がる量が決まる。上限つき
     TRAIN: { hanro: { name: '坂路', ab: ['spd', 'power'], fat: 25, cost: 200 }, wood: { name: 'ウッド', ab: ['sta', 'guts'], fat: 25, cost: 200 }, awase: { name: '併せ馬', ab: ['kick', 'temper'], fat: 30, cost: 300 }, rest: { name: '放牧', ab: [], fat: -60, cost: 100 } },
