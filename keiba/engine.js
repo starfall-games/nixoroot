@@ -46,7 +46,7 @@
   const STYLE_FRAC = { '逃げ': 0, '先行': 0.22, '差し': 0.58, '追込': 0.9 };
   const STYLE_SPURT = { '逃げ': 560, '先行': 600, '差し': 650, '追込': 700 };
   const STYLE_KICK = { '逃げ': 0, '先行': 0.006, '差し': 0.016, '追込': 0.022 };   // 後ろの馬は最後の伸びが少し上
-  const TUNE = { cond: 0.017, top: 0.05, kick: 1.3, draft: 0.88, wind: 1.04, apt: 1 };   // apt＝コース・馬場の適性の強さ（0 にすると前と同じ）
+  const TUNE = { cond: 0.021, top: 0.05, kick: 1.3, draft: 0.88, wind: 1.04, apt: 1, spreadMax: 30, catchUp: 0.045, bate: 0.93, squeeze: 0.55 };   // 2026-12-19 隊列：道中の長さの上限30m・おくれた馬がもどる力・バテたときの速さ 0.86→0.93・速さの差を0.55倍（その分 調子のぶれ cond 0.017→0.021）   // apt＝コース・馬場の適性の強さ（0 にすると前と同じ）
   const GOING = { '良': 1, '稍重': 0.992, '重': 0.981, '不良': 0.968 };
 
   // 距離ごとの「ふつうの速さ」（m/秒）。2000m で 17.1
@@ -88,7 +88,7 @@
     // ペース：逃げ馬が多いほど速い
     const nFront = field.filter(h => h.style === '逃げ').length + 0.35 * field.filter(h => h.style === '先行').length;
     const pace = B * (0.968 + 0.0055 * Math.min(nFront, 6) + R.n() * 0.004);
-    const spread = 14 + D * 0.0075;                // 先頭から最後方までの長さの目安（m）
+    const spread = Math.min(14 + D * 0.0075, TUNE.spreadMax);                // 先頭から最後方までの長さの目安（m）
     const kd = 1.0 * B / D;                        // スタミナの減り方（ふつうの速さで最後まで走ると、ちょうど使いきる）
     const H = field.map((h, i) => {
       const a = h.ab;
@@ -119,6 +119,9 @@
         pass: [], passRank: [], pq: 0, blocked: 0, done: false,
       };
     });
+    // 2026-12-19 隊列を本物に近づける：馬どうしの速さの差を、平均のまわりに少しちぢめる（順番の決まり方は同じで、差だけ小さく）
+    if (TUNE.squeeze !== 1) { const mT = H.reduce((a, o) => a + o.vTop, 0) / n, mE = H.reduce((a, o) => a + o.vE, 0) / n;
+      H.forEach(o => { o.vTop = mT + (o.vTop - mT) * TUNE.squeeze; o.vE = mE + (o.vE - mE) * TUNE.squeeze; }); }
     const startU = ((-D % T.C) + T.C) % T.C;
     const rec = opts.record ? [] : null;
     const ev = [];
@@ -143,7 +146,7 @@
           // ---- 道中：脚質に合った位置をとる ----
           const gap = lead.x - o.x, want = o.frac * spread;
           if (o.h.style === '逃げ' && o.x < D * 0.35) target = lead === o ? pace * 1.004 : pace * 1.022;   // 逃げはハナをとりに行く
-          else target = pace + clamp((gap - want) * 0.06, -0.035 * B, 0.03 * B);
+          else target = pace + clamp((gap - want) * 0.06, -0.035 * B, TUNE.catchUp * B);
           if (o === lead && o.h.style !== '逃げ') target = Math.min(target, pace * 0.995);
           if (kak) target *= 1.02;
           target = Math.min(target, o.vTop * 0.985);
@@ -151,10 +154,10 @@
           // ---- 追い出し：残りのスタミナで、ゴールまでもつ速さ ----
           const Eg = o.E * o.misjudge;
           const vs = Math.cbrt(Math.max(0, Eg) * Math.pow(o.vE, 4) / (kd * Math.max(left, 30)));
-          target = Math.min(o.vTop, Math.max(vs, o.vE * 0.86));   // スタミナが切れても、バテた速さでは走る
+          target = Math.min(o.vTop, Math.max(vs, o.vE * TUNE.bate));   // スタミナが切れても、バテた速さでは走る
           if (left < 200) target *= 1 + (COURSES[race.course] ? COURSES[race.course].hill : 0) * (o.h.ab.power - 70) * 0.00025;
         }
-        if (o.E <= 0) target = Math.min(target, o.vE * 0.88);    // バテた
+        if (o.E <= 0) target = Math.min(target, o.vE * (TUNE.bate + 0.02));    // バテた
         // ---- 前がふさがっているか（前の馬の真後ろ） ----
         let block = null, draft = false;
         for (let j = k - 1; j >= 0 && j >= k - 6; j--) {
@@ -441,7 +444,7 @@
   //  馬主モードの計算（画面と関係なし。tools/owner-sim.js でもテストする）
   // ===============================================================
   const LADDER = ['1勝クラス', '2勝クラス', '3勝クラス', 'オープン', 'G3', 'G2', 'G1'];
-  const LADDER_MULT = [1, 1.4, 2, 3, 4, 6, 10];   // 2026-12-19 owner-sim 40回で、上のクラスでかせげすぎる馬がいたので G3 4.5→4・G2 7→6・G1 12→10
+  const LADDER_MULT = [1, 1.4, 2, 3, 4, 5.5, 6.5];   // 2026-12-19 隊列の直しで強い馬が勝ちやすくなったので G2 6→5.5・G1 10→6.5（owner-sim 40回）   // 2026-12-19 owner-sim 40回で、上のクラスでかせげすぎる馬がいたので G3 4.5→4・G2 7→6・G1 12→10
   const PRIZE = [2500, 1000, 650, 380, 250];
   const ABK = ['spd', 'sta', 'kick', 'early', 'power', 'temper', 'guts'];
   const OWN = {
