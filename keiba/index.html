@@ -73,6 +73,21 @@
   #hInfo b { font-size:16px; color:var(--acc); }
   #mini { position:absolute; left:6px; bottom:calc(env(safe-area-inset-bottom) + 6px); width:128px; height:77px; background:#0009; border-radius:10px; }
   #hCap { bottom:calc(env(safe-area-inset-bottom) + 124px); left:50%; transform:translateX(-50%); background:#000b; padding:6px 14px; border-radius:20px; font-weight:700; font-size:15px; white-space:nowrap; max-width:94%; overflow:hidden; text-overflow:ellipsis; opacity:0; transition:opacity .3s; }
+  /* 写真判定（2026-12-21 3代目）：絵はぜんぶ自分で作った（ゴール線・番号札・結果の札） */
+  #phBox { display:none; position:absolute; inset:0; pointer-events:none; }
+  #race.photo #phBox { display:block; }
+  #race.photo #hOrder, #race.photo #hShot, #race.photo #pbar, #race.photo #mini, #race.photo #hBets, #race.photo #hBtns, #race.photo #hInfo { display:none; }
+  #race.photo #hCap { top:calc(env(safe-area-inset-top) + 52px); bottom:auto; }
+  #phBox::before { content:''; position:absolute; inset:0; box-shadow:inset 0 0 0 10px #111, inset 0 0 60px #000c; }   /* フィルムのわく */
+  #phLine { position:absolute; top:0; bottom:0; width:2px; margin-left:-1px; background:#ff2a2a; box-shadow:0 0 4px #ff2a2a; }
+  #phTitle { position:absolute; left:50%; top:calc(env(safe-area-inset-top) + 14px); transform:translateX(-50%); background:#111d; color:#fff; font-weight:900; font-size:16px; padding:5px 16px; border-radius:20px; border:2px solid #ff2a2a; letter-spacing:2px; }
+  #race.freeze #phTitle::after { content:'　ストップ'; color:#ffd640; }
+  #race.flash #phBox { animation:phFlash .35s ease-out; } @keyframes phFlash { from { background:#fff8; } to { background:#fff0; } }
+  #phTags .pt { position:absolute; transform:translate(-50%,-130%); min-width:22px; padding:1px 5px; border-radius:11px; font:900 13px sans-serif; text-align:center; border:2px solid #000a; }
+  #phTags .pt.win { box-shadow:0 0 0 3px #ffd640, 0 0 12px #ffd640; }
+  #phRes { position:absolute; left:50%; bottom:calc(env(safe-area-inset-bottom) + 14px); transform:translateX(-50%); background:#111e; color:#fff; border-radius:12px; padding:6px 14px; font-size:14px; font-weight:800; display:none; border:2px solid #ffd640; white-space:nowrap; }
+  #phRes.on { display:block; } #phRes div { display:flex; gap:8px; align-items:center; } #phRes small { color:#ffd640; }
+  #phSkip { position:absolute; right:10px; bottom:calc(env(safe-area-inset-bottom) + 10px); pointer-events:auto; background:#000b; color:#fff; padding:10px 14px; font-size:14px; border-radius:10px; min-height:44px; touch-action:manipulation; }
   #hBtns { position:absolute; right:6px; bottom:calc(env(safe-area-inset-bottom) + 6px); display:flex; gap:6px; }
   #hBtns button { background:#000a; padding:9px 11px; font-size:13px; border-top:1px solid #fff4; box-shadow:0 2px 0 #000; backdrop-filter:blur(3px); }
   /* ③ レース中の「自分の馬券」パネル（右がわ・開け閉めできる） */
@@ -146,15 +161,25 @@
   #bkL #oddsWait { position:absolute; left:8px; right:8px; bottom:6px; z-index:2; background:#000c; color:#fff; padding:4px 8px; border-radius:8px; }
   #tCard { width:100%; height:100%; table-layout:fixed; border-collapse:collapse; color:#2a1a08; --fs:clamp(9px, calc((100vh - 96px) / var(--n, 16) * 0.52), 15px); font-size:var(--fs); line-height:1.1; }
   #tCard th { background:#3b2410; color:#ffe9b0; font-size:9.5px; height:16px; font-weight:800; padding:0 2px; white-space:nowrap; overflow:hidden; }
-  #tCard th:nth-child(1) { width:calc(var(--fs) * 2); } #tCard th:nth-child(3) { width:calc(var(--fs) * 5.4); } #tCard th:nth-child(4) { width:calc(var(--fs) * 2.1); } #tCard th:nth-child(5) { width:calc(var(--fs) * 5.1); } #tCard th.bh { width:calc(var(--fs) * 4.4); } #card.wp #tCard th.bh { width:calc(var(--fs) * 4.6); }
-  #tCard th.iv { background:#6b3f12; cursor:pointer; color:#fff; } #tCard th.bh { background:var(--tc); color:#fff; text-shadow:0 1px 0 #0007; }
+  #tCard th:nth-child(1) { width:calc(var(--fs) * 2); } #tCard th:nth-child(3) { width:calc(var(--fs) * 5.4); } #tCard th:nth-child(4) { width:calc(var(--fs) * 2.1); } #tCard th:nth-child(5) { width:calc(var(--fs) * 5.9); } #tCard th.bh { width:calc(var(--fs) * 4.4); } #card.wp #tCard th.bh { width:calc(var(--fs) * 4.6); }
+  #tCard th.iv { background:#6b3f12; cursor:pointer; color:#fff; }
+  /* 情報の切りかえ（2026-12-21 3代目）：見出しだけでなく「情報の列ぜんぶ」が押せる（たて 300px くらい＝指で押しやすい）。押すとすぐ光る */
+  #tCard { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
+  #tCard th.iv { background:linear-gradient(#ff9a2e,#e06a00); border-left:2px solid #3b2410; border-right:2px solid #3b2410; }
+  #tCard th.iv .ivh { font-weight:900; } #tCard th.iv .ivd { margin-left:2px; vertical-align:middle; } #tCard th.iv .ivd i { display:inline-block; width:3.5px; height:3.5px; border-radius:50%; margin-left:1px; background:#fff6; vertical-align:middle; } #tCard th.iv .ivd i.on { background:#fff; box-shadow:0 0 0 1px #3b2410; }
+  #tCard td.iv { cursor:pointer; box-shadow:inset 0 0 0 999px rgba(224,106,0,.07); border-left:2px solid #e06a0055; border-right:2px solid #e06a0055; }
+  #tCard td.iv:active, #tCard.ivf td.iv { box-shadow:inset 0 0 0 999px rgba(255,154,46,.35); }
+  #tCard.ivf th.iv { filter:brightness(1.25); } #tCard th.bh { background:var(--tc); color:#fff; text-shadow:0 1px 0 #0007; }
   #tCard td { border-bottom:1px solid #e9dcc4; padding:0 2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; vertical-align:middle; }
   #tCard tr:nth-child(odd) td { background:#fff1d6; } #tCard tr.own td { background:#ffd9a8; }
   #tCard .wk { width:1.65em; height:1.4em; font-size:.95em; border-radius:4px; box-shadow:inset 0 -2px 0 #0003; }
   #tCard td.nm { cursor:pointer; } #tCard .hn { font-weight:900; font-size:1.05em; } #tCard .ownb { font-size:.7em; }
   #tCard td.iv { font-size:.8em; color:#5a4630; } #tCard td.iv .apt { margin-left:1px; }
   #tCard td.cd { text-align:center; font-size:1.15em; font-weight:900; }
-  #tCard td.od { text-align:right; font-weight:900; } #tCard td.od small { display:inline; color:#8a6a40; font-size:.75em; margin-right:1px; font-weight:700; }
+  #tCard td.od { text-align:right; font-weight:900; font-size:1.12em; letter-spacing:-.02em; white-space:nowrap; } #tCard td.od small { display:inline; color:#5a3a10; font-size:.92em; font-weight:900; }
+  #tCard td.od i { font-style:normal; color:#b09070; font-weight:400; font-size:.8em; margin:0 1px; }
+  #tCard td.od .r { color:#e0201b; }   /* 1〜3番人気の人気・1けたの単勝オッズは赤（2026-12-21） */
+  #tCard td.cd .ar { width:1.25em; height:1.25em; vertical-align:middle; display:inline-block; }
   #tCard td.bc { padding:0.5px 2px; overflow:visible; }
   .mas, .nb { position:relative; display:block; width:100%; height:auto; min-height:0; padding:0 1px; line-height:1.15; white-space:nowrap; overflow:visible; border-radius:6px; font-size:inherit; font-weight:900; line-height:1.15; border:1.5px solid #2c5d86; color:#123a5c; box-shadow:0 2px 0 #2c5d86; background:linear-gradient(#f2faff,#bfe0fa); }
   .mas:active, .nb:active { transform:translateY(1px); box-shadow:0 1px 0 #2c5d86; }
@@ -264,6 +289,7 @@
   <div class="hud" id="hCap"></div>
   <div class="hud" id="hShot"></div>
   <div id="hBets"></div>
+  <div id="phBox"><div id="phLine"></div><div id="phTags"></div><div id="phTitle">📸 写真判定</div><div id="phRes"></div><button id="phSkip">スキップ ⏭</button></div>
   <div id="hBtns"><button id="bBetsT">🎫 馬券</button><button id="bCam">🎥 おまかせ</button><button id="bSpd">×1</button><button id="bSkip">結果へ ⏭</button></div>
 </div>
 
@@ -412,8 +438,11 @@ let btab = 'wp', cols = [[], [], []], INFOV = 0;
 const TABS = [{ id: 'wp', name: '単・複', c: '#ff4f9a' }, { id: 'quinella', name: '馬連', c: '#ff8a1f' }, { id: 'exacta', name: '馬単', c: '#ef4a3a' },
   { id: 'wide', name: 'ワイド', c: '#12b5a5' }, { id: 'trio', name: '三連複', c: '#8b5cf6' }, { id: 'trifecta', name: '三連単', c: '#2f7cf6' }];
 const INFOS = ['騎手', '性齢', '脚質・適性', '父'];
+const INFOH = ['騎手', '性齢', '脚質', '父'];   // 見出し用の短い名前（●○○○ で今どれかを見せる）
 const BT = () => KB.BET_TYPES.find(b => b.id === btype);
-const COND = { '◎': ['⬆', '#ff5a3c'], '○': ['⬈', '#ff9f1c'], '△': ['➡', '#3fae5a'], '−': ['⬊', '#5b7bd6'] };
+// 調子の矢印（2026-12-21 3代目）：文字の矢印は向きによって絵文字（色つきの四角）になる → 1つの SVG の矢印を回して使う。[回す角度, 色]
+const COND = { '◎': [-90, '#ff5a3c'], '○': [-45, '#ff9f1c'], '△': [0, '#3fae5a'], '−': [45, '#5b7bd6'] };
+const condArrow = cd => `<svg class="ar" viewBox="0 0 20 20" style="transform:rotate(${cd[0]}deg)" aria-hidden="true"><path d="M2 7.5h9V2.5l7.5 7.5-7.5 7.5v-5H2z" fill="currentColor"/></svg>`;
 function betCols() {
   if (btab === 'wp') return [{ h: '単勝', t: 'win' }, { h: '複勝', t: 'place' }];
   const bt = BT(), k = bt.k;
@@ -429,7 +458,7 @@ function drawCard() {
   const f = CARD.field, bc = betCols(), tab = TABS.find(t => t.id === btab), bt = btab === 'wp' ? null : BT();
   const axisFull = bt && bmode === 'nagashi' && cols[0].length === bt.k - 1;
   $('card').style.setProperty('--n', f.length); $('card').classList.toggle('wp', btab === 'wp'); $('card').style.setProperty('--tc', tab.c);
-  const head = `<tr class="th"><th></th><th>馬名</th><th class="iv" data-iv>◀ ${INFOS[INFOV]} ▶</th><th>調子</th><th>人気/単</th>${bc.map((c, j) => `<th class="bh bh${j}">${c.h}</th>`).join('')}</tr>`;
+  const head = `<tr class="th"><th></th><th>馬名</th><th class="iv" data-iv title="タップで情報を切りかえ"><span class="ivh">${INFOH[INFOV]}</span><span class="ivd">${INFOS.map((_, k) => `<i class="${k === INFOV ? 'on' : ''}"></i>`).join('')}</span></th><th>調子</th><th>人気/単</th>${bc.map((c, j) => `<th class="bh bh${j}">${c.h}</th>`).join('')}</tr>`;
   $('tCard').innerHTML = head + f.map((h, i) => {
     const cd = COND[paddock(i)] || COND['−'];
     const cells = bc.map((c, j) => {
@@ -442,13 +471,13 @@ function drawCard() {
     }).join('');
     return `<tr class="${h.own ? 'own' : ''}"><td>${wakuSpan(h)}</td>
       <td class="nm" data-info="${i}"><span class="hn">${esc(h.name)}</span>${h.own ? '<span class="ownb">自分</span>' : ''}</td>
-      <td class="iv">${infoText(h, i)}</td>
-      <td class="cd" style="color:${cd[1]}">${cd[0]}</td>
-      <td class="od">${ODDS ? `<small>${ODDS.popRank[i]}/</small>${ODDS.win[i] >= 100 ? Math.round(ODDS.win[i]) : ODDS.win[i].toFixed(1)}` : '…'}</td>${cells}</tr>`;
+      <td class="iv" data-iv>${infoText(h, i)}</td>
+      <td class="cd" style="color:${cd[1]}">${condArrow(cd)}</td>
+      <td class="od">${ODDS ? `<small class="${ODDS.popRank[i] <= 3 ? 'r' : ''}">${ODDS.popRank[i]}</small><i>/</i><span class="${ODDS.win[i] < 10 ? 'r' : ''}">${ODDS.win[i] >= 100 ? Math.round(ODDS.win[i]) : ODDS.win[i].toFixed(1)}</span>` : '…'}</td>${cells}</tr>`;
   }).join('');
 }
 $('tCard').onclick = e => {
-  if (e.target.closest('[data-iv]')) { INFOV = (INFOV + 1) % INFOS.length; return drawCard(); }
+  if (e.target.closest('[data-iv]')) { INFOV = (INFOV + 1) % INFOS.length; drawCard(); const t = $('tCard'); t.classList.add('ivf'); clearTimeout(t._ivf); t._ivf = setTimeout(() => t.classList.remove('ivf'), 180); return; }
   const ib = e.target.closest('[data-info]'); if (ib) return showHorse(+ib.dataset.info);
   if (!ODDS || S.pending) return;
   const mb = e.target.closest('[data-bet]');
@@ -561,7 +590,8 @@ function startRace() {
   RACEBETS = S.pending && S.pending.raceNo === S.raceNo ? S.pending.bets.map(b => ({ ...b })) : [];  PB.mine = null;
   $('hBets').classList.toggle('off', !S.opt.betPanel); $('hShot').classList.toggle('wide', !S.opt.betPanel);
   said = {};
-  V3D.load(CARD.race, CARD.field, RESULT, { end: () => setTimeout(showResult, 600), tick: onTick });
+  V3D.load(CARD.race, CARD.field, RESULT, { end: () => { if (!PH.active) setTimeout(showResult, 600); }, tick: onTick });
+  photoInit();                                           // V3D.load のあと（記録の位置を使うため）
   $('bSpd').textContent = '×1'; if (URLQ.has('fast')) { V3D.setSpeed(4); $('bSpd').textContent = '×4'; }
   speak(`${CARD.race.name}、${CARD.field.length}頭、いまスタートです！`);
   cancelAnimationFrame(raf);
@@ -587,8 +617,71 @@ function onTick(o) {
   if (o.left < T.L + 330 && o.left > T.L) once('c3', () => speak(`3コーナーから4コーナー、先頭は${nm(top)}`));
   if (o.left < T.L && o.left > 0) once('st', () => { const f2 = o.sorted.slice(0, 8).sort((a, b) => o.st[b].v - o.st[a].v)[0]; speak(`さあ最後の直線！${nm(top)}が先頭、${f2 !== top ? '外から' + nm(f2) + '！' : ''}`); });
   if (o.left < 200 && o.left > 0) once('200', () => speak(`残り200！${nm(top)}、${nm(o.sorted[1])}`));
-  if (o.left <= 0) once('goal', () => { const w = RESULT.rows[0], s2 = RESULT.rows[1]; speak(`${nm(w.i)}、1着でゴールイン！${s2.margin === 'ハナ' || s2.margin === 'アタマ' ? '写真判定です' : ''}`); });
+  if (o.left <= 0) once('goal', () => { const w = RESULT.rows[0], s2 = RESULT.rows[1];
+    // 写真判定になるときは、着順を言わない（2着争いだけのときは、1着だけ言う）
+    if (PH.need && !PH.done) speak(PH.k === 1 ? '並んでゴール！これは写真判定です！' : `${nm(w.i)}、1着でゴールイン！2着争いは写真判定です！`);
+    else speak(`${nm(w.i)}、1着でゴールイン！${s2.margin === 'ハナ' || s2.margin === 'アタマ' ? 'きわどい勝負でした' : ''}`); });
+  photoTick(o);
 }
+// ---- 写真判定（2026-12-21 3代目） ----
+// きわどい＝1着と2着が「ハナ」か「アタマ」差、または2着と3着が「ハナ」差（2000レースで 226回＝約11%・9レースに1回くらい）
+// 流れ：ゴール（実況は着順を言わない）→ きわどい馬がゴールしてから 0.8秒 → ゴールの真横からスロー → ゴールの瞬間で止める → 1.8秒 → 結果と実況 → 結果の画面
+let PH = { need: false, done: false, active: false };
+function photoInit() {
+  const R = RESULT.rows, cl = m => m === 'ハナ' || m === 'アタマ';
+  const k = cl(R[1].margin) ? 1 : R[2] && R[2].margin === 'ハナ' ? 2 : 0;   // k=1：1着争い・k=2：2着争い
+  clearTimeout(PH.timer);
+  PH = { need: !!k, done: false, active: false, k };
+  if (!k) return;
+  const rows = k === 1 ? R.slice(0, R[2] && R[2].margin === 'ハナ' ? 3 : 2) : R.slice(1, 3);   // 写真にうつす（番号札をつける）馬
+  PH.rows = rows; PH.idx = rows.map(r => r.i);
+  // 3D は 0.1秒ごとの記録をつないで動くので、ゴール線をこえる時間は記録から求め直す（計算の time とは少しずれるため）
+  const cross = i => { let a = rows[0].time - 3, b = rows[0].time + 3; for (let k = 0; k < 40; k++) { const m = (a + b) / 2; if (V3D.state(m)[i].x >= RESULT.D) b = m; else a = m; } return b; };
+  const ct = PH.idx.map(cross);
+  PH.tA = Math.min(...ct) - 0.45; PH.tB = Math.max(...ct) + 0.25; PH.tF = ct[0];   // スローの始め・終わり・止める（1頭目の鼻先がゴール線の上）
+}
+function photoStart() {
+  PH.active = true; PH.step = 'slow';
+  $('race').classList.add('photo'); $('phRes').classList.remove('on'); $('phRes').innerHTML = '';
+  $('phTags').innerHTML = PH.idx.map(i => { const h = CARD.field[i], wk = h.waku; return `<div class="pt" data-i="${i}" style="background:${KB.WAKU_COLORS[wk - 1]};color:${[1, 5].includes(wk) ? '#111' : '#fff'}">${i + 1}</div>`; }).join('');
+  V3D.photo(PH.idx); V3D.setClock(PH.tA); V3D.setSpeed(0.12);
+  $('hShot').textContent = '📸 写真判定';
+  speak('ただいま、写真判定をしています');
+}
+function photoTick(o) {
+  if (!PH.need || PH.done) return;
+  if (!PH.active) { if (o.t >= PH.tB + 0.55) photoStart(); return; }
+  // ゴール線と番号札を、3D の上にかさねる
+  const g = V3D.screenAt(RESULT.D, 4, 0); $('phLine').style.left = g.x + 'px';
+  const tg = [...$('phTags').children].map(el => ({ el, p: V3D.nose(+el.dataset.i) })).filter(o => o.p).sort((a, b) => a.p.y - b.p.y);
+  tg.forEach((o, k) => { let y = o.p.y; for (let j = 0; j < k; j++) { const q = tg[j]; if (Math.abs(q.x - o.p.x) < 30 && y - q.y < 26) y = q.y + 26; }   // 札が重なったら下へずらす
+    o.x = o.p.x; o.y = y; o.el.style.left = o.x + 'px'; o.el.style.top = y + 'px'; });
+  if (PH.step === 'slow' && o.t >= PH.tB) {               // スローが終わった → いちばん前の鼻先がゴール線にとどいた瞬間で止める
+    PH.step = 'freeze'; V3D.setClock(PH.tF); V3D.setSpeed(0);
+    $('race').classList.add('freeze', 'flash'); setTimeout(() => $('race').classList.remove('flash'), 400);
+    PH.timer = setTimeout(photoReveal, 1800);
+  }
+}
+function photoReveal() {
+  if (!PH.active) return;
+  PH.step = 'reveal';
+  const f = CARD.field, R = RESULT.rows, nm = i => f[i].name;
+  const w = PH.rows[0];
+  for (const el of $('phTags').children) el.classList.toggle('win', +el.dataset.i === w.i);
+  $('phRes').innerHTML = PH.rows.map(r => `<div><small>${r.pos}着</small>${wakuSpan(f[r.i])}<span>${esc(nm(r.i))}</span>${r.margin ? `<small>${r.margin}</small>` : ''}</div>`).join('');
+  $('phRes').classList.add('on');
+  speak(PH.k === 1 ? `写真判定の結果、1着は${w.i + 1}番、${nm(w.i)}！${R[1].margin}の差でした！` : `写真判定の結果、2着は${w.i + 1}番、${nm(w.i)}！`);
+  PH.timer = setTimeout(photoEnd, 4200);
+}
+function photoEnd() {
+  clearTimeout(PH.timer);
+  if (!PH.active) return;
+  PH.active = false; PH.done = true;
+  V3D.photo(null); V3D.setSpeed(1); $('race').classList.remove('photo', 'freeze', 'flash');
+  showResult();
+}
+$('phSkip').onclick = photoEnd;
+
 // ③ 自分の馬券と、その馬の「いまの順位」
 const MARU = n => n <= 20 ? String.fromCharCode(9311 + n) : '(' + n + ')';   // ①②③…
 function drawRaceBets(o) {
@@ -608,41 +701,81 @@ $('bBetsT').onclick = () => { S.opt.betPanel = !S.opt.betPanel; save(); $('hBets
 // ⑤ 縦のまま見る（このタブのあいだだけ）
 $('bPortrait').onclick = () => { document.body.classList.add('portraitOK'); try { sessionStorage.setItem('keiba-portrait-ok', '1'); } catch (e) { } };
 try { if (sessionStorage.getItem('keiba-portrait-ok')) document.body.classList.add('portraitOK'); } catch (e) { }
-// ---- 隊列マップ（2026-12-21）：馬番の丸を、走っている位置どおりにならべる。左＝うしろ・右＝先頭、下＝内ラチがわ・上＝外 ----
+// ---- 隊列マップ（2026-12-21）：馬番の丸を、走っている位置どおりにならべる ----
 // 自分が馬券を買った馬（と自分の馬）は、金色のふちが光る。はばは「先頭〜最後」に合わせて、ゆっくりのび縮みする
+// 2026-12-21（3代目）直し：
+//  ・向き：カメラから見て馬が右へ進んでいれば「右＝先頭」、左へ進んでいれば「左＝先頭」（▶ の向きも）。
+//    上下も、外がわの馬が画面で上に見えるなら「上＝外」、下に見えるなら「下＝外」。少しのあいだ続いたときだけ切りかえる
+//  ・内外：丸が重なるときのずらし方を「内外の順番を変えない」押しのけ方にした（前は外の馬が内がわへずらされることがあった）
+//  ・カタカタ：内外の順番は 0.45m 以上の差がついたときだけ入れかえる。丸の上下はなめらかに動かす
 let PB = { span: 30, mine: null };
+const PB_HYS = 0.45;     // 内外の順番を入れかえる差（m）
+const PB_FLIP = 8;       // 向きを切りかえるのに続かないといけないコマ数
 function drawPosBar(o) {
   const c = $('pbar'), dpr = Math.min(2, devicePixelRatio || 1), W = Math.round(c.clientWidth * dpr), H = Math.round(c.clientHeight * dpr);
   if (!W || !H) return;
   if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
-  if (!PB.mine || o.t < 0.05) { PB.mine = new Set(); RACEBETS.forEach(b => b.sel.forEach(i => PB.mine.add(i))); CARD.field.forEach((h, i) => { if (h.own) PB.mine.add(i); }); }
   const g = c.getContext('2d'), st = o.st, f = CARD.field, n = st.length;
+  const fresh = !PB.mine || o.t < 0.05 || PB.n !== n;
+  if (fresh) {                                       // レースの始め：いろいろ作り直す
+    PB.mine = new Set(); RACEBETS.forEach(b => b.sel.forEach(i => PB.mine.add(i))); CARD.field.forEach((h, i) => { if (h.own) PB.mine.add(i); });
+    PB.n = n; PB.ord = [...Array(n).keys()].sort((a, b) => st[a].lane - st[b].lane); PB.u = new Array(n).fill(-1);
+    PB.lmin = null; PB.dirCnt = 0; PB.upCnt = 0;
+    if (PB.dir == null) { PB.dir = 1; PB.up = 1; }
+  }
+  // 向き（右へ進む＝1・左へ＝-1）と、外が上か（1）下か（-1）。はっきり逆の向きが PB_FLIP コマ続いたら切りかえ
+  let snap = fresh;
+  if (o.sx != null) {
+    const d = o.sx > 0.3 ? 1 : o.sx < -0.3 ? -1 : 0;
+    if (fresh && d) PB.dir = d; else if (d && d !== PB.dir) { if (++PB.dirCnt >= PB_FLIP) { PB.dir = d; PB.dirCnt = 0; snap = true; } } else PB.dirCnt = 0;
+    const u = o.oy > 0.3 ? 1 : o.oy < -0.3 ? -1 : 0;
+    if (fresh && u) PB.up = u; else if (u && u !== PB.up) { if (++PB.upCnt >= PB_FLIP) { PB.up = u; PB.upCnt = 0; snap = true; } } else PB.upCnt = 0;
+  }
   g.clearRect(0, 0, W, H);
   g.fillStyle = 'rgba(0,0,0,0.3)'; g.beginPath(); g.roundRect ? g.roundRect(0, 0, W, H, 10 * dpr) : g.rect(0, 0, W, H); g.fill();
   let lead = -1e9, last = 1e9, minLane = 1e9, maxLane = -1e9;
   for (const s of st) { lead = Math.max(lead, s.x); last = Math.min(last, s.x); minLane = Math.min(minLane, s.lane); maxLane = Math.max(maxLane, s.lane); }
-  const lw = Math.max(3.5, maxLane - minLane);   // 内〜外のはば（いちばん内の馬が下のはし）
+  // 内〜外のはばも、ゆっくり合わせる（いちばん内の馬が入れかわっても、全体がガクッと動かない）
+  if (PB.lmin == null) { PB.lmin = minLane; PB.lmax = Math.max(minLane + 3.5, maxLane); }
+  PB.lmin += (minLane - PB.lmin) * (minLane < PB.lmin ? 0.3 : 0.05); PB.lmax += (maxLane - PB.lmax) * (maxLane > PB.lmax ? 0.3 : 0.05);
+  const lw = Math.max(3.5, PB.lmax - PB.lmin);
   const want = Math.max(14, Math.min(90, lead - last + 2));
   PB.span += (want - PB.span) * (want > PB.span ? 0.2 : 0.03);   // 広がるときは早く、ちぢむときはゆっくり
-  const r = Math.min(H * 0.16, 10.5 * dpr), x0 = r + 16 * dpr, x1 = W - r - 22 * dpr, y0 = r + 3 * dpr, y1 = H - r - 3 * dpr;
-  const X = s => x1 - (lead - s.x) / PB.span * (x1 - x0), Y = s => y1 - Math.min(1, (s.lane - minLane) / lw) * (y1 - y0);
-  // 内・外の字と、先頭の向きの矢印
-  g.fillStyle = 'rgba(255,255,255,0.55)'; g.font = `${9 * dpr}px sans-serif`; g.textAlign = 'left'; g.textBaseline = 'middle';
-  g.fillText('外', 3 * dpr, y0); g.fillText('内', 3 * dpr, y1);
-  g.beginPath(); g.moveTo(W - 14 * dpr, H / 2 - 7 * dpr); g.lineTo(W - 5 * dpr, H / 2); g.lineTo(W - 14 * dpr, H / 2 + 7 * dpr); g.fillStyle = 'rgba(255,255,255,0.75)'; g.fill();
+  const R = PB.dir > 0;                               // 右が先頭？
+  const r = Math.min(H * 0.16, 10.5 * dpr), mL = (R ? 16 : 22) * dpr, mR = (R ? 22 : 16) * dpr;
+  const x0 = r + mL, x1 = W - r - mR, y0 = r + 3 * dpr, y1 = H - r - 3 * dpr;
+  const X = s => { const k = (lead - s.x) / PB.span * (x1 - x0); return R ? Math.max(x0 - 12 * dpr, x1 - k) : Math.min(x1 + 12 * dpr, x0 + k); };
+  const Yu = u => PB.up > 0 ? y1 - u * (y1 - y0) : y0 + u * (y1 - y0);   // u：0＝内・1＝外
+  // 内・外の字（うしろがわ）と、先頭の向きの矢印（前がわ）
+  g.fillStyle = 'rgba(255,255,255,0.55)'; g.font = `${9 * dpr}px sans-serif`; g.textBaseline = 'middle';
+  g.textAlign = R ? 'left' : 'right'; const lx = R ? 3 * dpr : W - 3 * dpr;
+  g.fillText('外', lx, Yu(1)); g.fillText('内', lx, Yu(0));
+  const ax = R ? W - 5 * dpr : 5 * dpr, ab = R ? ax - 9 * dpr : ax + 9 * dpr;
+  g.beginPath(); g.moveTo(ab, H / 2 - 7 * dpr); g.lineTo(ax, H / 2); g.lineTo(ab, H / 2 + 7 * dpr); g.fillStyle = 'rgba(255,255,255,0.75)'; g.fill();
+  // 内外の順番（ねばりつき）：となりどうしで、0.45m 以上はっきり逆になったときだけ入れかえる
+  const ord = PB.ord;
+  for (let pass = 0; pass < 3; pass++) for (let k = 0; k < n - 1; k++) { const a = ord[k], b = ord[k + 1]; if (st[a].lane > st[b].lane + PB_HYS) { ord[k] = b; ord[k + 1] = a; } }
+  // ねらいの上下（u）＝ラチからの距離。重なる丸は、順番を変えずに上下へ押しのける
+  const xs = [], u = [], gap = r * 1.75, du = Math.min(0.5, gap * 0.92 / (y1 - y0));
+  for (let i = 0; i < n; i++) { xs[i] = X(st[i]); u[i] = Math.max(0, Math.min(1, (st[i].lane - PB.lmin) / lw)); }
+  for (let k = 0; k < n - 1; k++) { const a = ord[k], b = ord[k + 1]; if (u[b] < u[a]) u[b] = u[a] = (u[a] + u[b]) / 2; }   // 順番どおりにそろえる
+  for (let pass = 0; pass < 5; pass++) {
+    for (let p = 0; p < n; p++) for (let q = p + 1; q < n; q++) {
+      const a = ord[p], b = ord[q];                    // a が内・b が外
+      if (Math.abs(xs[a] - xs[b]) >= gap || u[b] - u[a] >= du) continue;
+      const m = (u[a] + u[b]) / 2; u[a] = m - du / 2; u[b] = m + du / 2;
+    }
+    for (let k = 0; k < n; k++) u[k] = Math.max(0, Math.min(1, u[k]));
+  }
+  for (let p = 0; p < n; p++) for (let q = p + 1; q < n; q++) {   // はしで止められて順番が逆になった所をもどす
+    const a = ord[p], b = ord[q]; if (Math.abs(xs[a] - xs[b]) < gap && u[b] < u[a]) u[a] = u[b] = (u[a] + u[b]) / 2;
+  }
+  for (let i = 0; i < n; i++) { PB.u[i] = snap || PB.u[i] < 0 ? u[i] : PB.u[i] + (u[i] - PB.u[i]) * 0.25; PB[i] = [xs[i], Yu(PB.u[i])]; }
   const order = [...Array(n).keys()].sort((a, b) => st[a].x - st[b].x);   // うしろの馬から描く（先頭が上にのる）
   g.font = `900 ${Math.round(r * 1.15)}px sans-serif`; g.textAlign = 'center';
   const glow = 0.6 + 0.4 * Math.sin(performance.now() / 180);
-  const placed = [], gap = r * 1.75;
-  for (const i of [...order].reverse()) {             // 先頭から場所を決める：前の丸に重なりすぎたら、1だん外（上）へずらす
-    const x = Math.max(r, X(st[i])), y00 = Y(st[i]);
-    const hit = yy => placed.reduce((a, p) => a + (Math.abs(p[0] - x) < gap && Math.abs(p[1] - yy) < gap * 0.92 ? 1 : 0), 0);
-    let y = y00, best = 1e9;
-    for (const k of [0, -1, 1, -2, 2, -3, 3]) { const yy = Math.max(y0, Math.min(y1, y00 + k * gap * 0.92)), h = hit(yy); if (h < best) { best = h; y = yy; } if (!h) break; }
-    placed.push([x, y]); PB[i] = [x, y];
-  }
   for (const i of order) {
-    const s = st[i], [x, y] = PB[i], wk = f[i].waku, col = KB.WAKU_COLORS[wk - 1];
+    const [x, y] = PB[i], wk = f[i].waku, col = KB.WAKU_COLORS[wk - 1];
     if (PB.mine.has(i)) { g.beginPath(); g.arc(x, y, r + 3.5 * dpr, 0, 7); g.fillStyle = `rgba(255,214,64,${glow})`; g.fill(); }
     g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = col; g.fill(); g.lineWidth = 1.2 * dpr; g.strokeStyle = wk === 1 ? '#555' : 'rgba(0,0,0,0.6)'; g.stroke();
     g.fillStyle = [1, 5].includes(wk) ? '#111' : '#fff'; g.fillText(i + 1, x, y + r * 0.06);

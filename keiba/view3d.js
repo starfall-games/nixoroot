@@ -136,8 +136,9 @@
     const R = BI.root;
     // ---- 胴：おしり（丸く高い）→ 背中（少し下がる）→ き甲（肩の上が高い）→ 胸（深い）。おなかは後ろへ向かって上がる ----
     const TORSO = [   // [x, 上, 下, 横の半分]
-      [-1.0, 1.56, 1.40, 0.07], [-0.93, 1.64, 1.2, 0.2], [-0.78, 1.68, 1.1, 0.27], [-0.55, 1.66, 1.08, 0.29], [-0.3, 1.61, 1.1, 0.28],
-      [-0.05, 1.6, 1.06, 0.29], [0.2, 1.62, 1.0, 0.29], [0.42, 1.68, 0.98, 0.27], [0.6, 1.66, 1.02, 0.23], [0.76, 1.56, 1.06, 0.18], [0.86, 1.44, 1.14, 0.11], [0.9, 1.36, 1.24, 0.04]];
+      // 2026-12-21（3代目）：おしりを丸く高く・おなかは後ろへ上がる（腹がしまる）・胸を深く。前の値は .bak/view3d-2026-12-21-gen3-gait.js
+      [-1.0, 1.57, 1.40, 0.08], [-0.93, 1.66, 1.18, 0.22], [-0.78, 1.71, 1.08, 0.29], [-0.55, 1.68, 1.08, 0.3], [-0.3, 1.61, 1.13, 0.28],
+      [-0.05, 1.6, 1.07, 0.29], [0.2, 1.62, 0.97, 0.29], [0.42, 1.68, 0.94, 0.27], [0.6, 1.66, 0.99, 0.23], [0.76, 1.56, 1.06, 0.18], [0.86, 1.44, 1.14, 0.11], [0.9, 1.36, 1.24, 0.04]];
     const torso = loft(TORSO.map(r => ({ c: [r[0], (r[1] + r[2]) / 2, 0], a: (r[1] - r[2]) / 2, b: r[3], p: 2.3 })), V.quality === 'low' ? 16 : 24, 'x', V.quality === 'low' ? 2 : 3);   // 画質「軽い」は形をあらく
     // ---- 筋肉（2026-12-21）：肩・前脚の上・おしり・太もものもり上がりと、その間のみぞ ----
     // 体の表面を外へ（みぞは内へ）おす。もり上がった所は明るく、みぞは暗くして「筋肉のかげ」を出す
@@ -179,7 +180,7 @@
     HORSE_TORSO = TORSO;
     // ---- 首：つけ根は太くて縦に長い。上はゆるい弓なり（たてがみの線） ----
     const nk = BI.neck, hd = BI.head;
-    const NECK = [[0.42, 1.42, 0.34, 0.21], [0.62, 1.6, 0.3, 0.17], [0.84, 1.76, 0.24, 0.135], [1.04, 1.89, 0.19, 0.11], [1.2, 1.98, 0.15, 0.095], [1.29, 2.02, 0.12, 0.085]];
+    const NECK = [[0.42, 1.42, 0.36, 0.22], [0.63, 1.6, 0.31, 0.175], [0.84, 1.76, 0.24, 0.135], [1.04, 1.89, 0.19, 0.11], [1.2, 1.98, 0.15, 0.095], [1.29, 2.02, 0.12, 0.085]];
     const neck = loft(NECK.map(r => ({ c: [r[0], r[1], 0], a: r[2], b: r[3], p: 2.2 })), 14, 'auto', 2);
     push(neck, (x, y, z, i) => { const t = neck.info[i][0], w = sm(0.05, 0.4, t); return [[nk, w], [R, 1 - w]]; }, () => 0);
     // ---- 頭：ほお（あご）が大きく、鼻先へ細くなる。前の上がわ（顔）に流星 ----
@@ -205,10 +206,10 @@
     LEGS.forEach((L, k) => {
       const z = L.z, F = L.fore, sock = 4 + k, low = 8 + k;
       const S = F ? [   // [x, y, 前後の半分, 横の半分]
-        [0.5, 1.3, 0.17, 0.12], [0.55, 1.1, 0.145, 0.11], [0.55, 0.95, 0.115, 0.085], [0.54, 0.82, 0.07, 0.055], [0.54, 0.76, 0.068, 0.058], [0.54, 0.68, 0.05, 0.043],
-        [0.54, 0.45, 0.046, 0.038], [0.54, 0.37, 0.058, 0.048], [0.55, 0.3, 0.05, 0.042], [0.58, 0.2, 0.043, 0.04], [0.6, 0.15, 0.05, 0.05]]
-        : [[-0.5, 1.36, 0.24, 0.16], [-0.6, 1.12, 0.21, 0.14], [-0.67, 0.98, 0.13, 0.09], [-0.69, 0.84, 0.08, 0.06], [-0.69, 0.75, 0.075, 0.055], [-0.67, 0.66, 0.055, 0.043],
-          [-0.66, 0.45, 0.05, 0.04], [-0.66, 0.37, 0.06, 0.05], [-0.65, 0.3, 0.05, 0.043], [-0.62, 0.2, 0.044, 0.04], [-0.6, 0.15, 0.05, 0.05]];
+        [0.5, 1.3, 0.17, 0.12], [0.55, 1.1, 0.145, 0.11], [0.55, 0.95, 0.115, 0.085], [0.54, 0.82, 0.07, 0.055], [0.54, 0.76, 0.07, 0.06], [0.54, 0.68, 0.044, 0.037],
+        [0.54, 0.45, 0.04, 0.032], [0.54, 0.37, 0.058, 0.048], [0.55, 0.3, 0.05, 0.042], [0.58, 0.2, 0.043, 0.04], [0.6, 0.15, 0.05, 0.05]]
+        : [[-0.5, 1.36, 0.24, 0.16], [-0.6, 1.12, 0.21, 0.14], [-0.67, 0.98, 0.13, 0.09], [-0.69, 0.84, 0.08, 0.06], [-0.69, 0.75, 0.075, 0.055], [-0.67, 0.66, 0.05, 0.039],
+          [-0.66, 0.45, 0.043, 0.034], [-0.66, 0.37, 0.06, 0.05], [-0.65, 0.3, 0.05, 0.043], [-0.62, 0.2, 0.044, 0.04], [-0.6, 0.15, 0.05, 0.05]];
       const g = loft(S.map(r => ({ c: [r[0], r[1], z * (r[1] > 1 ? 0.85 : 1)], a: r[2], b: r[3], p: 2 })), 9, 'y');
       push(g, (x, y) => {
         if (y > L.knee + 0.08) { const w = sm(L.knee + 0.08, L.top + 0.05, y); return [[L.b0, 1 - w * 0.6], [R, w * 0.6]]; }   // 上のはしは胴となめらかに
@@ -403,48 +404,97 @@
       const mk = new THREE.Mesh(new THREE.ConeGeometry(0.35, 0.7, 4), new THREE.MeshBasicMaterial({ color: '#ff7a00' })); mk.rotation.x = Math.PI; mk.position.y = 3.3; g.add(mk); g.userData_mk = mk;
     }
     const B = {}; bones.forEach(b => B[b.name] = b);
-    g.userData = { B, jk, cloth, phase: (hx % 100) / 100, tail: [0, 0, 0], tailV: [0, 0, 0], mane: 0, pitch: 0, pitchV: 0, t: 0 };
+    // 馬ごとの体格と走り方（2026-12-21 3代目）：馬の id から決める＝同じ馬は毎回同じ
+    const hr = k => ((Math.imul(hx ^ (k * 0x9e3779b9), 2654435761) >>> 0) % 10000) / 10000;   // 0〜1
+    const P = { scale: 0.955 + hr(1) * 0.09,            // 大きさ（±4.5%）
+      build: 0.93 + hr(2) * 0.15,                       // 横はば：すらり 0.93 〜 がっしり 1.08
+      neckLen: 0.94 + hr(3) * 0.12,                     // 首の長さ
+      stride: 6.3 + hr(4) * 0.9,                        // 1完歩（m）：大きいほどゆったりしたテンポ
+      neckAmp: 0.1 + hr(5) * 0.1,                       // 首のふり
+      neckSet: -0.09 + hr(6) * 0.12, headSet: -0.02 + hr(7) * 0.1,   // 首の高さ・頭の角度
+      reach: 0.8 + hr(8) * 0.4, fold: 0.85 + hr(9) * 0.3 };          // 前脚ののばし方・脚のたたみ方
+    P.stride *= P.scale;
+    g.scale.setScalar(P.scale); mesh.scale.z = P.build;
+    B.head.position.multiplyScalar(P.neckLen); B.mane.position.x *= P.neckLen;
+    const nose = (NOSE + 0.68 * (P.neckLen - 1)) * P.scale;   // 鼻先が胴のまん中から何 m 前か（写真判定用）
+    g.userData = { B, P, nose, jk, cloth, phase: (hx % 100) / 100, tail: [0, 0, 0], tailV: [0, 0, 0], mane: 0, pitch: 0, pitchV: 0, t: 0 };
     return g;
   }
 
-  // ---- 走るうごき（ギャロップ＝4拍子で、4本とも地面からはなれる時間がある） ----
-  // 着地の順：左後 → 右後 → 左前 → 右前（右手前）→ 空中
-  const FOOT = { HL: 0.0, HR: 0.09, FL: 0.29, FR: 0.38 }, STANCE = 0.26;
+  // ---- 走るうごき（2026-12-21 3代目：作り直し）----
+  //  本物のギャロップ（襲歩・右手前）：左後 → 右後 → 左前 → 右前 の順に着地 → 4本とも浮く「空中」
+  //  ・地面についている脚は「ひづめが地面に止まったまま」体が前へ進むように、角度を計算で出す（2つの骨の IK）
+  //    → 足が地面をすべって見えない。ついている間は球節（くるぶし）が沈む
+  //  ・歩幅は馬ごと＋速さで変わり、脚のテンポ＝速さ÷歩幅（速さと脚が合う）
+  //  ・前脚がつくと前が沈み首が下がる、後脚でけると前が上がる。空中でいちばん高い
+  const FOOT = { HL: 0.0, HR: 0.11, FL: 0.31, FR: 0.44 }, DUTY = 0.215;   // 着地の時間（1完歩を1とする）・地面についている長さ
   const smooth = s => s * s * (3 - 2 * s);
+  LEGS.forEach(L => {                                   // IK 用：上（肩/腰→球節）と下（球節→ひづめ）の長さ・休みの形の角度
+    const dx = L.fore ? 0 : -0.06; L.Lu = Math.hypot(dx, L.top - L.fet); L.Ll = L.fet; L.rest = Math.atan2(dx, L.top - L.fet);
+    L.shift = L.fore ? 0.1 : 0.07;                      // 肩・腰が前後にうごく分（脚がとどく長さをふやす）
+  });
+  const IKO = { a: 0, low: 0 };
+  // 脚 L の付け根から見た、ひづめの位置 (hx, 0)（馬の体の向き・高さ rootY・前後のかたむき pitch）で、上の骨と下の骨の角度を出す
+  function legIK(L, hx, rootY, pitch, shiftX) {
+    const px = hx, py = 0.01 - rootY, c = Math.cos(-pitch), s = Math.sin(-pitch);
+    const rx = px * c - py * s, ry = px * s + py * c;   // root の中の向きに直す
+    const vx = rx - (L.x + shiftX), vy = ry - (L.top - 1.35);
+    let r = Math.hypot(vx, vy); r = Math.max(0.35, Math.min(L.Lu + L.Ll - 0.002, r));
+    const phi = Math.atan2(vx, -vy);
+    const al = Math.acos(Math.max(-1, Math.min(1, (L.Lu * L.Lu + r * r - L.Ll * L.Ll) / (2 * L.Lu * r))));
+    const ga = Math.acos(Math.max(-1, Math.min(1, (L.Lu * L.Lu + L.Ll * L.Ll - r * r) / (2 * L.Lu * L.Ll))));
+    const up = phi - al;                                // 球節はひづめより少しうしろ → 下の骨（つなぎ）は前向き＝くるぶしが沈む
+    IKO.a = up - L.rest; IKO.low = (Math.PI - ga) + L.rest;   // 回す量（休みの形からの差）
+    return IKO;
+  }
   function animHorse(g, v, dt) {
-    const d = g.userData, B = d.B;
+    const d = g.userData, B = d.B, P = d.P;
     d.t += dt;
-    const amp = Math.min(1, v / 14);
-    if (amp > 0.02) d.phase = (d.phase + v * dt / 6.9) % 1;        // 1完歩 ≒ 6.9m
+    const amp = Math.min(1, v / 14), w = Math.min(1, v / 5);        // w：止まっているときは脚をまっすぐに
+    const strideW = P.stride * (0.55 + 0.45 * amp);                 // 1完歩の長さ（m）
+    if (v > 0.05) d.phase = (d.phase + v * dt / strideW) % 1;
     const p = d.phase, TAU = Math.PI * 2;
+    const S = DUTY * strideW / P.scale;                             // 地面についている間に体が進む長さ（馬の形の中の長さ）
+    // 体：空中でいちばん高い（0.8 あたり）・前脚がついている間は前が沈む・後脚でけると前が上がる
+    const lift = Math.cos(TAU * (p - 0.8)) * 0.055 * amp;
+    const pitch = (0.045 * Math.cos(TAU * (p - 0.08)) - 0.02 * Math.cos(TAU * (p - 0.45))) * amp;
+    const rootY = 1.35 - 0.1 * amp + lift;
+    B.root.position.y = rootY; B.root.rotation.z = pitch;
     for (const L of LEGS) {
-      const q = (p - FOOT[L.n] + 1) % 1;
-      const A1 = L.fore ? 0.6 : 0.5, A2 = L.fore ? 0.55 : 0.62;    // 前へのばす角度・うしろへける角度
-      let a, mid, low;
-      if (q < STANCE) {                                   // 地面をけっている（脚はまっすぐ、前→うしろ）
-        const s = q / STANCE; a = A1 - (A1 + A2) * s; mid = 0; low = -0.35 * Math.sin(Math.PI * s);
-      } else {                                            // 空中で前へもどす（ひざをたたむ）
-        const s = (q - STANCE) / (1 - STANCE), f = Math.sin(Math.PI * Math.min(1, s * 1.15));
-        a = -A2 + (A1 + A2) * smooth(s); mid = L.fore ? -1.7 * f : 0.95 * f; low = (L.fore ? -0.9 : -0.7) * f;
+      const q = (p - FOOT[L.n] + 1) % 1, b0 = B[L.n + '0'], b1 = B[L.n + '1'], b2 = B[L.n + '2'];
+      const d0 = L.x + S * (L.fore ? 0.58 : 0.5);                   // 着地する場所（付け根より少し前）
+      let a, mid = 0, low, sh;
+      if (q < DUTY) {                                               // 地面についている：ひづめは止まったまま
+        const s = q / DUTY; sh = L.shift * (1 - 2 * s);
+        legIK(L, d0 - S * s, rootY, pitch, sh); a = IKO.a; low = IKO.low;
+        if (!L.fore) mid = 0.12 * Math.sin(Math.PI * s);            // 後脚は飛節も少し曲がる
+      } else {                                                      // 空中：ひざ（前）・飛節（後）をたたんで前へもどす
+        const s = (q - DUTY) / (1 - DUTY), f = Math.sin(Math.PI * Math.min(1, s * 1.12));
+        legIK(L, d0 - S, rootY, pitch, -L.shift); const aE = IKO.a, lE = IKO.low;
+        legIK(L, d0, rootY, pitch, L.shift); const aS = IKO.a, lS = IKO.low;
+        const e = smooth(s);
+        const back = Math.sin(Math.PI * Math.min(1, s / 0.3)), fwd = Math.sin(Math.PI * Math.max(0, Math.min(1, (s - 0.3) / 0.7)));
+        a = aE + (aS - aE) * e - (L.fore ? 0.22 : 0.3) * back * (s < 0.3 ? 1 : 0) + (L.fore ? 0.5 : 0.38) * fwd * fwd * P.reach;   // けったあと うしろへ流れ → 着地の前に大きく前へのばす
+        sh = -L.shift + 2 * L.shift * e;
+        mid = (L.fore ? -1.75 : 1.05) * f * P.fold;
+        low = lE + (lS - lE) * e + (L.fore ? -1.0 : -0.85) * f;
       }
-      B[L.n + '0'].rotation.z = a * amp; B[L.n + '1'].rotation.z = mid * amp; B[L.n + '2'].rotation.z = low * amp;
+      b0.rotation.z = a * w; b1.rotation.z = mid * w; b2.rotation.z = low * w;
+      b0.position.x = L.x + sh * w;                                 // 肩・腰の前後のうごき（骨の休みの位置は L.x）
     }
-    // 体：空中のときいちばん高い・前脚がつくと前がしずむ・首は前脚の着地で下がる
-    const lift = Math.cos(TAU * (p - 0.8)) * 0.09 * amp;
-    const pitch = -0.065 * Math.sin(TAU * (p - 0.2)) * amp;
-    B.root.position.y = 1.35 + lift - 0.04 * amp;
-    B.root.rotation.z = pitch;
-    B.neck.rotation.z = -0.17 * Math.sin(TAU * (p - 0.32)) * amp - 0.06 * amp;   // 首を大きくふって走る（前脚の着地で下がる）
-    B.head.rotation.z = 0.09 * Math.sin(TAU * (p - 0.32)) * amp + 0.05 * amp;
+    // 首と頭：前脚がついている間（0.3〜0.6）に下がり、後脚でけるとき上がる。頭は首と逆に少しうごいて、目線は前のまま
+    const nk = Math.sin(TAU * (p - 0.27));
+    B.neck.rotation.z = (-P.neckAmp * nk + P.neckSet) * amp;
+    B.head.rotation.z = (0.55 * P.neckAmp * nk + P.headSet) * amp;
     // たてがみ・しっぽ：体のうごきに少しおくれてついてくる（ばねのように）
     const pv = (pitch - d.pitch) / Math.max(dt, 1e-3); d.pitch = pitch;
     const k = 1 - Math.exp(-dt * 9);
     const tt = [-0.45 * amp + 0.05 + pv * 0.05, -0.3 * amp + pv * 0.04, -0.2 * amp + Math.sin(d.t * 9) * 0.06 * amp];   // マイナス＝しっぽが上がる
     for (let i = 0; i < 3; i++) { d.tail[i] += (tt[i] - d.tail[i]) * k; B['tail' + i].rotation.z = d.tail[i]; B['tail' + i].rotation.x = Math.sin(d.t * 6.5 + i) * 0.08 * amp; }
-    d.mane += ((Math.sin(d.t * 17) * 0.25 + pv * 0.03) * amp - d.mane) * k;
+    d.mane += ((Math.sin(TAU * p * 2) * 0.2 + pv * 0.03) * amp - d.mane) * k;
     B.mane.rotation.x = d.mane;
     // 騎手：馬よりゆれない（ひざでうける）。直線では体を前後にふって追う
-    d.jk.position.y = lift * 0.35;
+    d.jk.position.y = lift * 0.35 + (rootY - 1.35) * 0.9;
     // ゼッケンのゆれ：垂れている所ほど、うしろへなびいて、体の上下でぱたぱたする（画質「軽い」では動かさない）
     if (V.quality !== 'low' && d.cloth) {
       const A = d.cloth.geometry.attributes.position, R0 = GEO.cloth.attributes.position.array, Hh = GEO.cloth.hang, arr = A.array;
@@ -576,10 +626,20 @@
     for (let i = 0; i < n; i++) out.push({ x: a[i * 3] + (b[i * 3] - a[i * 3]) * w, lane: a[i * 3 + 1] + (b[i * 3 + 1] - a[i * 3 + 1]) * w, v: a[i * 3 + 2] + (b[i * 3 + 2] - a[i * 3 + 2]) * w });
     return out;
   };
+  // ---- 写真判定（2026-12-21 3代目）：ゴール板の真横から、鼻先とゴール線を見る ----
+  //  計算の x は「鼻先」の位置。馬の形は胴のまん中が原点なので、写真判定のときだけ NOSE m うしろに置いて、鼻先＝x にぴったり合わせる
+  const NOSE = 1.78;
+  let photoIdx = null, lastSt = null;
+  V.photo = idx => { photoIdx = idx && idx.length ? idx.slice() : null; snapCam = true; };
+  V.setClock = t => { clockT = t; };
+  // 馬 i の鼻先（またはゴール線の上）が画面のどこか（CSS の px）。写真判定の番号札とゴール線に使う
+  const SP = new THREE.Vector3();
+  V.screenAt = function (x, lane, y) { const p = pos(startU + x, lane); SP.set(p.x, y, p.z).project(camera); return { x: (SP.x + 1) / 2 * W, y: (1 - SP.y) / 2 * H, front: SP.z < 1 }; };
+  V.nose = i => lastSt ? V.screenAt(lastSt[i].x, lastSt[i].lane, 1.75) : null;
   V.place = function (dt) {
-    const st = V.state(Math.max(0, clockT));
+    const st = V.state(Math.max(0, clockT)); lastSt = st;
     st.forEach((s, i) => {
-      const g = horses[i]; pos(startU + s.x, s.lane, P);
+      const g = horses[i]; pos(startU + s.x - (photoIdx ? g.userData.nose : 0), s.lane, P);
       g.position.set(P.x, 0, P.z); g.rotation.y = Math.atan2(-P.tz, P.tx);
       g.userData.push = res.D - s.x < 420 && clockT > 0;   // 直線は騎手が追う
       animHorse(g, clockT > 0 ? s.v : 0, dt);
@@ -591,10 +651,12 @@
   //  ・どのカットにするかは「時間」と「先頭の残り距離」だけで決める（同じ時間なら同じ絵。G.seek でたしかめられる）
   //  ・カットが変わるときはパッと切りかえ、カットの中では馬についていく
   //  道中：先頭集団 → 中団 → 後方 → 正面 → 上空 を 6.5 秒ずつ。3〜4コーナーは高い所から。直線は横から並走 → 残り 260m から正面寄り
-  const SHOTS = { gate: 'スタート', lead: '先頭集団', pack: '中団', rear: '後方', head: '正面から', heli: '上空から', corner: '3〜4コーナー', stretch: '最後の直線', front: 'ゴール前', win: '1着', side: '横から', top: '上から' };
+  const SHOTS = { gate: 'スタート', lead: '先頭集団', pack: '中団', rear: '後方', head: '正面から', heli: '上空から', corner: '3〜4コーナー', stretch: '最後の直線', front: 'ゴール前', win: '1着', photo: '写真判定', side: '横から', top: '上から' };
   const ROUND = ['lead', 'pack', 'rear', 'head', 'heli'];
   let lastShot = '', baseFov = 45;
+  const SV0 = new THREE.Vector3(), SV1 = new THREE.Vector3(), SV2 = new THREE.Vector3();   // 画面の向きを測る入れもの（毎コマ作らない）
   function pickShot(left) {
+    if (photoIdx) return 'photo';
     if (camMode === 1) return 'side';
     if (camMode === 2) return 'top';
     if (clockT < 3) return 'gate';
@@ -623,6 +685,10 @@
       case 'stretch': { cp = at(front - 2, 26); lk = at(front - 6, 4); py = 5.5; fov = 0.72; break; }
       case 'front': { cp = at(front + 20, 17); lk = at(front - 3, 5); py = 3.4; fov = 0.62; break; }
       case 'win': { const w = res.order[0], x = st[w].x; cp = at(x + 4, st[w].lane + 14); lk = at(x, st[w].lane); py = 3.5; fov = 0.8; break; }
+      case 'photo': {                                   // ゴール線の真上・外がわから真横に見る（望遠）
+        let l0 = 1e9, l1 = -1e9; for (const i of photoIdx) { l0 = Math.min(l0, st[i].lane); l1 = Math.max(l1, st[i].lane); }
+        const dist = l1 - l0 + 15; cp = at(D, l1 + 15); lk = at(D, (l0 + l1) / 2); py = 6.5; ly = 1.2;   // 少し上から見下ろす＝内がわの馬が上にずれて見える
+        fov = Math.min(1, 2 * Math.atan(2.4 / dist) * 180 / Math.PI / baseFov); break; }
       case 'side': { const x = avgX(0, 5); cp = at(x + 4, 34); lk = at(x + 2, 5); py = 8.5; break; }
       default: { const x = avgX(0, 5); cp = at(x, 8); cp.z += 0.1; lk = at(x, 8); py = 140; }   // top
     }
@@ -633,7 +699,14 @@
     snapCam = false;
     const f = baseFov * fov; if (Math.abs(camera.fov - f) > 0.01) { camera.fov = f; camera.updateProjectionMatrix(); }
     camera.position.copy(camPos); camera.lookAt(camLook);
-    return { lead, sorted, left, shot: SHOTS[shot] };
+    // 2026-12-21（3代目）隊列マップ用：馬群のまん中が画面でどっちへ進んで見えるか（sx）と、外がわが画面の上・下どっちに見えるか（oy）
+    camera.updateMatrixWorld();
+    const mid = st[sorted[n >> 1]], ml = mid.lane, mx = mid.x;
+    const p0 = at(mx, ml), pf = at(mx + 4, ml), po = at(mx, ml + 4);
+    SV0.set(p0.x, 1.2, p0.z).project(camera); SV1.set(pf.x, 1.2, pf.z).project(camera); SV2.set(po.x, 1.2, po.z).project(camera);
+    const fx = (SV1.x - SV0.x) * camera.aspect, fy = SV1.y - SV0.y, ox = (SV2.x - SV0.x) * camera.aspect, oy = SV2.y - SV0.y;
+    const fl = Math.hypot(fx, fy) || 1, ol = Math.hypot(ox, oy) || 1;
+    return { lead, sorted, left, shot: SHOTS[shot], sx: fx / fl, oy: oy / ol };
   }
   V.setSpeed = s => speed = s;
   V.cam = () => { camMode = (camMode + 1) % 3; snapCam = true; return ['おまかせ', '横から', '上から'][camMode]; };
@@ -666,6 +739,23 @@
   V.seek = function (t) { clockT = t; snapCam = true; const st = V.place(0.016); const info = director(st, 0.016); renderer.render(scene, camera); if (onTick) onTick({ t: clockT, st, ...info, calls: renderer.info.render.calls, ms: msAvg }); return info; };
   V.bench = function (n) { const t0 = performance.now(); for (let k = 0; k < n; k++) { clockT += 1 / 60; const st = V.place(1 / 60); director(st, 1 / 60); renderer.render(scene, camera); } renderer.getContext().finish(); return (performance.now() - t0) / n; };
   // テスト用：i 番の馬を横から近くで描く（side＝横からの向き）
+  // テスト用（2026-12-21）：馬 i が t0〜t1 秒のあいだ、地面についている脚のひづめが何 cm すべったか・地面から何 cm 浮いたか
+  V.hoofTest = function (i, t0, t1) {
+    const g = horses[i], d = g.userData, HV = new THREE.Vector3(), out = { slip: [], lift: [], air: 0, n: 0 };
+    const cur = {}; let lastP = -1;
+    for (let t = t0; t < t1; t += 1 / 120) {
+      clockT = t; V.place(1 / 120); g.updateMatrixWorld(true);
+      const p = d.phase; let ground = 0;
+      for (const L of LEGS) {
+        const q = (p - FOOT[L.n] + 1) % 1; d.B[L.n + '2'].localToWorld(HV.set(0, -L.fet, 0));
+        if (q < DUTY) { ground++; const c = cur[L.n] || (cur[L.n] = { x0: HV.x, z0: HV.z, m: 0, y: 0 }); c.m = Math.max(c.m, Math.hypot(HV.x - c.x0, HV.z - c.z0)); c.y = Math.max(c.y, Math.abs(HV.y)); }
+        else if (cur[L.n]) { out.slip.push(cur[L.n].m * 100); out.lift.push(cur[L.n].y * 100); cur[L.n] = null; }
+      }
+      out.n++; if (!ground) out.air++;
+    }
+    const st = a => a.length ? { avg: +(a.reduce((x, y) => x + y, 0) / a.length).toFixed(1), max: +Math.max(...a).toFixed(1) } : null;
+    return { slipCm: st(out.slip), liftCm: st(out.lift), airPct: +(100 * out.air / out.n).toFixed(0), P: d.P };
+  };
   V.closeup = function (i, t, side, dist, solo, cy) { V.seek(t); const g = horses[i]; const d = dist || 6, a = g.rotation.y + (side || 0);   // solo：ほかの馬をかくす（写真・テスト用）
     horses.forEach(o => o.visible = !solo || o === g);
     camera.position.set(g.position.x + Math.sin(a) * d, cy || 1.6, g.position.z + Math.cos(a) * d); camera.lookAt(g.position.x, 1.2, g.position.z); renderer.render(scene, camera);
