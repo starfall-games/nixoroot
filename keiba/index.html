@@ -67,10 +67,12 @@
   #hOrder { top:calc(env(safe-area-inset-top) + 6px); left:6px; right:110px; display:flex; flex-wrap:wrap; gap:2px; }
   #hOrder span { width:22px; height:22px; border-radius:4px; font-size:12px; font-weight:800; display:flex; align-items:center; justify-content:center; border:1px solid #0006; }
   #hPerf { top:calc(env(safe-area-inset-top) + 6px); right:6px; font:11px monospace; background:#0008; padding:3px 6px; border-radius:6px; text-align:right; }
-  #hInfo { top:calc(env(safe-area-inset-top) + 34px); left:6px; background:#000a; padding:4px 8px; border-radius:8px; font-size:12px; }
+  #hOrder { display:none !important; }   /* 2026-12-21：上の順位の帯はやめて、下の「隊列マップ」にした */
+  #pbar { position:absolute; left:142px; right:8px; bottom:calc(env(safe-area-inset-bottom) + 50px); height:68px; width:calc(100% - 150px); pointer-events:none; }
+  #hInfo { top:calc(env(safe-area-inset-top) + 6px); left:6px; background:#000a; padding:4px 8px; border-radius:8px; font-size:12px; }
   #hInfo b { font-size:16px; color:var(--acc); }
-  #mini { position:absolute; left:6px; bottom:calc(env(safe-area-inset-bottom) + 6px); width:150px; height:90px; background:#0009; border-radius:10px; }
-  #hCap { bottom:calc(env(safe-area-inset-bottom) + 64px); left:50%; transform:translateX(-50%); background:#000b; padding:6px 14px; border-radius:20px; font-weight:700; font-size:15px; white-space:nowrap; max-width:94%; overflow:hidden; text-overflow:ellipsis; opacity:0; transition:opacity .3s; }
+  #mini { position:absolute; left:6px; bottom:calc(env(safe-area-inset-bottom) + 6px); width:128px; height:77px; background:#0009; border-radius:10px; }
+  #hCap { bottom:calc(env(safe-area-inset-bottom) + 124px); left:50%; transform:translateX(-50%); background:#000b; padding:6px 14px; border-radius:20px; font-weight:700; font-size:15px; white-space:nowrap; max-width:94%; overflow:hidden; text-overflow:ellipsis; opacity:0; transition:opacity .3s; }
   #hBtns { position:absolute; right:6px; bottom:calc(env(safe-area-inset-bottom) + 6px); display:flex; gap:6px; }
   #hBtns button { background:#000a; padding:9px 11px; font-size:13px; border-top:1px solid #fff4; box-shadow:0 2px 0 #000; backdrop-filter:blur(3px); }
   /* ③ レース中の「自分の馬券」パネル（右がわ・開け閉めできる） */
@@ -160,8 +162,7 @@
   .ped { display:grid; grid-template-columns:1fr 1fr; gap:4px; font-size:12px; } .ped div { background:#203427; border-radius:6px; padding:5px; }
   @media (max-width: 500px) {   /* 縦向きのスマホ：順位の帯が2だんになっても、残り距離とかさならないように */
     #hOrder span { width:19px; height:19px; font-size:10.5px; }
-    #hInfo { top:calc(env(safe-area-inset-top) + 50px); }
-    #hCap { bottom:calc(env(safe-area-inset-bottom) + 104px); font-size:13px; }
+    #hCap { bottom:calc(env(safe-area-inset-bottom) + 124px); font-size:13px; }
   }
 </style>
 </head>
@@ -218,6 +219,7 @@
   <div class="hud" id="hPerf"></div>
   <div class="hud" id="hInfo"></div>
   <canvas id="mini" width="300" height="180"></canvas>
+  <canvas id="pbar"></canvas>
   <div class="hud" id="hCap"></div>
   <div class="hud" id="hShot"></div>
   <div id="hBets"></div>
@@ -466,7 +468,7 @@ let raf = 0, said = {}, lastFrame = 0, frameMs = 16, RACEBETS = [], betsTick = 0
 function startRace() {
   show('race'); V3D.resize();
   // ③ レース中に見る自分の馬券（結果の画面で S.pending が消えても、リプレイで見られるようにコピーしておく）
-  RACEBETS = S.pending && S.pending.raceNo === S.raceNo ? S.pending.bets.map(b => ({ ...b })) : [];
+  RACEBETS = S.pending && S.pending.raceNo === S.raceNo ? S.pending.bets.map(b => ({ ...b })) : [];  PB.mine = null;
   $('hBets').classList.toggle('off', !S.opt.betPanel); $('hShot').classList.toggle('wide', !S.opt.betPanel);
   said = {};
   V3D.load(CARD.race, CARD.field, RESULT, { end: () => setTimeout(showResult, 600), tick: onTick });
@@ -479,7 +481,7 @@ function startRace() {
 function onTick(o) {
   const f = CARD.field, D = RESULT.D;
   // 順位の帯
-  $('hOrder').innerHTML = o.sorted.map(i => `<span style="background:${KB.WAKU_COLORS[f[i].waku - 1]};color:${[1, 5].includes(f[i].waku) ? '#111' : '#fff'}">${i + 1}</span>`).join('');
+  drawPosBar(o);
   $('hPerf').innerHTML = `${frameMs.toFixed(1)}ms<br>${o.calls}回`;
   if (o.shot) { $('hShot').textContent = '📺 ' + o.shot; }
   if (S.opt.betPanel && (++betsTick % 6 === 0 || o.t < 0.1)) drawRaceBets(o);   // 6コマに1回で十分（軽くするため）
@@ -516,6 +518,46 @@ $('bBetsT').onclick = () => { S.opt.betPanel = !S.opt.betPanel; save(); $('hBets
 // ⑤ 縦のまま見る（このタブのあいだだけ）
 $('bPortrait').onclick = () => { document.body.classList.add('portraitOK'); try { sessionStorage.setItem('keiba-portrait-ok', '1'); } catch (e) { } };
 try { if (sessionStorage.getItem('keiba-portrait-ok')) document.body.classList.add('portraitOK'); } catch (e) { }
+// ---- 隊列マップ（2026-12-21）：馬番の丸を、走っている位置どおりにならべる。左＝うしろ・右＝先頭、下＝内ラチがわ・上＝外 ----
+// 自分が馬券を買った馬（と自分の馬）は、金色のふちが光る。はばは「先頭〜最後」に合わせて、ゆっくりのび縮みする
+let PB = { span: 30, mine: null };
+function drawPosBar(o) {
+  const c = $('pbar'), dpr = Math.min(2, devicePixelRatio || 1), W = Math.round(c.clientWidth * dpr), H = Math.round(c.clientHeight * dpr);
+  if (!W || !H) return;
+  if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
+  if (!PB.mine || o.t < 0.05) { PB.mine = new Set(); RACEBETS.forEach(b => b.sel.forEach(i => PB.mine.add(i))); CARD.field.forEach((h, i) => { if (h.own) PB.mine.add(i); }); }
+  const g = c.getContext('2d'), st = o.st, f = CARD.field, n = st.length;
+  g.clearRect(0, 0, W, H);
+  g.fillStyle = 'rgba(0,0,0,0.3)'; g.beginPath(); g.roundRect ? g.roundRect(0, 0, W, H, 10 * dpr) : g.rect(0, 0, W, H); g.fill();
+  let lead = -1e9, last = 1e9, minLane = 1e9, maxLane = -1e9;
+  for (const s of st) { lead = Math.max(lead, s.x); last = Math.min(last, s.x); minLane = Math.min(minLane, s.lane); maxLane = Math.max(maxLane, s.lane); }
+  const lw = Math.max(3.5, maxLane - minLane);   // 内〜外のはば（いちばん内の馬が下のはし）
+  const want = Math.max(14, Math.min(90, lead - last + 2));
+  PB.span += (want - PB.span) * (want > PB.span ? 0.2 : 0.03);   // 広がるときは早く、ちぢむときはゆっくり
+  const r = Math.min(H * 0.16, 10.5 * dpr), x0 = r + 16 * dpr, x1 = W - r - 22 * dpr, y0 = r + 3 * dpr, y1 = H - r - 3 * dpr;
+  const X = s => x1 - (lead - s.x) / PB.span * (x1 - x0), Y = s => y1 - Math.min(1, (s.lane - minLane) / lw) * (y1 - y0);
+  // 内・外の字と、先頭の向きの矢印
+  g.fillStyle = 'rgba(255,255,255,0.55)'; g.font = `${9 * dpr}px sans-serif`; g.textAlign = 'left'; g.textBaseline = 'middle';
+  g.fillText('外', 3 * dpr, y0); g.fillText('内', 3 * dpr, y1);
+  g.beginPath(); g.moveTo(W - 14 * dpr, H / 2 - 7 * dpr); g.lineTo(W - 5 * dpr, H / 2); g.lineTo(W - 14 * dpr, H / 2 + 7 * dpr); g.fillStyle = 'rgba(255,255,255,0.75)'; g.fill();
+  const order = [...Array(n).keys()].sort((a, b) => st[a].x - st[b].x);   // うしろの馬から描く（先頭が上にのる）
+  g.font = `900 ${Math.round(r * 1.15)}px sans-serif`; g.textAlign = 'center';
+  const glow = 0.6 + 0.4 * Math.sin(performance.now() / 180);
+  const placed = [], gap = r * 1.75;
+  for (const i of [...order].reverse()) {             // 先頭から場所を決める：前の丸に重なりすぎたら、1だん外（上）へずらす
+    const x = Math.max(r, X(st[i])), y00 = Y(st[i]);
+    const hit = yy => placed.reduce((a, p) => a + (Math.abs(p[0] - x) < gap && Math.abs(p[1] - yy) < gap * 0.92 ? 1 : 0), 0);
+    let y = y00, best = 1e9;
+    for (const k of [0, -1, 1, -2, 2, -3, 3]) { const yy = Math.max(y0, Math.min(y1, y00 + k * gap * 0.92)), h = hit(yy); if (h < best) { best = h; y = yy; } if (!h) break; }
+    placed.push([x, y]); PB[i] = [x, y];
+  }
+  for (const i of order) {
+    const s = st[i], [x, y] = PB[i], wk = f[i].waku, col = KB.WAKU_COLORS[wk - 1];
+    if (PB.mine.has(i)) { g.beginPath(); g.arc(x, y, r + 3.5 * dpr, 0, 7); g.fillStyle = `rgba(255,214,64,${glow})`; g.fill(); }
+    g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = col; g.fill(); g.lineWidth = 1.2 * dpr; g.strokeStyle = wk === 1 ? '#555' : 'rgba(0,0,0,0.6)'; g.stroke();
+    g.fillStyle = [1, 5].includes(wk) ? '#111' : '#fff'; g.fillText(i + 1, x, y + r * 0.06);
+  }
+}
 function drawMini(st) {
   const c = $('mini'), g = c.getContext('2d'), T = RESULT.track, sc = Math.min(c.width / (T.L + 2 * T.R + 40), c.height / (2 * T.R + 40));
   g.clearRect(0, 0, c.width, c.height);
@@ -523,7 +565,7 @@ function drawMini(st) {
   g.strokeStyle = '#5c9'; g.lineWidth = 14 / sc * sc; g.beginPath();
   for (let u = 0; u <= T.C; u += 30) { const p = V3D.pos(u, 6); u ? g.lineTo(p.x, p.z) : g.moveTo(p.x, p.z); } g.closePath(); g.stroke();
   const gp = V3D.pos(0, 0); g.fillStyle = '#fff'; g.fillRect(gp.x - 3, gp.z - 18, 6, 22);
-  st.forEach((s, i) => { const p = V3D.pos(RESULT.startU + s.x, s.lane); g.fillStyle = KB.WAKU_COLORS[CARD.field[i].waku - 1]; g.beginPath(); g.arc(p.x, p.z, 5 / sc, 0, 7); g.fill(); g.strokeStyle = '#000'; g.lineWidth = 1 / sc; g.stroke(); });
+  st.forEach((s, i) => { const p = V3D.pos(RESULT.startU + s.x, s.lane); g.fillStyle = KB.WAKU_COLORS[CARD.field[i].waku - 1]; g.beginPath(); g.arc(p.x, p.z, 9 / sc, 0, 7); g.fill(); g.strokeStyle = '#000'; g.lineWidth = 2 / sc; g.stroke(); });
   g.restore();
 }
 $('bSpd').onclick = () => { const s = { '×1': 2, '×2': 4, '×4': 1 }[$('bSpd').textContent]; V3D.setSpeed(s); $('bSpd').textContent = '×' + s; };
