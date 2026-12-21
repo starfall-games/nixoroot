@@ -41,6 +41,7 @@
   .hn { font-weight:700; font-size:14px; } .hs { font-size:10.5px; color:var(--sub); }
   .od { text-align:right; font-weight:700; } .od small { display:block; font-weight:400; font-size:10px; color:var(--sub); }
   tr.sel td { background:#3a3410; } .mark { font-size:11px; font-weight:800; color:#2b1e00; background:var(--acc); border-radius:50%; width:20px; height:20px; display:inline-flex; align-items:center; justify-content:center; }
+  #cView { display:none; } .hs i { font-style:normal; } .vBx, .vJx { display:none; }   /* 広い画面では全部出すので、切りかえはいらない */
   .info { padding:4px 7px; font-size:14px; background:#24382a; min-width:38px; min-height:38px; }   /* スマホで押しやすく */
   #betbar { position:sticky; bottom:0; background:#0b150e; border-top:2px solid var(--line); padding:8px 4px 4px; margin:8px -10px 0; }
   @media (max-height: 600px) { #betbar { position:static; } }   /* 横向きのスマホでは、馬券の場所が出馬表をかくさないように */
@@ -109,10 +110,34 @@
     #card.on { display:grid; grid-template-columns:minmax(0,1fr) 300px; column-gap:10px; align-items:start; }
     #card > * { grid-column:1; }
     #card > #betbar { grid-column:2; grid-row:1 / 99; position:sticky; top:0; margin:0; max-height:calc(100vh - 16px); overflow:auto; border:2px solid var(--line); border-radius:12px; }
+    /* 2026-12-21：スクロールしなくても全部の馬が見えるように、2れつ・1頭を小さく。下の行の情報はボタンで切りかえ */
+    #card.on { padding-top:calc(env(safe-area-inset-top) + 4px); }
+    #card > .row:first-child { margin:0 0 3px !important; } #card > .row:first-child button { padding:4px 10px; font-size:12px; }
+    #card .rhead { padding:4px 10px; margin-bottom:4px; display:flex; align-items:baseline; gap:8px; cursor:pointer; } #card .rhead h2 { font-size:15px; white-space:nowrap; } #card .rhead .c { font-size:11px; margin:0; flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    #card .rhead.open { display:block; } #card .rhead.open .c { white-space:normal; }   /* タップで全部見られる */
+    #card > p.note { display:none; }
+    #cView { display:flex; margin:0; padding:0; overflow:visible; gap:4px; } #cView button { padding:4px 8px; font-size:12px; }
+    #tCard tbody { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); grid-auto-flow:column; grid-template-rows:repeat(var(--rows,9),auto); column-gap:6px; }
+    #tCard tr { display:flex; align-items:center; border-bottom:1px solid var(--line); min-height:30px; min-width:0; }
+    #tCard td { display:block; border:0; padding:1px 2px; }
+    #tCard td:nth-child(2) { width:18px; padding:0; } #tCard td.nm { flex:1; min-width:0; }
+    #tCard .wk { width:20px; height:20px; font-size:11px; } #tCard .mark { width:16px; height:16px; font-size:10px; }
+    #tCard .hn, #tCard .hs { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } #tCard .hn { font-size:12.5px; line-height:1.2; } #tCard .hs { font-size:10px; line-height:1.25; }
+    #tCard td:nth-child(4) { font-size:12px !important; width:16px; padding:0; } #tCard .od { font-size:12.5px; min-width:40px; line-height:1.1; } #tCard .od small { font-size:9px; }
+    #tCard .info { min-width:26px; min-height:26px; padding:0 4px; font-size:12px; }
+    #tCard .hs i { font-style:normal; } #card.vB .vBx, #card.vJ .vJx { display:inline; } #tCard .sep { display:none; }
+    #card.vA #tCard .vB, #card.vA #tCard .vJ, #card.vJ #tCard .vA, #card.vJ #tCard .vB, #card.vB #tCard .vA, #card.vB #tCard .vJ { display:none; }
+    #tCard td:nth-child(2):empty { display:none; }
     #home h1 { margin-top:14px; font-size:28px; }
     .bigbtn { margin:8px auto; padding:12px; }
     #result.on { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); column-gap:12px; align-items:start; }
     #result > * { grid-column:1; } #result > #sTable { grid-column:2; grid-row:1 / 99; }
+  }
+  @media (orientation: landscape) and (max-height: 560px) and (max-width: 760px) {
+    #card.on { grid-template-columns:minmax(0,1fr) 236px; column-gap:6px; padding-left:6px; padding-right:6px; }
+    #card > .row:first-child > span { font-size:11px; }
+    #tCard .info { min-width:22px; min-height:24px; padding:0 2px; font-size:11px; } #tCard .od { min-width:36px; font-size:12px; }
+    #bType button { padding:8px 10px; font-size:13px; } #bAmt button { min-width:44px; padding:8px 6px; font-size:13px; }
   }
   /* 結果 */
   table.res { width:100%; border-collapse:collapse; font-size:12px; }
@@ -158,7 +183,7 @@
 
 <!-- ============ 出馬表と馬券 ============ -->
 <div id="card" class="scr">
-  <div class="row" style="justify-content:space-between;margin:0 0 6px"><button id="bBack">← もどる</button><span>コイン <span class="coins" id="cCoins">0</span></span></div>
+  <div class="row" style="justify-content:space-between;margin:0 0 6px"><button id="bBack">← もどる</button><div class="chips" id="cView"><button data-v="A" class="on">📋 脚質・適性</button><button data-v="J">🏇 騎手</button><button data-v="B">🧬 血統</button></div><span>コイン <span class="coins" id="cCoins">0</span></span></div>
   <div class="rhead" id="rHead"></div>
   <div id="oddsWait" class="note">オッズを計算中…（このレースを裏で何百回も走らせています）<div class="prog"><i id="oddsBar"></i></div></div>
   <table class="card" id="tCard"></table>
@@ -339,17 +364,23 @@ const aptChip = l => `<span class="apt apt${l}">${l}</span>`;
 function paddock(i) { const R = KB.rng(S.raceNo * 97 + i); const c = RESULT.cond[i] + R.n() * 0.45; return c > 0.45 ? '◎' : c > 0 ? '○' : c > -0.45 ? '△' : '−'; }
 function drawCard() {
   const f = CARD.field;
+  $('tCard').style.setProperty('--rows', Math.ceil(f.length / 2));
   $('tCard').innerHTML = f.map((h, i) => {
     const k = picks.indexOf(i);
     return `<tr data-i="${i}" class="${k >= 0 ? 'sel' : ''} ${h.own ? 'own' : ''}">
       <td>${wakuSpan(h)}</td>
       <td>${k >= 0 ? `<span class="mark">${bmode === 'normal' && KB.BET_TYPES.find(b => b.id === btype).ordered && KB.BET_TYPES.find(b => b.id === btype).k > 1 ? '①②③'[k] : '✓'}</span>` : ''}</td>
-      <td><div class="hn">${h.name}${h.own ? '<span class="ownb">自分の馬</span>' : ''}</div><div class="hs">${h.sex || ''}${h.birth ? ' ' + h.birth + '年生' : ''}・父 ${h.sireName || '?'}・${h.jockey.name}・${h.style} 適性${aptChip(APT[i] || 'C')}</div></td>
+      <td class="nm"><div class="hn">${h.name}${h.own ? '<span class="ownb">自分の馬</span>' : ''}</div><div class="hs"><span class="vA">${h.style} 適性${aptChip(APT[i] || 'C')}・</span><span class="vA">${h.sex || ''}${h.birth ? ' ' + h.birth + '年生' : ''}</span><span class="vB"><i class="sep">・</i>父 ${h.sireName || '?'}<i class="vBx">・母 ${h.damName || '?'}</i></span><span class="vJ"><i class="sep">・</i>${h.jockey.name}<i class="vJx">（うで ${h.jockey.skill}）</i></span></div></td>
       <td style="font-size:15px;text-align:center">${paddock(i)}</td>
       <td class="od">${ODDS ? ODDS.win[i].toFixed(1) : '…'}<small>${ODDS ? ODDS.popRank[i] + '番人気' : ''}</small></td>
       <td><button class="info" data-info="${i}">ⓘ</button></td></tr>`;
   }).join('');
 }
+$('rHead').onclick = () => $('rHead').classList.toggle('open');
+let CVIEW = 'A';
+$('cView').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; CVIEW = b.dataset.v; setCView(); };
+function setCView() { const c = $('card'); c.classList.remove('vA', 'vJ', 'vB'); c.classList.add('v' + CVIEW); $('cView').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === CVIEW)); }
+setCView();
 $('tCard').onclick = e => {
   const ib = e.target.closest('[data-info]'); if (ib) return showHorse(+ib.dataset.info);
   const tr = e.target.closest('tr'); if (!tr || !ODDS || S.pending) return;

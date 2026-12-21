@@ -138,8 +138,44 @@
     const TORSO = [   // [x, 上, 下, 横の半分]
       [-1.0, 1.56, 1.40, 0.07], [-0.93, 1.64, 1.2, 0.2], [-0.78, 1.68, 1.1, 0.27], [-0.55, 1.66, 1.08, 0.29], [-0.3, 1.61, 1.1, 0.28],
       [-0.05, 1.6, 1.06, 0.29], [0.2, 1.62, 1.0, 0.29], [0.42, 1.68, 0.98, 0.27], [0.6, 1.66, 1.02, 0.23], [0.76, 1.56, 1.06, 0.18], [0.86, 1.44, 1.14, 0.11], [0.9, 1.36, 1.24, 0.04]];
-    const torso = loft(TORSO.map(r => ({ c: [r[0], (r[1] + r[2]) / 2, 0], a: (r[1] - r[2]) / 2, b: r[3], p: 2.3 })), 18, 'x', 3);
-    push(torso, () => [[R, 1]], () => 0);
+    const torso = loft(TORSO.map(r => ({ c: [r[0], (r[1] + r[2]) / 2, 0], a: (r[1] - r[2]) / 2, b: r[3], p: 2.3 })), V.quality === 'low' ? 16 : 24, 'x', V.quality === 'low' ? 2 : 3);   // 画質「軽い」は形をあらく
+    // ---- 筋肉（2026-12-21）：肩・前脚の上・おしり・太もものもり上がりと、その間のみぞ ----
+    // 体の表面を外へ（みぞは内へ）おす。もり上がった所は明るく、みぞは暗くして「筋肉のかげ」を出す
+    const g2 = (x, y, cx, cy, rx, ry, ang) => { const c = Math.cos(ang || 0), s2 = Math.sin(ang || 0), dx = x - cx, dy = y - cy, u = (dx * c + dy * s2) / rx, v = (-dx * s2 + dy * c) / ry; return Math.exp(-(u * u + v * v)); };
+    const MUS = [   // [x, y, 横の半径, 縦の半径, かたむき, 高さ(m)]
+      [0.56, 1.42, 0.24, 0.085, -0.98, 0.026],   // 肩（肩甲骨のまわり）：き甲から前下へななめ
+      [0.5, 1.16, 0.1, 0.085, 0, 0.032],         // 前脚の上のうしろ（ひじの上の大きい筋肉）
+      [0.75, 1.22, 0.07, 0.08, 0, 0.022],        // 肩の先
+      [0.37, 1.13, 0.045, 0.12, 0.2, -0.02],     // ひじのうしろのくぼみ
+      [0.62, 1.31, 0.03, 0.14, -0.98, -0.012],   // 肩の筋肉のさかい目
+      [-0.66, 1.56, 0.2, 0.1, 0, 0.022],         // おしりの上（でん部）
+      [-0.84, 1.28, 0.1, 0.21, 0.15, 0.036],     // 太もものうしろ（大きい筋肉）
+      [-0.52, 1.2, 0.09, 0.1, 0, 0.03],          // ひざの前（太ももの前）
+      [-0.69, 1.26, 0.025, 0.2, 0.1, -0.02],     // 太ももの筋肉のさかい目（みぞ）
+      [-0.38, 1.32, 0.08, 0.07, 0, -0.014],      // わき腹のくぼみ
+    ];
+    const muscle = (x, y, z, nx, ny, nz) => {
+      const lat = sm(0.15, 0.65, Math.abs(nz)); let d = 0;
+      for (const m of MUS) d += m[5] * g2(x, y, m[0], m[1], m[2], m[3], m[4]);
+      d *= lat * 1.5;
+      if (nx > 0.3) d += (0.02 * (g2(Math.abs(z), y, 0.075, 1.16, 0.05, 0.12) - 0.6 * g2(z, y, 0, 1.16, 0.022, 0.14))) * sm(0.3, 0.8, nx);   // 胸の左右のふくらみ
+      return d;
+    };
+    const tpA = torso.attributes.position, tnA = torso.attributes.normal, TD = [];
+    for (let i = 0; i < tpA.count; i++) {
+      const x = tpA.getX(i), y = tpA.getY(i), z = tpA.getZ(i), nx = tnA.getX(i), ny = tnA.getY(i), nz = tnA.getZ(i), d = muscle(x, y, z, nx, ny, nz);
+      tpA.setXYZ(i, x + nx * d, y + ny * d, z + nz * d); TD.push(d);
+    }
+    torso.computeVertexNormals();
+    const shoulderW = (x, y) => 0.35 * g2(x, y, 0.55, 1.32, 0.17, 0.2), thighW = (x, y) => 0.35 * g2(x, y, -0.72, 1.3, 0.2, 0.22);
+    const tBase = P.length / 3;
+    push(torso, (x, y, z) => {                           // 肩・太ももは、脚の骨にも少しついて動く（走ると筋肉のかげが動く）
+      const ws = shoulderW(x, y) * sm(0.03, 0.15, Math.abs(z)), wt = thighW(x, y) * sm(0.03, 0.15, Math.abs(z));
+      if (ws > 0.02) return [[LEGS[z > 0 ? 0 : 1].b0, ws], [R, 1 - ws]];
+      if (wt > 0.02) return [[LEGS[z > 0 ? 2 : 3].b0, wt], [R, 1 - wt]];
+      return [[R, 1]];
+    }, () => 0);
+    for (let i = 0; i < TD.length; i++) SH[tBase + i] *= Math.max(0.7, Math.min(1.25, 1 + TD[i] * 5));
     HORSE_TORSO = TORSO;
     // ---- 首：つけ根は太くて縦に長い。上はゆるい弓なり（たてがみの線） ----
     const nk = BI.neck, hd = BI.head;
@@ -169,9 +205,9 @@
     LEGS.forEach((L, k) => {
       const z = L.z, F = L.fore, sock = 4 + k, low = 8 + k;
       const S = F ? [   // [x, y, 前後の半分, 横の半分]
-        [0.5, 1.3, 0.17, 0.12], [0.55, 1.1, 0.13, 0.1], [0.55, 0.95, 0.1, 0.075], [0.54, 0.82, 0.07, 0.055], [0.54, 0.76, 0.068, 0.058], [0.54, 0.68, 0.05, 0.043],
+        [0.5, 1.3, 0.17, 0.12], [0.55, 1.1, 0.145, 0.11], [0.55, 0.95, 0.115, 0.085], [0.54, 0.82, 0.07, 0.055], [0.54, 0.76, 0.068, 0.058], [0.54, 0.68, 0.05, 0.043],
         [0.54, 0.45, 0.046, 0.038], [0.54, 0.37, 0.058, 0.048], [0.55, 0.3, 0.05, 0.042], [0.58, 0.2, 0.043, 0.04], [0.6, 0.15, 0.05, 0.05]]
-        : [[-0.5, 1.36, 0.24, 0.16], [-0.6, 1.12, 0.2, 0.13], [-0.66, 0.98, 0.12, 0.085], [-0.69, 0.84, 0.08, 0.06], [-0.69, 0.75, 0.075, 0.055], [-0.67, 0.66, 0.055, 0.043],
+        : [[-0.5, 1.36, 0.24, 0.16], [-0.6, 1.12, 0.21, 0.14], [-0.67, 0.98, 0.13, 0.09], [-0.69, 0.84, 0.08, 0.06], [-0.69, 0.75, 0.075, 0.055], [-0.67, 0.66, 0.055, 0.043],
           [-0.66, 0.45, 0.05, 0.04], [-0.66, 0.37, 0.06, 0.05], [-0.65, 0.3, 0.05, 0.043], [-0.62, 0.2, 0.044, 0.04], [-0.6, 0.15, 0.05, 0.05]];
       const g = loft(S.map(r => ({ c: [r[0], r[1], z * (r[1] > 1 ? 0.85 : 1)], a: r[2], b: r[3], p: 2 })), 9, 'y');
       push(g, (x, y) => {
@@ -191,43 +227,85 @@
     return HORSE_GEO;
   }
   let HORSE_TORSO = null;
-  // ---- ゼッケン（2026-12-19）：鞍の下にかけた布。背中の形にそって曲がり、両わきは下に垂れて、走るとゆれる ----
-  // 形は全員同じ（位置だけ馬ごとにコピーしてゆらす）。テクスチャ：白い布・わく色のふち・両わきに馬番・まん中に鞍
-  const CL = { x0: -0.34, x1: 0.2, nu: 9, nv: 18 };
+  // ---- ゼッケン（2026-12-19 → 12-21 作り直し）：鞍の下にかけた、厚みのある布 ----
+  // ・背中の形にそって曲がり、両わきは下に垂れる。下の角は丸い。ふちに厚み（帯）がある
+  // ・上に鞍（3D でもり上がる）と、腹帯（おなかを1周するベルト）が重なる
+  // ・馬番は両わきに大きく太く。わく色のふちどり。テクスチャの右はしの細い所は、鞍・腹帯の色
+  const CL = { x0: -0.48, x1: 0.28, nu: 12, nv: 22, U: 0.86 };
   function buildClothGeo() {
     const T = HORSE_TORSO, prof = x => { let k = 0; while (k < T.length - 2 && T[k + 1][0] < x) k++; const a = T[k], b = T[k + 1], t = (x - a[0]) / (b[0] - a[0]); return [0, 1, 2, 3].map(i => a[i] + (b[i] - a[i]) * t); };
     const pw = 2.3, pe = (v, e) => Math.sign(v) * Math.pow(Math.abs(v), 2 / e);
-    const P = [], U = [], H = [], idx = [], ARC = 0.55, PHI = 1.25, HANG = 0.34;
-    for (let j = 0; j <= CL.nv; j++) {
-      const s = -1 + 2 * j / CL.nv;
-      for (let i = 0; i <= CL.nu; i++) {
-        const u = i / CL.nu, x = CL.x0 + (CL.x1 - CL.x0) * u, [, top, bot, w] = prof(x);
-        const cy = (top + bot) / 2, a = (top - bot) / 2;
-        const ph = Math.max(-1, Math.min(1, s / ARC)) * PHI, th = Math.PI / 2 - ph;
-        let y = cy + a * pe(Math.sin(th), pw) * 1.02 + 0.015, z = w * pe(Math.cos(th), pw) * 1.04 + Math.sign(Math.cos(th)) * 0.012;
-        let hang = 0;
-        if (Math.abs(s) > ARC) { hang = (Math.abs(s) - ARC) / (1 - ARC); y -= hang * HANG; z += Math.sign(s) * hang * 0.03; }
-        P.push(x, y - 1.35, z); U.push(u, 1 - j / CL.nv); H.push(hang);
+    const P = [], U = [], H = [], idx = [], ARC = 0.45, PHI = 1.25, HANG = 0.44, RC = 0.12, L = CL.x1 - CL.x0, mid = (CL.x0 + CL.x1) / 2;
+    // 背中の上の点（s＝-1〜1：左のすそ〜背中〜右のすそ）。lift＝外へうかせる量
+    function surf(x, s, lift) {
+      const [, top, bot, w] = prof(x), cy = (top + bot) / 2, a = (top - bot) / 2;
+      const ph = Math.max(-1, Math.min(1, s / ARC)) * PHI, th = Math.PI / 2 - ph, sy = pe(Math.sin(th), pw), sz = pe(Math.cos(th), pw);
+      let y = cy + a * sy * (1.02 + lift) + 0.015 + lift * 0.3 * Math.max(0, sy), z = w * sz * (1.04 + lift) + Math.sign(Math.cos(th)) * (0.012 + lift * 0.3);
+      let hang = 0;
+      if (Math.abs(s) > ARC) { hang = (Math.abs(s) - ARC) / (1 - ARC); y -= hang * HANG; z += Math.sign(s) * hang * 0.035; }
+      return [x, y - 1.35, z, hang];
+    }
+    // 1) 布の表（下の角は丸くする：すその近くの行だけ、前後を少しちぢめる）
+    const nu = CL.nu, nv = CL.nv;
+    for (let j = 0; j <= nv; j++) {
+      const s = -1 + 2 * j / nv, d = Math.max(0, (Math.abs(s) - ARC) / (1 - ARC)) * HANG, over = d - (HANG - RC);
+      const shrink = over > 0 ? RC - Math.sqrt(Math.max(0, RC * RC - over * over)) : 0;
+      for (let i = 0; i <= nu; i++) {
+        const u = i / nu, x0 = CL.x0 + L * u, x = mid + (x0 - mid) * (L / 2 - shrink) / (L / 2);
+        const q = surf(x, s, 0); P.push(q[0], q[1], q[2]); U.push(u * CL.U, 1 - j / nv); H.push(q[3]);
       }
     }
-    for (let j = 0; j < CL.nv; j++) for (let i = 0; i < CL.nu; i++) { const a = j * (CL.nu + 1) + i, b = a + 1, c = a + CL.nu + 1, d = c + 1; idx.push(a, b, c, b, d, c); }
+    for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * (nu + 1) + i, b = a + 1, c = a + nu + 1, d = c + 1; idx.push(a, b, c, b, d, c); }
+    // 2) ふちの厚み：まわり1周の点を、体の方へ 2cm ずらした点と帯でつなぐ
+    const ring = [];
+    for (let i = 0; i <= nu; i++) ring.push(i);                              // 左のすそ
+    for (let j = 1; j <= nv; j++) ring.push(j * (nu + 1) + nu);              // 前のはし
+    for (let i = nu - 1; i >= 0; i--) ring.push(nv * (nu + 1) + i);         // 右のすそ
+    for (let j = nv - 1; j >= 1; j--) ring.push(j * (nu + 1));               // うしろのはし
+    const b0 = P.length / 3;
+    ring.forEach(k => { const x = P[k * 3], y = P[k * 3 + 1], z = P[k * 3 + 2], hh = H[k];
+      const ny = hh > 0 ? 0.2 : 1, nz = hh > 0 ? Math.sign(z) : z * 3, nl = Math.hypot(ny, nz) || 1;   // 体の方へ
+      P.push(x, y - 0.022 * ny / nl, z - 0.022 * nz / nl); U.push(U[k * 2], U[k * 2 + 1]); H.push(hh); });
+    for (let r = 0; r < ring.length; r++) { const a = ring[r], b = ring[(r + 1) % ring.length], c = b0 + r, d = b0 + (r + 1) % ring.length; idx.push(a, c, b, b, c, d); }
+    // 3) 鞍：布の上にもり上がる（まん中が高く、はしは布にくっつく）
+    const sb = P.length / 3, SX = [-0.14, 0.2], SS = 0.3, sn = 8, sm2 = 6;
+    for (let j = 0; j <= sm2; j++) for (let i = 0; i <= sn; i++) {
+      const u = i / sn, v = j / sm2, x = SX[0] + (SX[1] - SX[0]) * u, s = -SS + 2 * SS * v;
+      const bump = Math.pow(Math.sin(Math.PI * u), 0.6) * Math.pow(Math.sin(Math.PI * v), 0.7) * (1 - 0.35 * u);   // 前（右）が少し低い
+      const q = surf(x, s, 0.025 + 0.1 * bump); P.push(q[0], q[1], q[2]); U.push(0.95, 0.75); H.push(0);
+    }
+    for (let j = 0; j < sm2; j++) for (let i = 0; i < sn; i++) { const a = sb + j * (sn + 1) + i, b = a + 1, c = a + sn + 1, d = c + 1; idx.push(a, b, c, b, d, c); }
+    // 4) 腹帯：鞍の上からおなかの下まで1周するベルト
+    const gb = P.length / 3, GX = [0.12, 0.2], gn = 24;
+    for (let k = 0; k <= gn; k++) {
+      const th = k / gn * Math.PI * 2;
+      for (const x of GX) { const [, top, bot, w] = prof(x), cy = (top + bot) / 2, a = (top - bot) / 2, up = Math.sin(th) > 0;
+        const r = up ? 1.13 : 1.04, y = cy + a * r * pe(Math.sin(th), pw) + (up ? 0.03 : -0.01), z = w * 1.1 * pe(Math.cos(th), pw);
+        P.push(x, y - 1.35, z); U.push(0.95, 0.25); H.push(0); }
+    }
+    for (let k = 0; k < gn; k++) { const a = gb + k * 2, b = a + 1, c = a + 2, d = a + 3; idx.push(a, b, c, b, d, c); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(idx); g.computeVertexNormals();
     g.hang = H; return g;
   }
   function clothTex(no, trim) {
     return canvasTex(256, 512, (g, w, h) => {
-      g.clearRect(0, 0, w, h);
-            const rr = (x, y, ww, hh, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + ww, y, x + ww, y + hh, r); g.arcTo(x + ww, y + hh, x, y + hh, r); g.arcTo(x, y + hh, x, y, r); g.arcTo(x, y, x + ww, y, r); g.closePath(); };
-      rr(2, 2, w - 4, h - 4, 30); g.fillStyle = '#f3f1ea'; g.fill();
-      g.lineWidth = 7; g.strokeStyle = trim; rr(8, 8, w - 16, h - 16, 26); g.stroke();
-      g.lineWidth = 2; g.strokeStyle = '#2a2a2a'; rr(15, 15, w - 30, h - 30, 20); g.stroke();
-      // 鞍（まん中の茶色）と腹帯
-      g.fillStyle = '#3a2416'; rr(w * 0.34, h * 0.36, w * 0.46, h * 0.28, 12); g.fill();
-      g.fillStyle = '#5a3a24'; g.fillRect(w * 0.6, 0, w * 0.05, h);
-      // 馬番：両わき。それぞれ「背中の方が上」になる向き
-      g.fillStyle = '#111'; g.font = `bold ${String(no).length > 1 ? 70 : 84}px sans-serif`;   // 布は横に1.4倍のびて見えるので、字は横を0.72にする g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.save(); g.translate(w * 0.37, h * 0.85); g.scale(0.72, 1); g.fillText(no, 0, 4); g.restore();
-      g.save(); g.translate(w * 0.37, h * 0.15); g.scale(-0.72, 1); g.fillText(no, 0, 4); g.restore();
+      const cw = Math.round(w * CL.U);                                   // 布の部分の横はば（右はしは鞍・腹帯の色）
+      g.fillStyle = '#2b1a10'; g.fillRect(cw, 0, w - cw, h / 2);         // 腹帯（こげ茶）
+      g.fillStyle = '#4a2c18'; g.fillRect(cw, h / 2, w - cw, h / 2);     // 鞍（茶）
+      g.fillStyle = trim; g.fillRect(0, 0, cw, h);                        // ふち（わく色）＝はしまでぬる（厚みの帯もこの色）
+      g.fillStyle = '#ffffff'; g.fillRect(16, 16, cw - 32, h - 32);       // 白い布
+      g.lineWidth = 3; g.strokeStyle = '#ffffff'; g.strokeRect(5.5, 5.5, cw - 11, h - 11);   // ふちの中の白い線（パイピング）
+      g.lineWidth = 2; g.strokeStyle = '#00000055'; g.strokeRect(19, 19, cw - 38, h - 38);
+      // 鞍の下の革（両わきに少し垂れる）
+      const sx0 = Math.round(cw * 0.44), sx1 = Math.round(cw * 0.9);
+      g.fillStyle = '#3b2414'; g.beginPath(); g.ellipse((sx0 + sx1) / 2, h / 2, (sx1 - sx0) / 2, h * 0.2, 0, 0, Math.PI * 2); g.fill();
+      // 馬番：両わきのたれた所に、大きく太く（黒）。どちらも「背中の方が上」の向き
+      const two = String(no).length > 1, fs = two ? 118 : 128;
+      g.fillStyle = '#000'; g.strokeStyle = '#000'; g.lineWidth = 7; g.lineJoin = 'round';
+      g.font = `900 ${fs}px "Arial Black", "Helvetica Neue", Arial, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+      const sx = two ? 0.74 : 0.9, cx = cw * 0.4;
+      g.save(); g.translate(cx, h * 0.862); g.scale(sx, 1); g.strokeText(no, 0, 6); g.fillText(no, 0, 6); g.restore();
+      g.save(); g.translate(cx, h * 0.138); g.scale(-sx, -1); g.strokeText(no, 0, 6); g.fillText(no, 0, 6); g.restore();
     });
   }
   // 馬ごとの色：毛色（つやの濃淡つき）・脚の下（鹿毛は黒）・白い足（0〜4本）・流星
@@ -297,6 +375,7 @@
       GEO.shadow = new THREE.PlaneGeometry(2.8, 1.1); GEO.shadow.rotateX(-Math.PI / 2);
       MAT.shadow = new THREE.MeshBasicMaterial({ map: canvasTex(64, 32, (c, w, hh) => { const gr = c.createRadialGradient(w / 2, hh / 2, 2, w / 2, hh / 2, w / 2); gr.addColorStop(0, 'rgba(0,0,0,0.45)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = gr; c.fillRect(0, 0, w, hh); }), transparent: true, depthWrite: false });
       MAT.horse = new THREE.MeshLambertMaterial({ vertexColors: true, skinning: true });
+      MAT.horseP = new THREE.MeshPhongMaterial({ vertexColors: true, skinning: true, shininess: 26, specular: new THREE.Color('#3a332a') });   // 毛のつや（光る所が体の動きで動く）。画質「軽い」では使わない
       MAT.jrest = new THREE.MeshLambertMaterial({ vertexColors: true });
     }
     // 形（位置・骨）は全員で共有、色だけ馬ごと
@@ -304,7 +383,7 @@
     for (const k of ['position', 'normal', 'skinIndex', 'skinWeight']) geo.setAttribute(k, HORSE_GEO.g.attributes[k]);
     geo.setIndex(HORSE_GEO.g.index); geo.boundingSphere = HORSE_GEO.g.boundingSphere;
     geo.setAttribute('color', horseColors(hx));
-    const mesh = new THREE.SkinnedMesh(geo, MAT.horse);
+    const mesh = new THREE.SkinnedMesh(geo, V.quality === 'low' ? MAT.horse : MAT.horseP);
     const bones = BONES.map(b => { const o = new THREE.Bone(); o.name = b[0]; return o; });
     BONES.forEach((b, i) => { const p = b[1]; if (p < 0) { bones[i].position.set(b[2], b[3], b[4]); mesh.add(bones[i]); } else { bones[i].position.set(b[2] - BONES[p][2], b[3] - BONES[p][3], b[4] - BONES[p][4]); bones[p].add(bones[i]); } });
     mesh.updateMatrixWorld(true); mesh.bind(new THREE.Skeleton(bones));
@@ -318,7 +397,7 @@
     jg.setAttribute('color', jockeyColors(KB.WAKU_COLORS[h.waku - 1])); jk.add(new THREE.Mesh(jg, MAT.jrest));
     // ゼッケン（馬番）
     const cg = new THREE.BufferGeometry(); cg.setAttribute('position', GEO.cloth.attributes.position.clone()); for (const k of ['normal', 'uv']) cg.setAttribute(k, GEO.cloth.attributes[k]); cg.setIndex(GEO.cloth.index); cg.computeBoundingSphere();
-    const cloth = new THREE.Mesh(cg, new THREE.MeshLambertMaterial({ map: clothTex(h.no, KB.WAKU_COLORS[h.waku - 1] === '#f4f4f4' ? '#9a9a9a' : KB.WAKU_COLORS[h.waku - 1]), alphaTest: 0.5, side: THREE.DoubleSide })); bones[0].add(cloth);   // 背中の骨につける
+    const cloth = new THREE.Mesh(cg, new THREE.MeshLambertMaterial({ map: clothTex(h.no, KB.WAKU_COLORS[h.waku - 1] === '#f4f4f4' ? '#8c8c8c' : KB.WAKU_COLORS[h.waku - 1]), side: THREE.DoubleSide })); bones[0].add(cloth);   // 背中の骨につける
     const sh = new THREE.Mesh(GEO.shadow, MAT.shadow); sh.position.y = 0.03; g.add(sh);
     if (h.own) {                                         // 馬主モード：自分の馬の上に、オレンジの三角の目じるし
       const mk = new THREE.Mesh(new THREE.ConeGeometry(0.35, 0.7, 4), new THREE.MeshBasicMaterial({ color: '#ff7a00' })); mk.rotation.x = Math.PI; mk.position.y = 3.3; g.add(mk); g.userData_mk = mk;
@@ -587,8 +666,10 @@
   V.seek = function (t) { clockT = t; snapCam = true; const st = V.place(0.016); const info = director(st, 0.016); renderer.render(scene, camera); if (onTick) onTick({ t: clockT, st, ...info, calls: renderer.info.render.calls, ms: msAvg }); return info; };
   V.bench = function (n) { const t0 = performance.now(); for (let k = 0; k < n; k++) { clockT += 1 / 60; const st = V.place(1 / 60); director(st, 1 / 60); renderer.render(scene, camera); } renderer.getContext().finish(); return (performance.now() - t0) / n; };
   // テスト用：i 番の馬を横から近くで描く（side＝横からの向き）
-  V.closeup = function (i, t, side, dist) { V.seek(t); const g = horses[i]; const d = dist || 6, a = g.rotation.y + (side || 0);
-    camera.position.set(g.position.x + Math.sin(a) * d, 1.6, g.position.z + Math.cos(a) * d); camera.lookAt(g.position.x, 1.2, g.position.z); renderer.render(scene, camera); };
+  V.closeup = function (i, t, side, dist, solo, cy) { V.seek(t); const g = horses[i]; const d = dist || 6, a = g.rotation.y + (side || 0);   // solo：ほかの馬をかくす（写真・テスト用）
+    horses.forEach(o => o.visible = !solo || o === g);
+    camera.position.set(g.position.x + Math.sin(a) * d, cy || 1.6, g.position.z + Math.cos(a) * d); camera.lookAt(g.position.x, 1.2, g.position.z); renderer.render(scene, camera);
+    horses.forEach(o => o.visible = true); };
   V.renderInfo = () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geo: renderer.info.memory.geometries, tex: renderer.info.memory.textures });
   window.V3D = V;
 })();
