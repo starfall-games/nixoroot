@@ -17,6 +17,8 @@
     return f;
   }
   const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+  // 馬の強さ（2026-12-21 4代目）：データの rt（重賞の勝ちの数と格から）。ない馬は前と同じ（スピード・末脚・スタミナの平均）
+  const rating = h => h.rt != null ? h.rt : (h.ab.spd + h.ab.kick + h.ab.sta) / 3;
 
   // ---- コース（だいたいの大きさ。楕円＝直線2本＋半円2つで近似） ----
   // C=1周の長さ, home=最後の直線, turn=右回り/左回り, hill=ゴール前の坂の強さ
@@ -46,7 +48,7 @@
   const STYLE_FRAC = { '逃げ': 0, '先行': 0.22, '差し': 0.58, '追込': 0.9 };
   const STYLE_SPURT = { '逃げ': 560, '先行': 600, '差し': 650, '追込': 700 };
   const STYLE_KICK = { '逃げ': 0, '先行': 0.006, '差し': 0.016, '追込': 0.022 };   // 後ろの馬は最後の伸びが少し上
-  const TUNE = { cond: 0.021, top: 0.05, kick: 1.3, draft: 0.88, wind: 1.04, apt: 1, spreadMax: 30, catchUp: 0.045, bate: 0.93, squeeze: 0.55 };   // 2026-12-19 隊列：道中の長さの上限30m・おくれた馬がもどる力・バテたときの速さ 0.86→0.93・速さの差を0.55倍（その分 調子のぶれ cond 0.017→0.021）   // apt＝コース・馬場の適性の強さ（0 にすると前と同じ）
+  const TUNE = { cond: 0.021, top: 0.05, kick: 1.3, draft: 0.88, wind: 1.04, apt: 1, spreadMax: 30, catchUp: 0.045, bate: 0.93, squeeze: 0.55, cls: 0.04, minBirth: 1980 };   // 2026-12-21 4代目：cls＝強さ（重賞の実績）がレースの速さにきく強さ・minBirth＝レースに出られる生まれ年   // 2026-12-19 隊列：道中の長さの上限30m・おくれた馬がもどる力・バテたときの速さ 0.86→0.93・速さの差を0.55倍（その分 調子のぶれ cond 0.017→0.021）   // apt＝コース・馬場の適性の強さ（0 にすると前と同じ）
   const GOING = { '良': 1, '稍重': 0.992, '重': 0.981, '不良': 0.968 };
 
   // 距離ごとの「ふつうの速さ」（m/秒）。2000m で 17.1
@@ -99,7 +101,9 @@
       const fitG = 1 - goingIdx * 0.006 * (1 - a.power / 100);               // 重い馬場はパワー
       const fitC = courseFit(h, race, goingIdx);                             // 競馬場（回り・坂・直線）と馬場の適性
       const fat = 1 - Math.min(100, h.fat || 0) / 100 * 0.005;               // 疲れ（馬主モード）：100 で 0.5% おそい
-      const fit = fitD * fitS * fitG * fitC * fat * (1 + cond * TUNE.cond);
+      // 2026-12-21 4代目：強さ（rt＝重賞の実績から）。80 をふつうとして、20 ちがうと速さが TUNE.cls（2%）ちがう
+      const fitR = 1 + TUNE.cls * (rating(h) - 80) / 20;
+      const fit = fitD * fitS * fitG * fitC * fat * fitR * (1 + cond * TUNE.cond);
       const sk = (h.jockey && h.jockey.skill || 75) / 100;
       const stamFit = D > h.dist.c ? 1 - Math.min(0.06, (D - h.dist.c) / h.dist.w * 0.02) : 1;
       // 出遅れ（気性とスタートのうまさで確率が変わる）
@@ -230,7 +234,7 @@
   // 着差を言葉に（馬身）
   function marginText(len) {
     if (len < 0.05) return 'ハナ'; if (len < 0.15) return 'アタマ'; if (len < 0.3) return 'クビ';
-    if (len < 0.62) return '1/2'; if (len < 0.87) return '3/4';
+    if (len < 0.62) return '1/2'; if (len < 0.875) return '3/4';   // 2026-12-21 0.87→0.875（下の「切り上げ」とそろえる。前は 0.870〜0.875 で「0 3/4」と出た）
     if (len > 10) return '大差';
     const w = Math.floor(len), f = len - w;
     const fr = f < 0.125 ? '' : f < 0.375 ? '1/4' : f < 0.625 ? '1/2' : f < 0.875 ? '3/4' : '';
@@ -351,6 +355,7 @@
   const WAKU_COLORS = ['#f4f4f4', '#222222', '#e0322e', '#2f6fd6', '#f2d23a', '#2f9e4a', '#f08a24', '#f07fb0'];
   const STY = ['逃げ', '先行', '差し', '追込'];
   // data/real.json の馬は配列でしまってある（小さくするため）→ ゲームで使う形にもどす。強さの順も作る
+  function canRace(h) { return h.birth ? h.birth >= TUNE.minBirth : (h.g1 || []).length > 0; }
   function unpack(data) {
     if (data._ready) return data;
     if (data.keys) {
@@ -362,14 +367,17 @@
         dist: { c: r[ix('distC')], w: r[ix('distW')] }, distSrc: r[ix('distSrc')], style: STY[r[ix('style')]] || '先行',
         turf: r[ix('dirt')] ? 0.95 : 1, dirt: r[ix('dirt')] ? 1 : 0.94,
         apt: ix('turnR') >= 0 ? { turnR: r[ix('turnR')], hill: r[ix('hill')], longSt: r[ix('longSt')], heavy: r[ix('heavy')], turfG: r[ix('turfG')], dirtG: r[ix('dirtG')], src: r[ix('aptSrc')] } : null, g1: r[ix('g1')] ? r[ix('g1')].split('|') : [], sl: r[ix('sl')] || 0, color: r[ix('color')] || null, est: true,
+        rt: ix('rt') >= 0 ? r[ix('rt')] : null,   // 2026-12-21 強さ（重賞の実績から）
       }));
     }
     data.horses.forEach(h => {
-      h.power0 = (h.ab.spd + h.ab.kick + h.ab.sta) / 3;
+      h.power0 = rating(h);   // 2026-12-21 強さの順は rt（重賞の実績）で
       // 芝・ダートの適性を5だんに（A=1.0 … E=0.94）。前の「芝か、ダートか」の2つだけより細かい
       if (h.apt) { h.turf = 0.976 + 0.012 * h.apt.turfG; h.dirt = 0.976 + 0.012 * h.apt.dirtG; }
     });
-    data.ranked = data.horses.slice().sort((a, b) => b.power0 - a.power0);
+    // 2026-12-21 4代目：レースに出るのは TUNE.minBirth（1980）年より後に生まれた馬だけ（古すぎる馬は強さが比べられない）。
+    // 生まれ年が分からない馬は、重賞の勝ちがある馬だけ。データ（data.horses）からは消さない（持っている馬・血統の名前で使う）
+    data.ranked = data.horses.filter(canRace).sort((a, b) => b.power0 - a.power0);
     data._ready = true; return data;
   }
   // レースのクラス（2026-12-19 から本物の名前）：G1 は本物のレース（情報アプリの races）、その下は条件の名前
@@ -450,7 +458,8 @@
   const OWN = {
     LADDER, LADDER_MULT, PRIZE, MAX_HORSES: 3, RETIRE: 30, GAIN_ONE: 8, GAIN_ALL: 20,
     // 値段：強さの順位から（いちばん強い馬で約10万・500位で約2万・1000位で約5千）。owner-sim.js で「30戦でだいたいトントン〜少しマイナス」に合わせた
-    price(rank) { return Math.round((1500 + 100000 * Math.exp(-rank / 300)) / 100) * 100; },
+    // 2026-12-21 4代目：強い馬が本当に強くなったので、上位（G1 をたくさん勝った馬）は高くする（いちばん強い馬で約32万・いちばん安くて 5,000）
+    price(rank) { return Math.round((5000 + 100000 * Math.exp(-rank / 450) + 220000 * Math.exp(-rank / 30)) / 100) * 100; },   // 前：1500 + 100000×e^(−順位/300)
     // 買ったときのクラス：その馬が「帯の上の方」になる、いちばん下のクラス（ただしオープンまで）
     startCls(rank) { for (let k = 0; k <= 3; k++) { const c = CLASSES.find(x => x.name === LADDER[k]); if (c && rank >= c.from) return k; } return 3; },
     fee(L) { return Math.round(100 * LADDER_MULT[L] / 10) * 10; },
@@ -467,7 +476,8 @@
     year(raceNo) { return 2027 + Math.floor(Math.max(0, raceNo - 1) / 48); },
     dam(data, hid) {
       unpack(data);
-      if (!data.mares) data.mares = data.ranked.filter(h => h.sex === '牝').slice(0, 800);
+      // 2026-12-21 母は前の版と同じ 800 頭（data.mareIds）→ 持っている馬の幼名が変わらない
+      if (!data.mares) { const byId = new Map(data.horses.map(h => [h.id, h])); data.mares = data.mareIds ? data.mareIds.map(id => byId.get(id)).filter(Boolean) : []; if (!data.mares.length) data.mares = data.ranked.filter(h => h.sex === '牝').slice(0, 800); }
       let x = 7; for (const ch of String(hid)) x = (x * 31 + ch.charCodeAt(0)) >>> 0;
       for (let t = 0; t < 5; t++) { const m = data.mares[(x + t * 97) % data.mares.length]; if (m.id !== hid) return m.name; }
       return data.mares[0].name;
@@ -496,7 +506,8 @@
       unpack(data); const base = data.horses.find(h => h.id === o.hid); if (!base) return null;
       const old = Math.max(0, o.runs - 16) * 0.6;          // 16戦をこえると少しずつおとろえる
       const ab = {}; ABK.forEach(k => ab[k] = Math.max(20, Math.min(110, base.ab[k] + (o.gain[k] || 0) - ((k === 'spd' || k === 'kick') ? old : 0))));
-      return { ...base, name: OWN.name(data, o), realName: base.name, birth: o.legacy ? base.birth : (o.year || base.birth), g1: o.legacy ? base.g1 : [], ab, own: true, fat: o.fat || 0 };
+      const rtO = rating(base) + ((ab.spd - base.ab.spd) + (ab.sta - base.ab.sta) + (ab.kick - base.ab.kick)) / 3;   // 調教とおとろえも強さに入れる
+      return { ...base, rt: rtO, name: OWN.name(data, o), realName: base.name, birth: o.legacy ? base.birth : (o.year || base.birth), g1: o.legacy ? base.g1 : [], ab, own: true, fat: o.fat || 0 };
     },
     // 調教：kind＝hanro/wood/awase/rest。seed で上がる量が決まる。上限つき
     TRAIN: { hanro: { name: '坂路', ab: ['spd', 'power'], fat: 25, cost: 200 }, wood: { name: 'ウッド', ab: ['sta', 'guts'], fat: 25, cost: 200 }, awase: { name: '併せ馬', ab: ['kick', 'temper'], fat: 30, cost: 300 }, rest: { name: '放牧', ab: [], fat: -60, cost: 100 } },
@@ -514,6 +525,6 @@
     },
   };
 
-  const KB = { OWN, courseFit, aptScore, unpack, CLASSES, oddsSeed, oddsFrom, TUNE, WAKU_COLORS, makeCard, silkOf, DT, BODY, rng, COURSES, track, onCurve, runRace, computeOdds, betOdds, isHit, BET_TYPES, combos, marginText, baseSpeed, RET };
+  const KB = { OWN, rating, canRace, courseFit, aptScore, unpack, CLASSES, oddsSeed, oddsFrom, TUNE, WAKU_COLORS, makeCard, silkOf, DT, BODY, rng, COURSES, track, onCurve, runRace, computeOdds, betOdds, isHit, BET_TYPES, combos, marginText, baseSpeed, RET };
   if (typeof module !== 'undefined') module.exports = KB; else root.KB = KB;
 })(this);
