@@ -109,37 +109,10 @@
   @media (orientation: portrait) and (max-width: 900px) { body:not(.portraitOK) #rotate { display:flex; } }
   /* ⑤ 横向きのスマホ（高さが小さい）：出馬表は左、馬券は右にならべる */
   @media (orientation: landscape) and (max-height: 560px) {
-    #card.on { display:grid; grid-template-columns:minmax(0,1fr) 300px; column-gap:10px; align-items:start; }
-    #card > * { grid-column:1; }
-    #card > #betbar { grid-column:2; grid-row:1 / 99; position:sticky; top:0; margin:0; max-height:calc(100vh - 16px); overflow:auto; border:2px solid var(--line); border-radius:12px; }
-    /* 2026-12-21：スクロールしなくても全部の馬が見えるように、2れつ・1頭を小さく。下の行の情報はボタンで切りかえ */
-    #card.on { padding-top:calc(env(safe-area-inset-top) + 4px); }
-    #card > .row:first-child { margin:0 0 3px !important; } #card > .row:first-child button { padding:4px 10px; font-size:12px; }
-    #card .rhead { padding:4px 10px; margin-bottom:4px; display:flex; align-items:baseline; gap:8px; cursor:pointer; } #card .rhead h2 { font-size:15px; white-space:nowrap; } #card .rhead .c { font-size:11px; margin:0; flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-    #card .rhead.open { display:block; } #card .rhead.open .c { white-space:normal; }   /* タップで全部見られる */
-    #card > p.note { display:none; }
-    #cView { display:flex; margin:0; padding:0; overflow:visible; gap:4px; } #cView button { padding:4px 8px; font-size:12px; }
-    #tCard tbody { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); grid-auto-flow:column; grid-template-rows:repeat(var(--rows,9),auto); column-gap:6px; }
-    #tCard tr { display:flex; align-items:center; border-bottom:1px solid var(--line); min-height:30px; min-width:0; }
-    #tCard td { display:block; border:0; padding:1px 2px; }
-    #tCard td:nth-child(2) { width:18px; padding:0; } #tCard td.nm { flex:1; min-width:0; }
-    #tCard .wk { width:20px; height:20px; font-size:11px; } #tCard .mark { width:16px; height:16px; font-size:10px; }
-    #tCard .hn, #tCard .hs { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } #tCard .hn { font-size:12.5px; line-height:1.2; } #tCard .hs { font-size:10px; line-height:1.25; }
-    #tCard td:nth-child(4) { font-size:12px !important; width:16px; padding:0; } #tCard .od { font-size:12.5px; min-width:40px; line-height:1.1; } #tCard .od small { font-size:9px; }
-    #tCard .info { min-width:26px; min-height:26px; padding:0 4px; font-size:12px; }
-    #tCard .hs i { font-style:normal; } #card.vB .vBx, #card.vJ .vJx { display:inline; } #tCard .sep { display:none; }
-    #card.vA #tCard .vB, #card.vA #tCard .vJ, #card.vJ #tCard .vA, #card.vJ #tCard .vB, #card.vB #tCard .vA, #card.vB #tCard .vJ { display:none; }
-    #tCard td:nth-child(2):empty { display:none; }
     #home h1 { margin-top:14px; font-size:28px; }
     .bigbtn { margin:8px auto; padding:12px; }
     #result.on { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); column-gap:12px; align-items:start; }
     #result > * { grid-column:1; } #result > #sTable { grid-column:2; grid-row:1 / 99; }
-  }
-  @media (orientation: landscape) and (max-height: 560px) and (max-width: 760px) {
-    #card.on { grid-template-columns:minmax(0,1fr) 236px; column-gap:6px; padding-left:6px; padding-right:6px; }
-    #card > .row:first-child > span { font-size:11px; }
-    #tCard .info { min-width:22px; min-height:24px; padding:0 2px; font-size:11px; } #tCard .od { min-width:36px; font-size:12px; }
-    #bType button { padding:8px 10px; font-size:13px; } #bAmt button { min-width:44px; padding:8px 6px; font-size:13px; }
   }
   /* 結果 */
   table.res { width:100%; border-collapse:collapse; font-size:12px; }
@@ -164,6 +137,72 @@
     #hOrder span { width:19px; height:19px; font-size:10.5px; }
     #hCap { bottom:calc(env(safe-area-inset-bottom) + 124px); font-size:13px; }
   }
+  /* ===== 出馬表と馬券（2026-12-21 ポップに作り直し）：左＝出馬表＋マス・右＝説明とカート・右はし＝馬券のタブ ===== */
+  #card.on { display:flex; flex-direction:column; padding:calc(env(safe-area-inset-top) + 4px) calc(env(safe-area-inset-right) + 4px) calc(env(safe-area-inset-bottom) + 4px) calc(env(safe-area-inset-left) + 4px); overflow:hidden;
+    background-color:#10261a; background-image:radial-gradient(#ffffff1c 1px, transparent 1.6px), radial-gradient(#ffe36b2a 1.2px, transparent 1.8px), radial-gradient(ellipse at 50% 0%, #2d6b40, #10261a 70%);
+    background-size:23px 23px, 41px 41px, 100% 100%; background-position:0 0, 12px 9px, 0 0; }
+  #bk { flex:1; min-height:0; display:grid; grid-template-columns:minmax(0,1fr) 212px 60px; gap:5px; }
+  #bkL { min-height:0; overflow:hidden; background:#fffaf0; border:3px solid #3b2410; border-radius:12px; box-shadow:0 4px 0 #0008; position:relative; }
+  #bkL #oddsWait { position:absolute; left:8px; right:8px; bottom:6px; z-index:2; background:#000c; color:#fff; padding:4px 8px; border-radius:8px; }
+  #tCard { width:100%; height:100%; table-layout:fixed; border-collapse:collapse; color:#2a1a08; --fs:clamp(9px, calc((100vh - 96px) / var(--n, 16) * 0.52), 15px); font-size:var(--fs); line-height:1.1; }
+  #tCard th { background:#3b2410; color:#ffe9b0; font-size:9.5px; height:16px; font-weight:800; padding:0 2px; white-space:nowrap; overflow:hidden; }
+  #tCard th:nth-child(1) { width:calc(var(--fs) * 2); } #tCard th:nth-child(3) { width:calc(var(--fs) * 5.4); } #tCard th:nth-child(4) { width:calc(var(--fs) * 2.1); } #tCard th:nth-child(5) { width:calc(var(--fs) * 5.1); } #tCard th.bh { width:calc(var(--fs) * 4.4); } #card.wp #tCard th.bh { width:calc(var(--fs) * 4.6); }
+  #tCard th.iv { background:#6b3f12; cursor:pointer; color:#fff; } #tCard th.bh { background:var(--tc); color:#fff; text-shadow:0 1px 0 #0007; }
+  #tCard td { border-bottom:1px solid #e9dcc4; padding:0 2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; vertical-align:middle; }
+  #tCard tr:nth-child(odd) td { background:#fff1d6; } #tCard tr.own td { background:#ffd9a8; }
+  #tCard .wk { width:1.65em; height:1.4em; font-size:.95em; border-radius:4px; box-shadow:inset 0 -2px 0 #0003; }
+  #tCard td.nm { cursor:pointer; } #tCard .hn { font-weight:900; font-size:1.05em; } #tCard .ownb { font-size:.7em; }
+  #tCard td.iv { font-size:.8em; color:#5a4630; } #tCard td.iv .apt { margin-left:1px; }
+  #tCard td.cd { text-align:center; font-size:1.15em; font-weight:900; }
+  #tCard td.od { text-align:right; font-weight:900; } #tCard td.od small { display:inline; color:#8a6a40; font-size:.75em; margin-right:1px; font-weight:700; }
+  #tCard td.bc { padding:0.5px 2px; overflow:visible; }
+  .mas, .nb { position:relative; display:block; width:100%; height:auto; min-height:0; padding:0 1px; line-height:1.15; white-space:nowrap; overflow:visible; border-radius:6px; font-size:inherit; font-weight:900; line-height:1.15; border:1.5px solid #2c5d86; color:#123a5c; box-shadow:0 2px 0 #2c5d86; background:linear-gradient(#f2faff,#bfe0fa); }
+  .mas:active, .nb:active { transform:translateY(1px); box-shadow:0 1px 0 #2c5d86; }
+  .mas b { font-size:.9em; letter-spacing:-.2px; } .mas.has { background:linear-gradient(#fff7c4,#ffd84d); border-color:#a46d00; box-shadow:0 2px 0 #a46d00; color:#4a2c00; }
+  .mas .bn { position:absolute; top:-6px; left:-7px; background:#e8352b; color:#fff; border-radius:8px; font-size:9px; padding:0 3px; line-height:13px; border:1px solid #fff; z-index:1; } .mas .bn:empty { display:none; }
+  .mas.pon { transform:scale(1.15); background:#fff36b; }
+  .nb small { font-size:.72em; margin-left:2px; color:#a01849; }
+  .nb.on.c0 { background:linear-gradient(#fff2a0,#ffc61a); border-color:#9a6a00; box-shadow:0 2px 0 #9a6a00; color:#3a2400; }
+  .nb.on.c1 { background:linear-gradient(#ffd6ea,#ff7ab4); border-color:#a3245d; box-shadow:0 2px 0 #a3245d; color:#4a0a28; }
+  .nb.on.c2 { background:linear-gradient(#d4ffe0,#5fd68a); border-color:#1d7a43; box-shadow:0 2px 0 #1d7a43; color:#0a3a1c; }
+  /* ぷっくりボタン（押すとへこむ） */
+  .pop { --c:#29a35a; position:relative; border:2.5px solid #1a1206; border-radius:12px; padding:6px 10px; color:#fff; font-weight:900; letter-spacing:.5px; text-shadow:0 1.5px 0 #0008;
+    background:linear-gradient(180deg, #ffffff8c 0%, #ffffff1f 46%, #0000 54%, #0000002e 100%), var(--c); box-shadow:0 4px 0 #1a1206, inset 0 2px 0 #ffffff80; border-top:2.5px solid #1a1206; }
+  .pop:active:not(:disabled) { transform:translateY(3px); box-shadow:0 1px 0 #1a1206, inset 0 2px 0 #ffffff66; }
+  .pop.sm { padding:4px 8px; font-size:12px; border-radius:10px; box-shadow:0 3px 0 #1a1206, inset 0 2px 0 #ffffff80; }
+  .pop.on { box-shadow:0 3px 0 #1a1206, 0 0 0 2.5px #fff, 0 0 12px var(--c); }
+  #bType { display:flex; flex-direction:column; gap:6px; min-height:0; padding:2px 0 4px; }
+  #bType .tt { flex:1; min-height:0; padding:0 2px; font-size:13.5px; border-radius:14px 6px 6px 14px; line-height:1.1; }
+  #bType .tt:not(.on) { filter:saturate(.75) brightness(.88); }
+  #bType .tt.on { transform:translateX(-5px) scale(1.05); z-index:1; }
+  #bType .tt i { display:block; font-style:normal; color:#fff36b; font-size:10px; text-shadow:0 0 6px #fff; }
+  #bkP { display:flex; flex-direction:column; gap:4px; min-height:0; background:linear-gradient(#2c1a4f,#1a2b4e); border:3px solid #0d0820; border-radius:12px; padding:5px; box-shadow:0 4px 0 #0008; position:relative; }
+  #bkP::before { content:'✦'; position:absolute; right:6px; top:30px; color:#ffe36b; font-size:11px; opacity:.8; }
+  .ptop { display:flex; justify-content:space-between; align-items:center; gap:4px; }
+  .coinbox { background:#000a; border:1.5px solid #ffe36b66; border-radius:999px; padding:1px 7px; font-size:11px; white-space:nowrap; }
+  #bkP .rhead { margin:0; padding:3px 7px; border-radius:9px; cursor:pointer; border:2px solid #0d0820; }
+  #bkP .rhead h2 { font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } #bkP .rhead .gchip { font-size:10px; padding:0 5px; }
+  #bkP .rhead .c { display:none; font-size:10.5px; } #bkP .rhead.open .c { display:block; max-height:110px; overflow:auto; }
+  .helpbox { display:flex; gap:5px; align-items:center; background:#fffdf5; color:#2a1a08; border:2.5px solid var(--tc, #ff4f9a); border-radius:10px; padding:2px 5px; font-size:10px; line-height:1.3; } .helpbox .how { color:#6a4a20; }
+  .helpbox .hic { font-size:18px; line-height:1; background:var(--tc); border-radius:50%; width:24px; height:24px; display:flex; align-items:center; justify-content:center; flex:none; border:2px solid #1a1206; }
+  .modes { display:flex; gap:3px; } .modes:empty { display:none; } .modes .pop { flex:1; font-size:10.5px; padding:3px 1px; letter-spacing:0; white-space:nowrap; }
+  #bSel { display:flex; gap:3px; } #bAdd { flex:1; font-size:11px; padding:4px 2px; letter-spacing:0; white-space:nowrap; } #bClr { font-size:10.5px; padding:4px 5px; }
+  .amtrow { display:flex; align-items:center; gap:4px; font-size:11px; color:#ffe9b0; font-weight:800; } #bAmt { display:flex; gap:3px; flex:1; min-width:0; } #bAmt .coin { min-width:0; } .amtrow > span { white-space:nowrap; }
+  .coin { flex:1; min-width:0; border-radius:999px; padding:3px 0; font-size:10.5px; font-weight:900; color:#4a3200; background:radial-gradient(circle at 35% 30%,#fff3b0,#e0b23a 60%,#a8781a); border:2px solid #6b4a0c; box-shadow:0 2px 0 #6b4a0c; }
+  .coin.on { box-shadow:0 2px 0 #6b4a0c, 0 0 0 2.5px #fff, 0 0 10px #ffe36b; } .coin:active { transform:translateY(2px); box-shadow:0 0 0 #6b4a0c; }
+  #bkP .cart { flex:1; min-height:38px; max-height:none; margin:0; overflow:auto; background:#0007; border-radius:8px; padding:1px 5px; font-size:11px; }
+  #bkP .cart a { color:#ff8a8a; margin-left:4px; cursor:pointer; } #bkP .cart small { color:#9fb3c8; }
+  #bBuy { font-size:14px; padding:6px; }
+  #bWatch { width:100%; font-size:11px; }
+  #bkB { flex:none; height:22px; margin-top:5px; display:flex; justify-content:space-around; align-items:center; font-size:12px; font-weight:800; background:linear-gradient(90deg,#4a1f6b,#1d3f6b,#0e5a3a); border:2px solid #0b0718; border-radius:8px; }
+  #bkB b { color:#ffe36b; font-size:13px; } #bkB.over #bTotal { color:#ff6b6b; } #bkB small { color:#cbd5e1; font-weight:400; }
+  @media (orientation: portrait) {   /* 縦向き（「このまま見る」のとき）は、上から順にならべてスクロール */
+    #card.on { display:block; overflow:auto; }
+    #bk { display:flex; flex-direction:column; }
+    #bType { flex-direction:row; order:-1; } #bType .tt { padding:8px 2px; border-radius:12px; } #bType .tt.on { transform:translateY(-3px); }
+    #tCard { height:auto; font-size:13px; } #tCard td { height:30px; }
+  }
+  @media (orientation: landscape) and (max-width: 720px) { #bk { grid-template-columns:minmax(0,1fr) 196px 54px; } #bType .tt { font-size:12.5px; } }
 </style>
 </head>
 <body>
@@ -184,23 +223,25 @@
 
 <!-- ============ 出馬表と馬券 ============ -->
 <div id="card" class="scr">
-  <div class="row" style="justify-content:space-between;margin:0 0 6px"><button id="bBack">← もどる</button><div class="chips" id="cView"><button data-v="A" class="on">📋 脚質・適性</button><button data-v="J">🏇 騎手</button><button data-v="B">🧬 血統</button></div><span>コイン <span class="coins" id="cCoins">0</span></span></div>
-  <div class="rhead" id="rHead"></div>
-  <div id="oddsWait" class="note">オッズを計算中…（このレースを裏で何百回も走らせています）<div class="prog"><i id="oddsBar"></i></div></div>
-  <table class="card" id="tCard"></table>
-  <p class="note">◎○△＝パドックで見た今日の調子（だいたい）。脚質・能力は<b>ゲームの推定</b>。</p>
-  <div id="betbar">
-    <div class="chips" id="bType"></div>
-    <div class="row"><span id="bHelp" class="note"></span></div>
-    <div class="row">
-      <div class="chips" id="bMode"></div>
-      <span>1点</span><div class="chips" id="bAmt"></div>
+  <div id="bk">
+    <div id="bkL">
+      <div id="oddsWait" class="note">オッズを計算中…（このレースを裏で何百回も走らせています）<div class="prog"><i id="oddsBar"></i></div></div>
+      <table class="card" id="tCard"></table>
     </div>
-    <div class="row"><span id="bPick" style="flex:1"></span><button id="bAdd">カートに入れる</button></div>
-    <div class="cart" id="bCart"></div>
-    <div class="row"><span style="flex:1">合計 <b id="bTotal">0</b> / 上限 <span id="bLimit"></span></span><button class="main" id="bBuy" disabled>買ってレースへ ▶</button></div>
-    <div class="row" id="bWatchRow" style="display:none"><button id="bWatch" style="flex:1">🐴 馬券を買わずに自分の馬を見る ▶</button></div>
+    <div id="bkP">
+      <div class="ptop"><button id="bBack" class="pop sm" style="--c:#5b6b78">← もどる</button><span class="coinbox">🪙 <b class="coins" id="cCoins">0</b></span></div>
+      <div class="rhead" id="rHead"></div>
+      <div id="bHelp" class="helpbox"></div>
+      <div id="bMode" class="modes"></div>
+      <div id="bSel"><button id="bAdd" class="pop" style="--c:#ff7a1a">カートに入れる</button><button id="bClr" class="pop sm" style="--c:#7a8794" title="えらび直す">↺</button></div>
+      <div class="amtrow"><span>1点</span><div id="bAmt"></div></div>
+      <div class="cart" id="bCart"></div>
+      <button class="pop" id="bBuy" style="--c:#e8352b" disabled>✨ 買ってレースへ ▶</button>
+      <div id="bWatchRow" style="display:none"><button id="bWatch" class="pop sm" style="--c:#29a35a">🐴 買わずに自分の馬を見る ▶</button></div>
+    </div>
+    <div id="bType" class="ttabs"></div>
   </div>
+  <div id="bkB"><span>BET <b id="bTotal">0</b> <small>/ 上限 <span id="bLimit"></span></small></span><span>当たり 最大 <b id="bWin">0</b></span><span>コイン <b id="cCoins2">0</b></span></div>
 </div>
 
 <!-- ============ ④ 馬主モード ============ -->
@@ -317,7 +358,7 @@ function drawHome() {
 }
 
 // ---------- 出馬表 ----------
-let CARD = null, ODDS = null, RESULT = null, bets = [], picks = [], btype = 'win', bmode = 'normal', amt = 100;
+let CARD = null, ODDS = null, RESULT = null, bets = [], picks = [], btype = 'quinella', bmode = 'nagashi', amt = 100;
 function openCard() {
   // データが新しくなると同じレース番号でも別のレースになる → 前の版で買ったままの馬券は、コインをもどす
   if (S.pending && S.pending.dv !== dataVer()) {
@@ -364,35 +405,67 @@ const gLetter = v => v == null ? '?' : 'EDCBA'[v + 2];
 const aptChip = l => `<span class="apt apt${l}">${l}</span>`;
 // パドックの印：今日の調子（本当の調子＋見まちがい）
 function paddock(i) { const R = KB.rng(S.raceNo * 97 + i); const c = RESULT.cond[i] + R.n() * 0.45; return c > 0.45 ? '◎' : c > 0 ? '○' : c > -0.45 ? '△' : '−'; }
+// ===== 出馬表と馬券（2026-12-21 作り直し：左＝出馬表＋馬券のマス、右＝説明・カート、右はし＝馬券の種類のタブ） =====
+// tab：'wp'（単勝・複勝）か、馬券の種類の id。単・複はマスをタップするとすぐカートに入る。
+// ほかは「流し（軸＋相手）」「ボックス」「フォーメーション（1頭目・2頭目・3頭目）」で番号ボタンをえらび、カートに入れる
+let btab = 'wp', cols = [[], [], []], INFOV = 0;
+const TABS = [{ id: 'wp', name: '単・複', c: '#ff4f9a' }, { id: 'quinella', name: '馬連', c: '#ff8a1f' }, { id: 'exacta', name: '馬単', c: '#ef4a3a' },
+  { id: 'wide', name: 'ワイド', c: '#12b5a5' }, { id: 'trio', name: '三連複', c: '#8b5cf6' }, { id: 'trifecta', name: '三連単', c: '#2f7cf6' }];
+const INFOS = ['騎手', '性齢', '脚質・適性', '父'];
+const BT = () => KB.BET_TYPES.find(b => b.id === btype);
+const COND = { '◎': ['⬆', '#ff5a3c'], '○': ['⬈', '#ff9f1c'], '△': ['➡', '#3fae5a'], '−': ['⬊', '#5b7bd6'] };
+function betCols() {
+  if (btab === 'wp') return [{ h: '単勝', t: 'win' }, { h: '複勝', t: 'place' }];
+  const bt = BT(), k = bt.k;
+  if (bmode === 'box') return [{ h: 'えらぶ' }];
+  if (bmode === 'form') return [...Array(k).keys()].map(j => ({ h: (j + 1) + '頭目' }));
+  return [{ h: bt.ordered ? '軸（' + (k === 2 ? '1着' : '1・2着') + '）' : '軸' }, { h: '相手' }];
+}
+function infoText(h, i) {
+  return [h.jockey.name, `${h.sex || ''}${h.birth ? ' ' + h.birth + '年' : ''}`, `${h.style} ${aptChip(APT[i] || 'C')}`, h.sireName || '?'][INFOV];
+}
+function cellAmt(type, i) { return bets.filter(b => b.type === type && b.sel[0] === i).reduce((a, b) => a + b.amt, 0); }
 function drawCard() {
-  const f = CARD.field;
-  $('tCard').style.setProperty('--rows', Math.ceil(f.length / 2));
-  $('tCard').innerHTML = f.map((h, i) => {
-    const k = picks.indexOf(i);
-    return `<tr data-i="${i}" class="${k >= 0 ? 'sel' : ''} ${h.own ? 'own' : ''}">
-      <td>${wakuSpan(h)}</td>
-      <td>${k >= 0 ? `<span class="mark">${bmode === 'normal' && KB.BET_TYPES.find(b => b.id === btype).ordered && KB.BET_TYPES.find(b => b.id === btype).k > 1 ? '①②③'[k] : '✓'}</span>` : ''}</td>
-      <td class="nm"><div class="hn">${h.name}${h.own ? '<span class="ownb">自分の馬</span>' : ''}</div><div class="hs"><span class="vA">${h.style} 適性${aptChip(APT[i] || 'C')}・</span><span class="vA">${h.sex || ''}${h.birth ? ' ' + h.birth + '年生' : ''}</span><span class="vB"><i class="sep">・</i>父 ${h.sireName || '?'}<i class="vBx">・母 ${h.damName || '?'}</i></span><span class="vJ"><i class="sep">・</i>${h.jockey.name}<i class="vJx">（うで ${h.jockey.skill}）</i></span></div></td>
-      <td style="font-size:15px;text-align:center">${paddock(i)}</td>
-      <td class="od">${ODDS ? ODDS.win[i].toFixed(1) : '…'}<small>${ODDS ? ODDS.popRank[i] + '番人気' : ''}</small></td>
-      <td><button class="info" data-info="${i}">ⓘ</button></td></tr>`;
+  const f = CARD.field, bc = betCols(), tab = TABS.find(t => t.id === btab), bt = btab === 'wp' ? null : BT();
+  const axisFull = bt && bmode === 'nagashi' && cols[0].length === bt.k - 1;
+  $('card').style.setProperty('--n', f.length); $('card').classList.toggle('wp', btab === 'wp'); $('card').style.setProperty('--tc', tab.c);
+  const head = `<tr class="th"><th></th><th>馬名</th><th class="iv" data-iv>◀ ${INFOS[INFOV]} ▶</th><th>調子</th><th>人気/単</th>${bc.map((c, j) => `<th class="bh bh${j}">${c.h}</th>`).join('')}</tr>`;
+  $('tCard').innerHTML = head + f.map((h, i) => {
+    const cd = COND[paddock(i)] || COND['−'];
+    const cells = bc.map((c, j) => {
+      if (btab === 'wp') { const a = cellAmt(c.t, i), od = ODDS ? KB.betOdds(ODDS, c.t, [i]) : null;
+        return `<td class="bc"><button class="mas ${a ? 'has' : ''}" data-bet="${c.t}" data-i="${i}"><span class="bn">${a ? a.toLocaleString() : ''}</span><b>${od ? '×' + (od >= 100 ? Math.round(od) : od.toFixed(1)) : '…'}</b></button></td>`; }
+      const on = cols[j].includes(i);
+      let sub = '';
+      if (axisFull && j === 1 && !cols[0].includes(i) && ODDS) { const sel = bt.ordered ? cols[0].concat([i]) : cols[0].concat([i]).sort((a, b) => a - b); const od = KB.betOdds(ODDS, btype, sel); sub = `<small>×${od >= 100 ? Math.round(od) : od.toFixed(1)}</small>`; }
+      return `<td class="bc"><button class="nb c${j} ${on ? 'on' : ''}" data-col="${j}" data-i="${i}">${h.no}${sub}</button></td>`;
+    }).join('');
+    return `<tr class="${h.own ? 'own' : ''}"><td>${wakuSpan(h)}</td>
+      <td class="nm" data-info="${i}"><span class="hn">${esc(h.name)}</span>${h.own ? '<span class="ownb">自分</span>' : ''}</td>
+      <td class="iv">${infoText(h, i)}</td>
+      <td class="cd" style="color:${cd[1]}">${cd[0]}</td>
+      <td class="od">${ODDS ? `<small>${ODDS.popRank[i]}/</small>${ODDS.win[i] >= 100 ? Math.round(ODDS.win[i]) : ODDS.win[i].toFixed(1)}` : '…'}</td>${cells}</tr>`;
   }).join('');
 }
-$('rHead').onclick = () => $('rHead').classList.toggle('open');
-let CVIEW = 'A';
-$('cView').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; CVIEW = b.dataset.v; setCView(); };
-function setCView() { const c = $('card'); c.classList.remove('vA', 'vJ', 'vB'); c.classList.add('v' + CVIEW); $('cView').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === CVIEW)); }
-setCView();
 $('tCard').onclick = e => {
+  if (e.target.closest('[data-iv]')) { INFOV = (INFOV + 1) % INFOS.length; return drawCard(); }
   const ib = e.target.closest('[data-info]'); if (ib) return showHorse(+ib.dataset.info);
-  const tr = e.target.closest('tr'); if (!tr || !ODDS || S.pending) return;
-  const i = +tr.dataset.i, bt = KB.BET_TYPES.find(b => b.id === btype);
-  const k = picks.indexOf(i);
-  if (k >= 0) picks.splice(k, 1);
-  else if (bmode === 'box' || bt.k === 1) picks.push(i);
-  else if (picks.length < bt.k) picks.push(i);
+  if (!ODDS || S.pending) return;
+  const mb = e.target.closest('[data-bet]');
+  if (mb) { addBet(mb.dataset.bet, [+mb.dataset.i]); mb.classList.add('pon'); return setTimeout(() => { drawCard(); drawBet(); }, 120); }
+  const nb = e.target.closest('[data-col]'); if (!nb) return;
+  const j = +nb.dataset.col, i = +nb.dataset.i, c = cols[j], k = c.indexOf(i), bt = BT();
+  if (k >= 0) c.splice(k, 1);
+  else {
+    c.push(i);
+    if (bmode === 'nagashi') { const o = cols[1 - j], q = o.indexOf(i); if (q >= 0) o.splice(q, 1); if (j === 0 && c.length > bt.k - 1) c.shift(); }
+  }
   drawCard(); drawBet();
 };
+function addBet(type, sel) {
+  const b = bets.find(x => x.type === type && x.sel.join('-') === sel.join('-'));
+  if (b) b.amt += amt; else bets.push({ type, sel, amt, odds: KB.betOdds(ODDS, type, sel) });
+}
 function aptBox(h) {
   const p = h.apt; if (!p) return '';
   const r = CARD.race, c = KB.COURSES[r.course] || {}, gi = ['良', '稍重', '重', '不良'].indexOf(r.going);
@@ -421,33 +494,50 @@ $('modal').onclick = e => { if (e.target.id === 'modal') $('modal').classList.re
 
 // ---------- 馬券 ----------
 function drawBet() {
-  const bt = KB.BET_TYPES.find(b => b.id === btype);
-  $('bType').innerHTML = KB.BET_TYPES.map(b => `<button data-t="${b.id}" class="${b.id === btype ? 'on' : ''}">${b.name}</button>`).join('');
-  $('bMode').innerHTML = bt.k === 1 ? '' : ['normal', 'box'].map(m => `<button data-m="${m}" class="${m === bmode ? 'on' : ''}">${m === 'normal' ? '通常' : 'ボックス'}</button>`).join('');
-  $('bAmt').innerHTML = [100, 200, 500, 1000].map(a => `<button data-a="${a}" class="${a === amt ? 'on' : ''}">${a}</button>`).join('');
-  $('bHelp').textContent = bt.help + (bt.k > 1 && bmode === 'normal' ? (bt.ordered ? `（${bt.k}頭を着順の順にタップ）` : `（${bt.k}頭をタップ）`) : bt.k > 1 ? '（何頭でも。組み合わせを全部買う）' : '（何頭でも。1頭ずつ買う）');
-  const cs = curCombos();
-  $('bPick').innerHTML = picks.length ? `${picks.map(i => i + 1).join(bt.ordered && bmode === 'normal' ? '→' : '・')}　<b>${cs.length}点</b>${cs.length === 1 && ODDS ? '　' + KB.betOdds(ODDS, btype, cs[0]).toFixed(1) + '倍' : ''}` : '<span class="note">上の表で馬をタップ</span>';
+  const tab = TABS.find(t => t.id === btab), bt = btab === 'wp' ? null : BT();
+  $('bType').innerHTML = TABS.map(t => `<button data-t="${t.id}" class="pop tt ${t.id === btab ? 'on' : ''}" style="--c:${t.c}">${t.id === btab ? '<i>★</i>' : ''}${t.name}</button>`).join('');
+  $('bMode').innerHTML = bt ? [['nagashi', '流し', '#29a35a'], ['box', 'ボックス', '#1f8fd6'], ['form', 'フォーメ', '#f2a20c']].map(([m, n, c]) => `<button data-m="${m}" class="pop sm ${m === bmode ? 'on' : ''}" style="--c:${c}">${n}</button>`).join('') : '';
+  $('bAmt').innerHTML = [100, 200, 500, 1000].map(a => `<button data-a="${a}" class="coin ${a === amt ? 'on' : ''}">${a}</button>`).join('');
+  const how = !bt ? 'マスをタップで買う（もう一度で追加）'
+    : bmode === 'box' ? 'えらんだ馬の組み合わせを、ぜんぶ買う'
+    : bmode === 'form' ? `1頭目・2頭目${bt.k === 3 ? '・3頭目' : ''}の列から、それぞれえらぶ`
+    : `軸（${bt.k - 1}頭）と相手をえらぶ${bt.k - 1 === 1 || bt.k === 3 ? '・軸がそろうと相手にオッズ' : ''}`;
+  $('bHelp').innerHTML = `<span class="hic">🐴</span><div><b style="color:${tab.c}">${bt ? bt.name : '単勝・複勝'}</b>：${bt ? bt.help : '1着／3着までに入る馬'}<br><span class="how">${how}</span></div>`;
+  const cs = bt ? curCombos() : [];
+  $('bSel').style.display = bt ? '' : 'none';
   $('bAdd').disabled = !cs.length || !ODDS;
-  $('bCart').innerHTML = bets.map((b, k) => `<div><span>${KB.BET_TYPES.find(x => x.id === b.type).name} ${b.sel.map(i => i + 1).join(KB.BET_TYPES.find(x => x.id === b.type).ordered ? '→' : '-')}（${b.odds.toFixed(1)}倍）</span><span>${b.amt} ${S.pending ? '' : `<a data-del="${k}" style="color:#f88;margin-left:6px">✕</a>`}</span></div>`).join('');
-  const tot = bets.reduce((a, b) => a + b.amt, 0);
-  $('bTotal').textContent = tot.toLocaleString(); $('bLimit').textContent = betLimit().toLocaleString();
+  $('bAdd').innerHTML = cs.length ? `🛒 カートへ <b>${cs.length}点</b>・${(cs.length * amt).toLocaleString()}` + (cs.length === 1 && ODDS ? `（×${KB.betOdds(ODDS, btype, cs[0]).toFixed(1)}）` : '') : '🛒 カートへ';
+  $('bClr').style.display = bt && cols.some(c => c.length) ? '' : 'none';
+  $('bCart').innerHTML = bets.length ? bets.map((b, k) => { const t = KB.BET_TYPES.find(x => x.id === b.type);
+    return `<div><span>${t.name} ${b.sel.map(i => i + 1).join(t.ordered && t.k > 1 ? '→' : '-')} <small>×${b.odds.toFixed(1)}</small></span><span>${b.amt.toLocaleString()} ${S.pending ? '' : `<a data-del="${k}">✕</a>`}</span></div>`; }).join('')
+    : '<p class="note" style="margin:4px">まだ馬券がありません</p>';
+  const tot = bets.reduce((a, b) => a + b.amt, 0), win = bets.reduce((a, b) => Math.max(a, Math.floor(b.amt * b.odds)), 0);
+  $('bTotal').textContent = tot.toLocaleString(); $('bLimit').textContent = betLimit().toLocaleString(); $('bWin').textContent = win.toLocaleString();
+  $('cCoins2').textContent = S.coins.toLocaleString(); $('bkB').classList.toggle('over', tot > betLimit());
   $('bBuy').disabled = !tot || tot > betLimit() || !ODDS;
 }
 function curCombos() {
-  const bt = KB.BET_TYPES.find(b => b.id === btype);
-  if (bt.k === 1) return picks.map(p => [p]);
-  if (bmode === 'box') return picks.length >= bt.k ? KB.combos(btype, picks) : [];
-  if (picks.length < bt.k) return [];
-  return [bt.ordered ? picks.slice() : picks.slice().sort((a, b) => a - b)];
+  const bt = BT(), k = bt.k; let sets;
+  if (bmode === 'box') sets = Array(k).fill(cols[0]);
+  else if (bmode === 'form') sets = cols.slice(0, k);
+  else { const ax = cols[0]; if (ax.length !== k - 1 || !cols[1].length) return []; sets = ax.map(x => [x]).concat(Array(k - ax.length).fill(cols[1])); }
+  const out = [], seen = new Set();
+  const rec = (d, cur) => {
+    if (out.length > 300) return;                       // 多すぎるときは止める
+    if (d === k) { const s = bt.ordered ? cur.slice() : cur.slice().sort((a, b) => a - b), key = s.join('-'); if (!seen.has(key)) { seen.add(key); out.push(s); } return; }
+    for (const x of sets[d]) if (!cur.includes(x)) { cur.push(x); rec(d + 1, cur); cur.pop(); }
+  };
+  rec(0, []); return out;
 }
-$('bType').onclick = e => { const b = e.target.closest('[data-t]'); if (!b) return; btype = b.dataset.t; picks = []; drawCard(); drawBet(); };
-$('bMode').onclick = e => { const b = e.target.closest('[data-m]'); if (!b) return; bmode = b.dataset.m; picks = []; drawCard(); drawBet(); };
+$('bType').onclick = e => { const b = e.target.closest('[data-t]'); if (!b) return; btab = b.dataset.t; if (btab !== 'wp') btype = btab; cols = [[], [], []]; drawCard(); drawBet(); };
+$('bMode').onclick = e => { const b = e.target.closest('[data-m]'); if (!b) return; bmode = b.dataset.m; cols = [[], [], []]; drawCard(); drawBet(); };
 $('bAmt').onclick = e => { const b = e.target.closest('[data-a]'); if (!b) return; amt = +b.dataset.a; drawBet(); };
-$('bCart').onclick = e => { const b = e.target.closest('[data-del]'); if (!b) return; bets.splice(+b.dataset.del, 1); drawBet(); };
+$('bCart').onclick = e => { const b = e.target.closest('[data-del]'); if (!b) return; bets.splice(+b.dataset.del, 1); drawCard(); drawBet(); };
+$('bClr').onclick = () => { cols = [[], [], []]; drawCard(); drawBet(); };
+$('rHead').onclick = () => $('rHead').classList.toggle('open');
 $('bAdd').onclick = () => {
-  for (const sel of curCombos()) bets.push({ type: btype, sel, amt, odds: KB.betOdds(ODDS, btype, sel) });
-  picks = []; drawCard(); drawBet();
+  for (const sel of curCombos()) addBet(btype, sel);
+  cols = [[], [], []]; drawCard(); drawBet();
 };
 $('bWatch').onclick = () => { if (!ODDS || S.pending) return; bets = []; S.pending = { raceNo: S.raceNo, bets: [], odds: ODDS, dv: dataVer() }; save(); startRace(); };
 $('bBuy').onclick = () => {
