@@ -101,6 +101,20 @@
   #hBets .hz b { margin-left:auto; font-size:13px; }
   #hShot { top:calc(env(safe-area-inset-top) + 34px); left:auto; right:190px; background:#c0392b; color:#fff; font-size:11px; font-weight:800; padding:2px 8px; border-radius:4px; letter-spacing:1px; }
   #hShot.wide { right:6px; }
+  /* 2026-12-24 7代目：レース中に馬を押すと出る小さい情報カード（レースが見えるように左上に小さく・半とうめい） */
+  #pbar { pointer-events:auto; cursor:pointer; }
+  .hw { margin-left:5px; font-size:10px; color:#6b7c72; font-weight:700; white-space:nowrap; }   /* 7代目：出馬表の馬体重（増減） */
+  #rCard { position:absolute; left:6px; top:calc(env(safe-area-inset-top) + 36px); width:min(292px,44vw); background:#06120be0; border:1px solid #ffffff40; border-left:5px solid var(--wc,#fff); border-radius:12px; padding:7px 8px; font-size:11.5px; line-height:1.35; display:none; pointer-events:auto; box-shadow:0 4px 14px #0007; }
+  #rCard.on { display:block; animation:rcIn .18s ease-out; } @keyframes rcIn { from { transform:translateY(-6px); opacity:0; } }
+  #rCard .t { display:flex; gap:7px; align-items:center; }
+  #rCard .pic { width:46px; height:46px; flex:none; border-radius:8px; overflow:hidden; background:#fff2; display:flex; align-items:center; justify-content:center; }
+  #rCard .pic img { width:100%; height:100%; object-fit:cover; } #rCard .pic svg { width:42px; height:42px; }
+  #rCard .no { min-width:22px; height:22px; border-radius:5px; font-weight:900; display:inline-flex; align-items:center; justify-content:center; font-size:13px; margin-right:4px; }
+  #rCard .nm { font-size:14px; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #rCard .rk { margin-left:auto; text-align:center; font-size:10px; color:#cfe; } #rCard .rk b { display:block; font-size:18px; color:#ffd640; line-height:1; }
+  #rCard .rch { display:flex; flex-wrap:wrap; gap:3px; margin-top:4px; } #rCard .rch span { background:#ffffff1f; border-radius:9px; padding:1px 6px; } #rCard .rch .r { color:#ff8a8a; font-weight:800; } #rCard .ar { width:13px; height:13px; vertical-align:-2px; }
+  #rCard .bt { display:flex; gap:5px; margin-top:5px; } #rCard .bt button { flex:1; padding:5px 4px; font-size:11.5px; background:#ffffff26; border-top:1px solid #fff4; box-shadow:none; }
+  #race.photo #rCard, #race.pre #rCard { display:none; }
   #toast { position:fixed; left:50%; bottom:calc(env(safe-area-inset-bottom) + 18px); transform:translateX(-50%); background:#000d; border:1px solid var(--acc); padding:8px 16px; border-radius:20px; font-weight:700; font-size:14px; z-index:40; opacity:0; transition:opacity .3s; pointer-events:none; max-width:94%; }
   /* ④ 馬主モード */
   #owner h3 { font-size:15px; margin:12px 0 6px; color:var(--acc); }
@@ -340,6 +354,7 @@
   #preTel.on { display:flex; gap:9px; align-items:center; animation:telIn .35s cubic-bezier(.2,1.3,.4,1) backwards; }
   @keyframes telIn { from { transform:translateX(-40px); opacity:0; } }
   #preTel .no { min-width:40px; height:40px; border-radius:9px; display:flex; align-items:center; justify-content:center; font:900 24px sans-serif; border:2px solid #0003; flex:none; }
+  #preTel .wt { font-size:15px; color:#1f2d24; } #preTel .wt .up { color:#d6452f; } #preTel .wt .dn { color:#2f6fd6; } #preTel .ped2 { color:#2a4a36; font-size:12px; }   /* 7代目：馬体重と血統（自分で決めた形と色） */
   #preTel .nm { font-size:19px; font-weight:900; line-height:1.15; } #preTel .l2 { font-size:12px; font-weight:700; color:#2a4a36; } #preTel .l3 { font-size:11.5px; color:#5d7466; }
   #preTel .pp { color:#e0201b; font-weight:900; } #preTel .ar { width:1.1em; height:1.1em; vertical-align:-2px; }
   #preTick { position:absolute; left:calc(env(safe-area-inset-left) + 8px); right:230px; bottom:calc(env(safe-area-inset-bottom) + 10px); display:none; background:#000a; border-radius:10px; padding:4px 8px; }
@@ -350,7 +365,7 @@
   #preBtns button { min-height:44px; padding:8px 12px; font-size:13px; background:#000b; border-top:1px solid #fff4; box-shadow:0 2px 0 #000; }
   #preBtns button.go { background:linear-gradient(#ff7a6b,#d93a2b); }
   @media (max-height: 400px) { #preTick div { font-size:10px; gap:1px 8px; } #preTick { right:200px; } }
-  @media (max-height: 400px) { #preTel { padding:4px 10px 4px 6px; max-width:62%; } #preTel .no { min-width:34px; height:34px; font-size:20px; } #preTel .nm { font-size:16px; } }
+  @media (max-height: 400px) { #preTel { padding:4px 10px 4px 6px; max-width:62%; } #preTel .no { min-width:34px; height:34px; font-size:20px; } #preTel .nm { font-size:16px; } #preTel .l2, #preTel .l3 { font-size:10.5px; } #preTel .wt { font-size:13px; } #preTel .l3:not(.ped2) small { display:none; } }
   /* 動きを少なくしたい人（端末の設定）には、ほぼ止める */
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation-duration:.01ms !important; animation-iteration-count:1 !important; animation-delay:0s !important; transition-duration:.01ms !important; }
@@ -416,6 +431,7 @@
   <div class="hud" id="hInfo"></div>
   <canvas id="mini" width="300" height="180"></canvas>
   <canvas id="pbar"></canvas>
+  <div id="rCard"></div>
   <div class="hud" id="hCap"></div>
   <div class="hud" id="hShot"></div>
   <div id="hBets"></div>
@@ -616,7 +632,7 @@ function drawCard() {
       return `<td class="bc"><button class="nb c${j} ${on ? 'on' : ''}" data-col="${j}" data-i="${i}">${h.no}${sub}</button></td>`;
     }).join('');
     return `<tr class="${h.own ? 'own' : ''}" style="--k:${i}"><td>${wakuSpan(h)}</td>
-      <td class="nm" data-info="${i}"><span class="hn">${esc(h.name)}</span>${h.own ? '<span class="ownb">自分</span>' : ''}</td>
+      <td class="nm" data-info="${i}"><span class="hn">${esc(h.name)}</span>${h.own ? '<span class="ownb">自分</span>' : ''}${(() => { const W = horseWeight(h); return `<small class="hw">${W.w}(${W.diff > 0 ? '+' : W.diff < 0 ? '−' : '±'}${Math.abs(W.diff)})</small>`; })()}</td>
       <td class="iv" data-iv>${infoText(h, i)}</td>
       <td class="cd" style="color:${cd[1]}">${condArrow(cd)}</td>
       <td class="od">${ODDS ? `<small class="${ODDS.popRank[i] <= 3 ? 'r' : ''}">${ODDS.popRank[i]}</small><i>/</i><span class="${ODDS.win[i] < 10 ? 'r' : ''}">${ODDS.win[i] >= 100 ? Math.round(ODDS.win[i]) : ODDS.win[i].toFixed(1)}</span>` : '…'}</td>${cells}</tr>`;
@@ -717,7 +733,46 @@ function showHorse(i) {
   $('modal').classList.add('on'); if (V3D.prePause) V3D.prePause(true);   // 中継の間に開いたら、中継を止めておく
 }
 $('sTable').onclick = e => { const b = e.target.closest('[data-info]'); if (b) showHorse(+b.dataset.info); };
-function closeModal() { $('modal').classList.remove('on'); if (V3D.prePause) V3D.prePause(false); }
+let RACE_PAUSED = false;   // 2026-12-24 7代目：レース中に「くわしく」を開いたら、とじるまでレースを止める
+function closeModal() { $('modal').classList.remove('on'); if (V3D.prePause) V3D.prePause(false); if (RACE_PAUSED) { RACE_PAUSED = false; if (V3D.pause) V3D.pause(false); } }
+// ---- 2026-12-24 7代目：レース中の情報カード ----
+// 隊列マップの丸か、画面の馬を押すと、レース前に見られた情報（写真かアイコン・人気とオッズ・騎手・脚質・調子・馬体重）が左上に小さく出る。
+// レースは止めない。「くわしく」を押したときだけ、レースを止めて大きいカードを出す。いまの順位は毎コマ書きかえる
+let RC = { i: -1, rank: 0 };
+function raceCard(i) {
+  if (i == null || i < 0 || !CARD || !CARD.field[i]) { RC.i = -1; $('rCard').classList.remove('on'); return; }
+  if (RC.i === i && $('rCard').classList.contains('on')) { raceCard(-1); return; }   // 同じ馬をもう一度押したらとじる
+  RC.i = i; RC.rank = 0;
+  const h = CARD.field[i], wc = KB.WAKU_COLORS[h.waku - 1], ph = !h.own && PHOTOS.horse && PHOTOS.horse[h.id];
+  const W = horseWeight(h), cd = COND[paddock(i)] || COND['−'];
+  const g1n = (h.g1 || []).filter(w => / G1 /.test(w)).length;
+  const pic = ph && ph.thumb ? `<img src="${esc(ph.thumb)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : coatIcon(h);
+  const od = ODDS && MODE !== 'own' ? `<span class="${ODDS.popRank[i] <= 3 ? 'r' : ''}">${ODDS.popRank[i]}番人気</span><span class="${ODDS.win[i] < 10 ? 'r' : ''}">単勝 ${ODDS.win[i] >= 100 ? Math.round(ODDS.win[i]) : ODDS.win[i].toFixed(1)}倍</span>` : '';
+  const el = $('rCard'); el.style.setProperty('--wc', wc === '#f4f4f4' ? '#ccd' : wc);
+  el.innerHTML = `<div class="t"><div class="pic">${pic}</div><div style="min-width:0;flex:1"><div class="nm"><span class="no" style="background:${wc};color:${[1, 5].includes(h.waku) ? '#111' : '#fff'}">${h.no}</span>${esc(h.name)}${h.own ? ' <span class="ownb">自分</span>' : ''}</div>
+    <div>騎手 ${esc(h.jockey.name)}（うで ${h.jockey.skill}）</div></div><div class="rk">いま<b id="rcRank">−</b>番手</div></div>
+    <div class="rch">${od}<span>${h.style}${h.styleSrc ? '' : '（推定）'}</span>${g1n ? `<span>G1 ${g1n}勝</span>` : ''}<span>調子 <b style="color:${cd[1]}">${condArrow(cd)}</b></span><span>${W.w}kg（${W.diff > 0 ? '+' : W.diff < 0 ? '−' : '±'}${Math.abs(W.diff)}）</span></div>
+    <div class="bt"><button id="rcMore">📋 くわしく（止める）</button><button id="rcX">✕ とじる</button></div>`;
+  el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
+  $('rcX').onclick = e => { e.stopPropagation(); raceCard(-1); };
+  $('rcMore').onclick = e => { e.stopPropagation(); if (V3D.pause && !V3D.preActive()) { V3D.pause(true); RACE_PAUSED = true; } showHorse(i); };
+}
+function raceCardTick(o) {   // いまの順位を書きかえる（変わったときだけ）
+  if (RC.i < 0 || !o.sorted) return; const r = o.t > 0 ? o.sorted.indexOf(RC.i) + 1 : 0;
+  if (r !== RC.rank) { RC.rank = r; const b = $('rcRank'); if (b) b.textContent = r || '−'; }
+}
+// 隊列マップの丸を押す：いちばん近い丸（はんけいの 1.6 倍まで）
+$('pbar').addEventListener('click', e => {
+  const c = $('pbar'), rc = c.getBoundingClientRect(), k = c.width / rc.width, x = (e.clientX - rc.left) * k, y = (e.clientY - rc.top) * k;
+  let best = -1, bd = 1e9; for (let i = 0; i < (CARD ? CARD.field.length : 0); i++) { const p = PB[i]; if (!p) continue; const d = Math.hypot(p[0] - x, p[1] - y); if (d < bd) { bd = d; best = i; } }
+  if (best >= 0 && bd < (PB.r || 12) * 1.8) raceCard(best);
+});
+// 画面の馬を押す：馬の体のまん中（地面から 1.4m）が、押した所から 44px 以内でいちばん近い馬
+$('cv').addEventListener('click', e => {
+  if (!CARD || !RESULT || (V3D.preActive && V3D.preActive()) || $('race').classList.contains('photo') || !V3D.horseAt) return;
+  const rc = $('cv').getBoundingClientRect(), i = V3D.horseAt(e.clientX - rc.left, e.clientY - rc.top, 44);
+  if (i >= 0) raceCard(i); else if (RC.i >= 0) raceCard(-1);
+});
 $('modal').onclick = e => { if (e.target.id === 'modal') closeModal(); };
 
 // ---------- 馬券 ----------
@@ -788,7 +843,7 @@ function startRace() {
   // ③ レース中に見る自分の馬券（結果の画面で S.pending が消えても、リプレイで見られるようにコピーしておく）
   RACEBETS = MODE === 'bet' && S.pending && S.pending.raceNo === S.raceNo ? S.pending.bets.map(b => ({ ...b })) : [];  PB.mine = null;
   $('hBets').classList.toggle('off', !S.opt.betPanel); $('hShot').classList.toggle('wide', !S.opt.betPanel);
-  said = {};
+  said = {}; raceCard(-1); RACE_PAUSED = false;
   V3D.load(CARD.race, CARD.field, RESULT, { end: () => { if (!PH.active) setTimeout(showResult, 600); }, tick: onTick });
   photoInit();                                           // V3D.load のあと（記録の位置を使うため）
   $('bSpd').textContent = '×1'; if (URLQ.has('fast')) { V3D.setSpeed(4); $('bSpd').textContent = '×4'; }
@@ -802,7 +857,7 @@ function startRace() {
 function onTick(o) {
   const f = CARD.field, D = RESULT.D;
   // 順位の帯
-  drawPosBar(o);
+  drawPosBar(o); raceCardTick(o);
   $('hPerf').innerHTML = `${frameMs.toFixed(1)}ms<br>${o.calls}回`;
   if (o.shot) { $('hShot').textContent = '📺 ' + o.shot; }
   if (S.opt.betPanel && (++betsTick % 6 === 0 || o.t < 0.1)) drawRaceBets(o);   // 6コマに1回で十分（軽くするため）
@@ -832,8 +887,11 @@ function onTick(o) {
 const strHash = t => { let x = 2166136261; for (const c of String(t)) x = Math.imul(x ^ c.charCodeAt(0), 16777619) >>> 0; return x; };
 function horseWeight(h) {
   const base = 436 + Math.floor(KB.rng(strHash(h.id))() * 42) * 2;          // 436〜518kg（馬ごとに同じ）
-  const diff = (Math.floor(KB.rng(strHash(h.id) ^ (MODE === 'own' ? 777 + S.own.no * 7919 : S.raceNo * 7919))() * 11) - 5) * 2;   // 前のレースから −10〜+10
-  return { w: base + diff, diff };
+  // 2026-12-24 7代目：体重はレースの番号でゆっくり上下する波（同じ馬なら前のレースとつながる）。増減＝今回 − 前のレース
+  const R = KB.rng(strHash(h.id) ^ 0x5bd1), p1 = R() * 6.28, p2 = R() * 6.28, f1 = 0.45 + R() * 0.5, f2 = 0.13 + R() * 0.2;
+  const at = no => base + Math.round((7 * Math.sin(no * f1 + p1) + 5 * Math.sin(no * f2 + p2)) / 2) * 2;   // だいたい ±12kg
+  const no = MODE === 'own' ? 100000 + S.own.no : S.raceNo, w = at(no);
+  return { w, diff: w - at(no - 1) };
 }
 let PRE = { last: null, phase: '' };
 function preFocus() {
@@ -856,7 +914,8 @@ function preTel(i) {
   const wc = KB.WAKU_COLORS[h.waku - 1];
   $('preTel').style.setProperty('--wc', wc === '#f4f4f4' ? '#9aa' : wc);
   $('preTel').innerHTML = `<div class="no" style="background:${wc};color:${[1, 5].includes(h.waku) ? '#111' : '#fff'}">${h.no}</div><div><div class="nm">${esc(h.name)}${h.own ? '<span class="ownb">自分</span>' : ''}</div>
-    <div class="l2">${pop}馬体重 ${W.w}kg（${W.diff > 0 ? '+' : W.diff < 0 ? '−' : '±'}${Math.abs(W.diff)}）・${h.sex || ''}</div>
+    <div class="l2">${pop}<b class="wt">${W.w}kg <span class="${W.diff > 0 ? 'up' : W.diff < 0 ? 'dn' : ''}">（${W.diff > 0 ? '+' : W.diff < 0 ? '−' : '±'}${Math.abs(W.diff)}）</span></b>・${h.sex || ''}${h.birth ? '・' + h.birth + '年生' : ''}</div>
+    <div class="l3 ped2">父 <b>${esc(h.sireName || '?')}</b>　母 <b>${esc(h.damName || '?')}</b>${h.damsireName ? `<small>（母の父 ${esc(h.damsireName)}）</small>` : ''}</div>
     <div class="l3">騎手 ${esc(h.jockey.name)}（うで ${h.jockey.skill}）・${h.style}・調子 <span style="color:${cd[1]}">${condArrow(cd)}</span> <small>馬体重・調子はゲームの推定</small></div></div>`;
   const t = $('preTel'); t.classList.remove('on'); void t.offsetWidth; t.classList.add('on');
 }
@@ -1000,7 +1059,7 @@ function drawPosBar(o) {
   PB.span += (want - PB.span) * (want > PB.span ? 0.2 : 0.03);   // 広がるときは早く、ちぢむときはゆっくり
   const R = PB.dir > 0;                               // 右が先頭？
   const r = Math.min(H * 0.16, 10.5 * dpr), mL = (R ? 16 : 22) * dpr, mR = (R ? 22 : 16) * dpr;
-  const x0 = r + mL, x1 = W - r - mR, y0 = r + 3 * dpr, y1 = H - r - 3 * dpr;
+  PB.r = r; const x0 = r + mL, x1 = W - r - mR, y0 = r + 3 * dpr, y1 = H - r - 3 * dpr;
   const X = s => { const k = (lead - s.x) / PB.span * (x1 - x0); return R ? Math.max(x0 - 12 * dpr, x1 - k) : Math.min(x1 + 12 * dpr, x0 + k); };
   const Yu = u => PB.up > 0 ? y1 - u * (y1 - y0) : y0 + u * (y1 - y0);   // u：0＝内・1＝外
   // 内・外の字（うしろがわ）と、先頭の向きの矢印（前がわ）
@@ -1034,6 +1093,7 @@ function drawPosBar(o) {
   for (const i of order) {
     const [x, y] = PB[i], wk = f[i].waku, col = KB.WAKU_COLORS[wk - 1];
     if (PB.mine.has(i)) { g.beginPath(); g.arc(x, y, r + 3.5 * dpr, 0, 7); g.fillStyle = `rgba(255,214,64,${glow})`; g.fill(); }
+    if (i === RC.i) { g.beginPath(); g.arc(x, y, r + 2.2 * dpr, 0, 7); g.lineWidth = 2.4 * dpr; g.strokeStyle = '#fff'; g.stroke(); }   // 情報カードを見ている馬は白いわく
     g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = col; g.fill(); g.lineWidth = 1.2 * dpr; g.strokeStyle = wk === 1 ? '#555' : 'rgba(0,0,0,0.6)'; g.stroke();
     g.fillStyle = [1, 5].includes(wk) ? '#111' : '#fff'; g.fillText(i + 1, x, y + r * 0.06);
   }
