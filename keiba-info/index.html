@@ -25,6 +25,7 @@ nav a{flex:1;text-align:center;padding:12px 0;color:var(--sub);text-decoration:n
 .ped{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:repeat(16,minmax(30px,auto));gap:3px;font-size:11.5px}
 .ped div{background:var(--ped);border:1px solid var(--line);border-radius:6px;padding:2px 5px;display:flex;align-items:center;overflow:hidden;word-break:break-all}
 .ped a{color:var(--tx);text-decoration:none}.ped .x{border-color:var(--ac);background:var(--pedx)}.ped .m{background:var(--pedm)}.ped .none{color:var(--none)}
+.hrr{padding:7px 0;border-bottom:1px solid var(--line)}.hrr:last-of-type{border:0}.hrr .win{color:var(--ac)}
 .row{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid var(--line)}.row:last-child{border:0}
 .star{background:none;border:0;font-size:22px;color:var(--ac);cursor:pointer}
 .ph{margin:8px 0 0}.ph img{width:100%;max-height:340px;object-fit:cover;object-position:50% 25%;border-radius:10px;display:block;background:var(--chip)}.ph figcaption{font-size:11.5px;color:var(--sub);margin-top:4px;line-height:1.5}
@@ -41,6 +42,7 @@ nav a{flex:1;text-align:center;padding:12px 0;color:var(--sub);text-decoration:n
 <nav><a href="#/" id="n0">ホーム</a><a href="#/races" id="n1">レース</a><a href="#/jockeys" id="n2">騎手</a><a href="#/fav" id="n3">★お気に入り</a><a href="#/about" id="n4">データについて</a></nav>
 <script>
 // データ（data/*.json）を読んで、画面を作る。ハッシュ（#/horse/xxx）で画面をきりかえる。
+const DV='20261224';
 let PH={horse:{},jockey:{}},H=[],J=[],T=[],R=[],RES=[],SCH={},HM={},JM={},TM={},kids={};
 const $=s=>document.querySelector(s), app=$('#app');
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -60,7 +62,7 @@ function jockeyIcon(j){const x=hash(j.name),a=SILK[x%10],b=SILK[(x>>4)%10===x%10
 function photo(r){return r?`<figure class="ph"><img loading="lazy" src="${esc(r.thumb)}" alt="" width="${r.w||''}" height="${r.h||''}"><figcaption>写真：${esc(r.artist)}／${esc(r.license)}／<a target="_blank" rel="noopener" href="${esc(r.page)}">Wikimedia Commons の元ページ</a></figcaption></figure>`:''}
 const hl=(id,t)=>id&&HM[id]?`<a href="#/horse/${id}">${esc(HM[id].name)}</a>`:esc(t||'データなし');
 async function load(){
-  [H,J,T,R,RES,SCH,SER,PH]=await Promise.all(['horses','jockeys','trainers','races','results','schedule','raceSeries','photos'].map(n=>fetch('data/'+n+'.json').then(r=>r.json())));
+  [H,J,T,R,RES,SCH,SER,PH]=await Promise.all(['horses','jockeys','trainers','races','results','schedule','raceSeries','photos'].map(n=>fetch('data/'+n+'.json?v='+DV).then(r=>r.json())));
   H.forEach(h=>HM[h.id]=h);J.forEach(j=>JM[j.id]=j);T.forEach(t=>TM[t.id]=t);
   H.forEach(h=>{for(const p of[h.sireId,h.damId])if(p)(kids[p]=kids[p]||[]).push(h)});
   route();
@@ -92,11 +94,61 @@ function horse(id){
   <div class="sub">${h.wikipedia?`<a target="_blank" rel="noopener" href="https://ja.wikipedia.org/wiki/${encodeURIComponent(h.wikipedia)}">Wikipedia</a>　`:''}${h.wikidata?`<a target="_blank" rel="noopener" href="https://www.wikidata.org/wiki/${h.wikidata}">Wikidata</a>`:''}</div>
   ${photo(PH.horse[h.wikidata])}<div style="margin-top:6px;clear:both">父：${h.sireId?hl(h.sireId):esc(h.sireName||'データなし')}　母：${h.damId?hl(h.damId):esc(h.damName||'データなし')}${h.damsireId?`<br>母の父：${hl(h.damsireId)}`:''}</div></div>
   <h2>🧬 血統表（5代）</h2><div class="card">${ped(h)}</div>
+  <h2>🏇 出走レース<span id="hrn"></span></h2><div class="card" id="hr"><span class="sub">読みこみ中…</span></div>
+  <h2>📊 データで見る得意・苦手</h2><div class="card" id="ana"><span class="sub">出走レースのデータがある馬だけ出ます。</span></div>
   <h2>🏆 重賞の勝ち（G1〜G3・2016〜2025・このアプリに入っている分）</h2><div class="card">${wins.length?wins.map(r=>`<div class="row"><a href="#/race/${r.id}">${r.year} ${esc(r.name)}</a><span class="sub">${gc(r)} ${esc(JM[r.winnerJockeyId]?.name||'')}</span></div>`).join(''):'<span class="sub">入っているデータにはありません</span>'}</div>
   <h2>👶 産駒（子ども）${ks.length?`（${ks.length}頭）`:''}</h2><div class="card">${ks.length?(showAll[id]?ks:ks.slice(0,60)).map(k=>`<a class="chip" href="#/horse/${k.id}">${esc(k.name)}${k.birth?' ('+k.birth+')':''}</a>`).join(''):'<span class="sub">データにいる産駒はありません（データが少ないだけで、いないわけではありません）</span>'}${ks.length>60&&!showAll[id]?`<p><button class="btn" onclick="showAll['${id}']=1;horse('${id}')">ぜんぶ見る（${ks.length}頭）</button></p>`:''}</div>
   <p class="sub">出典：${esc(h.source||'')}（取得 ${esc(h.retrieved||'')}）</p>`;
+  loadHR(id);
 }
 const showAll={};
+// 小さいデータは、ID のハッシュでグループ分けしたファイルから読む（data/shards/）
+const SHC={};function shardOf(i,N){let h=0;for(const c of i)h=(h*31+c.charCodeAt(0))%1000003;return h%N}
+function shardGet(kind,N,id){const k=shardOf(id,N),key=kind+'_'+k;
+  if(!SHC[key])SHC[key]=fetch('data/shards/'+key+'.json?v='+DV).then(r=>r.json());
+  return SHC[key].then(d=>{if(!(id in d))throw 0;return d[id]})}
+// ---- データで見る得意・苦手（過去のデータの集計。予想ではありません）----
+const JC='札幌函館福島新潟東京中山中京京都阪神小倉'.match(/../g),RIGHT=['札幌','函館','福島','中山','京都','阪神','小倉'];
+const bandOf=m=>m<=1400?1:m<=1900?2:m<=2400?3:4,BN={1:'〜1400m',2:'1500〜1900m',3:'2000〜2400m',4:'2500m〜'};
+const SF=x=>x==='ダ'?'ダート':x;
+function ana(rows,who){ // rows: [場,芝/ダ,距離,着順]
+  rows=rows.filter(r=>JC.includes(r[0])&&typeof r[3]==='number'&&r[2]&&(r[1]==='芝'||r[1]==='ダ'));
+  if(!rows.length)return '<span class="sub">JRA の競馬場での出走データがまだありません。</span>';
+  const grp=f=>{const m={};rows.forEach(r=>{const k=f(r);if(k==null)return;const g=m[k]=m[k]||{n:0,w:0,t:0};g.n++;if(r[3]===1)g.w++;if(r[3]<=3)g.t++});return m};
+  const fmt=g=>`${g.n}戦${g.w}勝（3着以内 ${g.t}回）`;
+  const sec=(t,m,order)=>`<div style="margin:6px 0"><b>${t}</b></div>`+(order||Object.keys(m).sort((a,b)=>m[b].n-m[a].n)).filter(k=>m[k]).map(k=>`<div class="row" style="padding:3px 0"><span>${esc(String(k).split('|').pop())}${m[k].n<3?' <span class="sub">（数が少ない）</span>':''}</span><span class="sub">${fmt(m[k])}</span></div>`).join('');
+  const byC=grp(r=>r[0]),byS=grp(r=>SF(r[1])),byD=grp(r=>SF(r[1])+'|'+BN[bandOf(r[2])]),byT=grp(r=>RIGHT.includes(r[0])?'右回り':'左回り');
+  const ins=[],cd=grp(r=>r[0]+'|'+SF(r[1])+'|'+bandOf(r[2]));
+  const gs={};Object.keys(cd).forEach(k=>{const[c,sf,b]=k.split('|');(gs[sf+'|'+b]=gs[sf+'|'+b]||[]).push([c,cd[k]])});
+  Object.keys(gs).forEach(k=>{const a=gs[k].filter(x=>x[1].n>=3);if(a.length<2)return;a.sort((x,y)=>y[1].w/y[1].n-x[1].w/x[1].n);const b=a[0],w=a[a.length-1];
+    if(b[1].w/b[1].n-w[1].w/w[1].n>=.3){const[sf,bd]=k.split('|');ins.push(`${b[0]} ${sf}${BN[bd]}：${fmt(b[1])}。${w[0]}の同じ条件は ${fmt(w[1])}`)}});
+  const bc=Object.keys(byC).filter(k=>byC[k].n>=4).sort((a,b)=>byC[b].w/byC[b].n-byC[a].w/byC[a].n)[0];
+  if(bc&&byC[bc].w/byC[bc].n>=.4)ins.push(`${bc}競馬場で ${fmt(byC[bc])}`);
+  const bd=Object.keys(byD).filter(k=>byD[k].n>=4).sort((a,b)=>byD[b].w/byD[b].n-byD[a].w/byD[a].n)[0];
+  if(bd&&byD[bd].w/byD[bd].n>=.4)ins.push(`${bd.replace('|',' ')}で ${fmt(byD[bd])}`);
+  const few=rows.length<10;
+  return (ins.length?`<ul style="margin:4px 0 8px;padding-left:20px">${ins.slice(0,4).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'<p class="sub">目立つちがいは、まだ見つかっていません。</p>')
+   +(few?`<p class="sub">⚠ ${rows.length}戦ぶんしかないので、数が少なく参考です。</p>`:'')
+   +sec('競馬場べつ',byC)+sec('距離べつ',byD)+sec('芝・ダートべつ',byS)+sec('回りべつ',byT)
+   +`<p class="sub">このアプリに入っているレース（${rows.length}戦）だけの集計です。「過去のデータでこうだった」というだけで、これからのレースを予想するものではありません。馬場の状態（良・重）は、まだ集計していません。本物の馬券とは関係ありません。</p>`}
+
+// 馬の出走レース（data/horse_races/<id>.json・Wikipedia の馬の記事の「競走成績」の表）。ページを開いたときだけ読む
+function loadHR(id){
+  const box=document.getElementById('hr');if(!box)return;
+  shardGet('hr',48,id).then(d=>{
+    const rs=d.rows,w=rs.filter(x=>x.p===1).length;
+    const an=document.getElementById('ana');if(an)an.innerHTML=ana(rs.map(x=>[x.c,(x.s||'')[0],x.m,x.p]));
+    const n=document.getElementById('hrn');if(n)n.textContent='（'+rs.length+'戦'+w+'勝）';
+    const el=document.getElementById('hr');if(!el)return;
+    const pc=p=>typeof p==='number'?p+'着':esc(p);
+    el.innerHTML=rs.slice().reverse().map(x=>{
+      const g=x.g?`<span class="chip" style="padding:0 6px;font-size:11px">${esc(x.g==='OP'?'OP':x.g)}</span> `:'';
+      const nm=x.i?`<a href="#/race/${x.i}">${esc(x.r)}</a>`:esc(x.r);
+      const sub=[x.c,(x.s||'')+(x.m||''),x.j,x.o?x.o.replace(/\s/g,''):'',x.f?x.f+'頭':'',x.n?x.n+'番':'',x.t,x.w?x.w+'kg':'',x.v?'勝ち馬 '+x.v:''].filter(Boolean).map(esc).join('・');
+      return `<div class="hrr"><div class="row" style="border:0;padding:0"><span>${x.d} ${g}${nm}</span><b class="${x.p===1?'win':''}">${pc(x.p)}</b></div><div class="sub">${sub}</div></div>`}).join('')
+      +'<p class="sub">出典：Wikipedia（CC BY-SA）の馬の記事の「競走成績」の表。表に書かれている分だけです（全レースとは限りません）。</p>';
+  }).catch(()=>{const el=document.getElementById('hr');if(el)el.innerHTML='<span class="sub">この馬の出走レースの表は、まだ入っていません（データにある分だけです）。</span>'});
+}
 const GL={G1:'G1',G2:'G2',G3:'G3',OP:'格なし'};const gl=g=>GL[g]||g||'格なし';const gc=r=>`<span class="chip" style="padding:0 6px;font-size:11px">${gl(r.grade)}</span>`;
 const gcount=rs=>['G1','G2','G3'].map(g=>g+' '+rs.filter(r=>r.grade===g).length).join('・');
 function tog(id){let f=fav();f=f.includes(id)?f.filter(x=>x!=id):f.concat(id);setFav(f);horse(id)}
@@ -107,7 +159,9 @@ function jockey(id){
   const hs=[...new Set(rs.map(r=>r.winnerHorseId||r.winnerHorseName))];
   app.innerHTML=`<div class="card">${PH.jockey[j.wikidata]?'':jockeyIcon(j)}<b style="font-size:20px">${esc(j.name)}</b><div class="sub">${j.birth?j.birth+'年生まれ':'生まれ年不明'}${j.wikidata?` ・<a target="_blank" rel="noopener" href="https://www.wikidata.org/wiki/${j.wikidata}">Wikidata</a>`:''}</div>
   ${photo(PH.jockey[j.wikidata])}<p style="clear:both">このアプリに入っている重賞の勝ち：<b>${rs.length}</b> 回（${gcount(rs)}）</p></div><h2>🏆 勝ったレース</h2><div class="card">${rs.map(r=>`<div class="row"><a href="#/race/${r.id}">${r.year} ${esc(r.name)}</a><span>${gc(r)} ${hl(r.winnerHorseId,r.winnerHorseName)}</span></div>`).join('')||'<span class="sub">なし</span>'}</div>
+  <h2>📊 データで見る得意</h2><div class="card" id="jana"><span class="sub">読みこみ中…</span></div>
   <p class="sub">※ 成績の全部ではありません（G1〜G3 の、2016〜2025年の1着だけ）。くわしい成績は<a target="_blank" rel="noopener" href="https://www.jra.go.jp/keiba/">JRA 公式サイト</a>で。</p>`;
+  loadJana(id);
 }
 const PER=60;let hf={jp:1,sort:'fame'};
 function horses(pg){
@@ -125,17 +179,59 @@ function trainer(id){
   const t=TM[id];if(!t)return;const rs=R.filter(r=>r.winnerTrainerId===id).sort((a,b)=>b.year-a.year);
   app.innerHTML=`<div class="card"><b style="font-size:20px">${esc(t.name)}（調教師）</b><p>重賞の勝ち：<b>${rs.length}</b> 回（${gcount(rs)}・2016〜2025）</p></div><h2>🏆 勝ったレース</h2><div class="card">${rs.map(r=>`<div class="row"><a href="#/race/${r.id}">${r.year} ${esc(r.name)}</a><span>${gc(r)} ${hl(r.winnerHorseId,r.winnerHorseName)}</span></div>`).join('')}</div>`;
 }
+function loadJana(id){shardGet('jr',8,id).then(d=>{const el=document.getElementById('jana');if(el)el.innerHTML=ana(d)+'<p class="sub">馬の記事の「競走成績」にこの騎手が乗った記録だけの集計です（全成績ではありません）。</p>'}).catch(()=>{const el=document.getElementById('jana');if(el)el.innerHTML='<span class="sub">この騎手の出走データはまだありません。</span>'})}
+let TRD=null,FOC=null;
+function trendHTML(name){
+  const t=TRD&&TRD[name];if(!t)return '<span class="sub">このレースの過去の勝ち馬のデータは、まだ少ないです。</span>';
+  const kv=(o,f)=>Object.keys(o).sort((a,b)=>o[b]-o[a]||a-b).map(k=>f(k)+' '+o[k]+'頭').join('・');
+  return `<ul style="margin:4px 0 8px;padding-left:20px"><li>年齢：${kv(t.ages,k=>k+'歳')}</li>${Object.keys(t.sexes).length?`<li>性別：${kv(t.sexes,k=>k)}</li>`:''}${t.popn?`<li>勝った馬の人気：${kv(t.pops,k=>k+'番人気')}（${t.popn}回ぶん）</li>`:''}${t.prevn?`<li>前に走ったレース：${t.prev.map(x=>esc(x[0])+' '+x[1]+'頭').join('・')}（前のレースで1着だった馬 ${t.prevwin}／${t.prevn}頭）</li>`:''}</ul><p class="sub">このアプリに入っている過去${t.n}回の勝ち馬の集計（データにある分だけ）です。「過去のデータでこうだった」というだけで、これからのレースの予想ではありません。走り方（脚質）のデータは入っていません。</p>`}
+function focusHTML(name){
+  const f=FOC&&FOC[name];if(!f)return '';
+  return `<h2>👀 データで見る注目の馬</h2><div class="card">${f.map(x=>`<div class="hrr"><a href="#/horse/${x.id}">${esc(x.name)}</a><div class="sub">${x.why.map(esc).join('／')}</div></div>`).join('')}<p class="sub">このレースと同じ条件（コース・距離・年齢など）で、過去のデータから目立つ点をならべたものです。<b>出走するかどうかは、このアプリではわかりません</b>（出走予定は JRA 公式サイトで）。<b>予想ではありません。本物の馬券とは関係ありません。</b></p></div>`}
 function race(id){
   const r=R.find(x=>x.id===id);if(!r)return;
   app.innerHTML=`<div class="card"><b style="font-size:20px">${r.year} ${esc(r.name)}</b> <span class="chip">${gl(r.grade)}</span><div class="sub">${r.date||''}　${r.course}・${r.surface}${r.dist}m${r.ageCond?'　'+esc(r.ageCond)+(r.sexCond&&r.sexCond!=='制限なし'&&r.sexCond!=='牡牝'?'・'+esc(r.sexCond):'')+(r.weightType?'・'+esc(r.weightType):''):''}</div>${r.nameThen?`<div class="sub">この年の名前：${esc(r.nameThen)}</div>`:''}
   <p>1着：${hl(r.winnerHorseId,r.winnerHorseName)}${r.winnerTime?`　タイム ${esc(r.winnerTime)}`:''}<br>騎手：${JM[r.winnerJockeyId]?`<a href="#/jockey/${r.winnerJockeyId}">${esc(JM[r.winnerJockeyId].name)}</a>`:''}　調教師：${TM[r.winnerTrainerId]?`<a href="#/trainer/${r.winnerTrainerId}">${esc(TM[r.winnerTrainerId].name)}</a>`:''}</p>
-  <p class="sub">2着以下・上がり3F・通過順は、まだ入っていません。</p></div>
+  </div>
+  <h2>🏁 着順<span id="rrn"></span></h2><div class="card" id="rr"><span class="sub">読みこみ中…</span></div>
+  <h2>📊 このレースの過去の勝ち馬の傾向（データ）</h2><div class="card" id="trd"><span class="sub">読みこみ中…</span></div>
   <h2>🎥 レース映像</h2><div class="card"><p class="sub">映像は JRA 公式（YouTube）のものを見ます。このアプリは映像をコピーせず、YouTube を開くだけです。</p>
   <a class="btn" target="_blank" rel="noopener" href="${esc(r.video.url)}">▶ YouTube で「${esc(r.video.title)}」をさがす</a>
   <p class="sub">※ 映像は JRA 公式チャンネルの動画です。YouTube の検索結果が開きます。</p></div>
   <p class="sub">出典：${esc(r.source)}</p>`;
+  loadRR(id);loadTrend(r.name,id);
+}
+function loadTrend(name,id){
+  const go=()=>{const el=document.getElementById('trd');if(el)el.innerHTML=trendHTML(name)};
+  if(TRD)return go();fetch('data/race_trends.json?v='+DV).then(r=>r.json()).then(d=>{TRD=d;go()}).catch(()=>{TRD={};go()})}
+function loadRR(id){
+  shardGet('rr',16,id).then(d=>{
+    const el=document.getElementById('rr');if(!el)return;
+    const rs=d.rows,n=document.getElementById('rrn');if(n)n.textContent='（'+rs.length+'頭'+(d.src==='a'?'':'・わかっている分')+'）';
+    const mg=m=>/^[\d\/ ]+$/.test(m)?m+'馬身':m;
+    el.innerHTML=rs.map(x=>{
+      const nm=HM[x.hid]?`<a href="#/horse/${x.hid}">${esc(x.hn)}</a>`:esc(x.hn);
+      const jk=x.jid&&JM[x.jid]?`<a href="#/jockey/${x.jid}">${esc(JM[x.jid].name)}</a>`:esc(x.jn||'');
+      const sub=[x.g&&x.g+'枠',x.n&&x.n+'番',x.sa,jk&&'騎手 '+jk,x.w&&x.w+'kg',x.t,x.m&&x.m!=='―'&&mg(x.m),x.l&&'上がり'+x.l,x.o&&('オッズ'+x.o),x.pp&&x.pp+'番人気'].filter(Boolean).join('・');
+      return `<div class="hrr"><div class="row" style="border:0;padding:0"><span>${nm}</span><b class="${x.p===1?'win':''}">${typeof x.p==='number'?x.p+'着':esc(x.p)}</b></div><div class="sub">${sub}</div></div>`}).join('')
+      +(d.src==='a'?`<p class="sub">出典：Wikipedia（CC BY-SA）「${esc(d.t)}」の着順の表。</p>`:'<p class="sub">このレースの着順の表は Wikipedia にありません。馬の記事の「競走成績」に出てくる馬だけを集めたので、<b>出走馬の全部ではありません</b>（記事のない馬は入っていません）。全部の着順は<a target="_blank" rel="noopener" href="https://www.jra.go.jp/keiba/">JRA 公式サイト</a>で。</p>');
+  }).catch(()=>{const el=document.getElementById('rr');if(el)el.innerHTML='<span class="sub">このレースは、着順の表がまだ入っていません（Wikipedia に表がないレースです）。勝ち馬だけ上に出ています。</span>'});
 }
 function list(title,items,fn,extra){app.innerHTML=`<h2>${title}</h2>${extra||''}<div class="card">${items.map(fn).join('')||'<span class="sub">なし</span>'}</div>`}
+const DY=2026,TODAYD=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+function sdate(x){return DY+'-'+String(x.month).padStart(2,'0')+'-'+String(x.day).padStart(2,'0')}
+function seasonRows(){const t=TODAYD(),done={};R.filter(r=>r.year===DY).forEach(r=>done[r.name]=r);
+  return SER.map(x=>{const r=done[x.name]||null;return {x,d:r?r.date:sdate(x),r}}).sort((a,b)=>a.d.localeCompare(b.d)||a.x.name.localeCompare(b.x.name))}
+function srow(e){const t=TODAYD(),r=e.r,x=e.x;
+  const res=r?`${hl(r.winnerHorseId,r.winnerHorseName)} <a href="#/race/${r.id}">結果</a>`:(e.d<=t?'<span class="sub">結果はまだ入っていません</span>':'<span class="sub">これから</span>');
+  return `<div class="hrr"><div class="row" style="border:0;padding:0"><span>${gc(x)} <a href="#/races/${encodeURIComponent(x.name)}">${esc(x.name)}</a></span><span class="sub">${e.d.slice(5).replace('-','/')}</span></div><div class="sub">${esc(x.course)}・${x.surface}${x.dist}m・${esc(x.ageCond||'')}${x.sexCond&&x.sexCond!=='制限なし'&&x.sexCond!=='牡牝'?'・'+esc(x.sexCond):''}　${res}</div></div>`}
+function seasonBlock(){const t=TODAYD(),rows=seasonRows(),up=rows.filter(e=>e.d>t),past=rows.filter(e=>e.d<=t&&e.r);
+  const g1=up.filter(e=>e.x.grade==='G1');
+  return `<h2>📅 これからのレース（${DY}年の重賞）</h2><div class="card">${up.slice(0,8).map(srow).join('')||'<span class="sub">'+DY+'年の重賞はもうぜんぶ終わりました</span>'}<p><a class="btn" href="#/season">${DY}年の重賞ぜんぶ（${rows.length}レース）</a></p><p class="sub">日程は${DY}年の予定（Wikipedia「重賞」一覧より）です。変わることがあるので、出走予定馬・出馬表は<a target="_blank" rel="noopener" href="${esc(SCH.officialUrl)}">JRA 公式サイト</a>で見てください。</p></div>
+  <h2>🏆 今年のレースの結果（${DY}年・${past.length}レース）</h2><div class="card">${past.slice().reverse().slice(0,8).map(srow).join('')||'<span class="sub">なし</span>'}<p><a href="#/season">もっと見る</a></p></div>`}
+function season(){const t=TODAYD(),rows=seasonRows(),by={};
+  rows.forEach(e=>{const mo=+e.d.slice(5,7);(by[mo]=by[mo]||[]).push(e)});
+  app.innerHTML=`<h2>📅 ${DY}年の重賞（${rows.length}レース）</h2><p class="sub">今日（${t}）より前のレースは結果、あとのレースは「これから」と出ます。日程は予定です。</p>`+Object.keys(by).map(m=>`<h2>${m}月</h2><div class="card">${by[m].map(srow).join('')}</div>`).join('')}
 function home(){
   const f=H.filter(h=>h.featured).sort((a,b)=>(b.birth||0)-(a.birth||0));
     app.innerHTML=`<div class="big"><input id="qh" placeholder="🔎 馬・騎手・レースの名前" autocomplete="off" autofocus></div><p class="sub" style="margin:-4px 0 8px">ひらがな・カタカナ・英語・名前の一部だけでも見つかります</p><img class="hero" src="img/ogp.jpg" alt="朝の芝コースを走る馬のイラスト（AI で作った絵）"><div class="card warn">ここは<b>非公式のファンサイト</b>です。JRA などとは関係がありません。<b>本物の馬券・お金とは関係ありません</b>（馬券を買えるサイトへのリンクもありません）。データの出典は<a href="#/about">「データについて」</a>に書いてあります。</div>
@@ -143,7 +239,7 @@ function home(){
   <p class="sub"><a href="#/races">→ 全レースの一覧（${R.length.toLocaleString()}レース）</a>　<a href="#/series">→ レースの条件の一覧（コース・距離・時期）</a></p>
   <h2>🐎 注目の馬（${f.length}頭）</h2><div class="card">${f.map(h=>`<a class="chip" href="#/horse/${h.id}">${esc(h.name)}</a>`).join('')}</div>
   <h2>🐎 馬の一覧</h2><div class="card"><a class="btn" href="#/horses/1">${H.length.toLocaleString()}頭をひらく</a></div>
-  <h2>📅 今後の出走予定</h2><div class="card">出走予定は自動では取りません。<a target="_blank" rel="noopener" href="${esc(SCH.officialUrl)}">JRA 公式サイトの出馬表</a>で見てください。</div>`;
+  ${seasonBlock()}`;
 }
 // 検索：ひらがな・カタカナ・英語名・一部だけでもヒット。有名な順
 const k2h=x=>x.replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-96));
@@ -184,6 +280,10 @@ function search(t){
 function about(){app.innerHTML=`<div class="card"><b>データについて</b><ul>
 <li>馬のデータ（名前・父・母・生まれ年・性別・毛色・没年・Wikipedia へのリンク）：<b>Wikidata</b>（CC0＝だれでも自由に使える）を 2026-12-19 に公式の SPARQL で数回だけ取りました。名前のある馬 ${H.length.toLocaleString()} 頭（日本語名 ${H.filter(h=>/[\u3040-\u30ff\u4e00-\u9fff]/.test(h.name)).length.toLocaleString()} 頭）。母が分からない馬が多いのは、Wikidata にデータがないためです。</li>
 <li>重賞（G1・G2・G3）の勝ち馬・騎手・調教師・勝ちタイム・日付：<b>Wikipedia</b>（CC BY-SA・各レースのページの「歴代優勝馬」の表）より。2016〜2025 年の ${R.length.toLocaleString()} レース。レースの格・コース・距離・年齢などの条件は Wikipedia「重賞」の中央競馬重賞競走一覧（2026年の条件）より。格は年によって変わることがあり、分かった分だけその年の格に直しています（OP＝格付けなし）。母・父の名前の一部も Wikipedia の馬のページより。</li>
+<li>馬の「出走レース」（日付・競馬場・レース名・格・距離・着順・騎手・斤量・タイム・オッズ・人気など）：<b>Wikipedia</b>（CC BY-SA）の各馬の記事の「競走成績」の表から、事実だけを取り出しました（API で 1 記事ずつゆっくり）。表がない馬・書かれていないレースは載っていません。</li>
+<li>レースの「着順」：Wikipedia の各回のレースの記事（例「第43回ジャパンカップ」）に着順の表がある分はその表のとおり。表がないレースは、馬の記事の「競走成績」に出てくる馬だけを集めたもの（<b>出走馬の全部ではありません</b>）。全部の着順は JRA 公式サイトで。</li>
+<li>馬の追加：Wikidata の日本語名のある馬と、Wikipedia「日本調教の競走馬」カテゴリの馬（Wikidata の API）。</li>
+<li>「今年のレース・これからのレース」：2026年の施行日程は Wikipedia「重賞」の中央競馬重賞競走一覧、結果は各レースのページの歴代優勝馬の表より。日程は変わることがあります。出走予定馬・出馬表は JRA 公式サイトで見てください。</li>
 <li>レース映像：JRA 公式 YouTube を探すリンクだけ。映像のコピーはしません。</li>
 <li>JRA-VAN・netkeiba などのデータは使っていません。</li>
 <li>このサイトは<b>非公式のファンサイト</b>です。JRA（日本中央競馬会）・各競馬場・馬主・騎手・調教師とは関係がありません。</li>
@@ -211,8 +311,8 @@ function route(){
   ({'':0,races:1,race:1,jockeys:2,jockey:2,fav:3,about:4,horse:0})[k]!=null&&$('#n'+({'':0,races:1,race:1,jockeys:2,jockey:2,fav:3,about:4,horse:0})[k]).classList.add('on');
   window.scrollTo(0,0);
   if(k==='s'){const v=decodeURIComponent(p.slice(1).join('/'));search(v);$('#q').value=v}else if(k==='horse')horse(p[1]);else if(k==='jockey')jockey(p[1]);else if(k==='trainer')trainer(p[1]);else if(k==='horses')horses(p[1]);else if(k==='trainers')list('🧑‍🏫 調教師（重賞の勝ち数順）',T.filter(t=>t.g1wins+(t.g23wins||0)>0),t=>`<div class="row"><a href="#/trainer/${t.id}">${esc(t.name)}</a><span class="sub">G1 ${t.g1wins}・G2/G3 ${t.g23wins||0}勝</span></div>`);else if(k==='race')race(p[1]);
-  else if(k==='races'){const n=p[1]&&decodeURIComponent(p[1]);list('🏁 レース'+(n?'：'+esc(n):''),R.filter(r=>!n||r.name===n).sort((a,b)=>b.year-a.year||a.name.localeCompare(b.name)),r=>`<div class="row"><a href="#/race/${r.id}">${r.year} ${esc(r.name)}</a><span>${gc(r)} ${esc(r.winnerHorseName)}</span></div>`)}
-  else if(k==='series')list('📋 レースの条件（2026年の施行条件）',SER,x=>`<div class="row"><span>${gc(x)} <a href="#/races/${encodeURIComponent(x.name)}">${esc(x.name)}</a></span><span class="sub">${x.month}月 ${x.course}・${x.surface}${x.dist}m ${esc(x.ageCond)}${x.sexCond==='牝馬限定'?'・牝馬':''}</span></div>`,'<p class="sub">格（G1〜G3）と条件は Wikipedia の一覧（2026年）より。年によって変わることがあります。</p>')
+  else if(k==='races'){const n=p[1]&&decodeURIComponent(p[1]);if(n&&!FOC)fetch('data/upcoming_focus.json?v='+DV).then(r=>r.json()).then(d=>{FOC=d;const e=document.getElementById('foc');if(e)e.innerHTML=focusHTML(n)}).catch(()=>{FOC={}});list('🏁 レース'+(n?'：'+esc(n):''),R.filter(r=>!n||r.name===n).sort((a,b)=>b.year-a.year||a.name.localeCompare(b.name)),r=>`<div class="row"><a href="#/race/${r.id}">${r.year} ${esc(r.name)}</a><span>${gc(r)} ${esc(r.winnerHorseName)}</span></div>`,'<div id="foc">'+(n&&FOC?focusHTML(n):'')+'</div>')}
+  else if(k==='season')season();else if(k==='series')list('📋 レースの条件（2026年の施行条件）',SER,x=>`<div class="row"><span>${gc(x)} <a href="#/races/${encodeURIComponent(x.name)}">${esc(x.name)}</a></span><span class="sub">${x.month}月 ${x.course}・${x.surface}${x.dist}m ${esc(x.ageCond)}${x.sexCond==='牝馬限定'?'・牝馬':''}</span></div>`,'<p class="sub">格（G1〜G3）と条件は Wikipedia の一覧（2026年）より。年によって変わることがあります。</p>')
   else if(k==='jockeys')list('🧑‍🦱 騎手',J.slice().sort((a,b)=>(b.g1wins+(b.g23wins||0))-(a.g1wins+(a.g23wins||0))),j=>`<div class="row"><a href="#/jockey/${j.id}">${esc(j.name)}</a><span class="sub">G1 ${j.g1wins}・G2/G3 ${j.g23wins||0}勝</span></div>`,'<p><a href="#/trainers">→ 調教師の一覧</a></p>');
   else if(k==='fav')list('★ お気に入りの馬',fav().map(i=>HM[i]).filter(Boolean),h=>`<div class="row"><a href="#/horse/${h.id}">${esc(h.name)}</a></div>`);
   else if(k==='about')about();else home();
