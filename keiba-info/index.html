@@ -13,6 +13,7 @@
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.6 -apple-system,"Hiragino Sans",sans-serif;padding-bottom:70px}
 header{position:sticky;top:0;background:var(--hd);border-bottom:1px solid var(--line);padding:10px 12px;z-index:5}
 header h1{margin:0 0 6px;font-size:17px;color:var(--ac);display:flex;align-items:center;gap:6px}header h1 .sub{flex:1;font-size:11px;white-space:nowrap}#theme{font-size:12px;padding:3px 4px;background:var(--chip);color:var(--tx);border:1px solid var(--line);border-radius:6px}
+body.home #q{display:none}
 #q{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--tx);font-size:16px}
 main{padding:12px;max-width:760px;margin:auto}
 h2{font-size:16px;margin:18px 0 8px;color:var(--h2)}
@@ -29,6 +30,10 @@ nav a{flex:1;text-align:center;padding:12px 0;color:var(--sub);text-decoration:n
 .ph{margin:8px 0 0}.ph img{width:100%;max-height:340px;object-fit:cover;object-position:50% 25%;border-radius:10px;display:block;background:var(--chip)}.ph figcaption{font-size:11.5px;color:var(--sub);margin-top:4px;line-height:1.5}
 .ico{float:right;margin:0 0 4px 8px;width:96px;text-align:center}.ico svg{width:96px;height:auto;display:block;border-radius:10px;background:var(--ico)}.ico svg ellipse,.ico svg polygon{stroke:rgba(0,0,0,.4);stroke-width:.7}.ico span{font-size:10px;color:var(--sub);display:block;line-height:1.3}
 .hero{width:100%;height:auto;aspect-ratio:1200/630;object-fit:cover;border-radius:12px;display:block;margin:0 0 8px}
+.big{position:relative;margin:4px 0 10px}.big input{width:100%;padding:16px 16px;font-size:18px;border-radius:14px;border:2px solid var(--ac2);background:var(--card);color:var(--tx)}
+.sug{position:absolute;left:0;right:0;top:100%;margin-top:4px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.25);z-index:20;max-height:70vh;overflow:auto}
+.sug a{display:flex;gap:8px;align-items:baseline;padding:9px 12px;color:var(--tx);text-decoration:none;border-bottom:1px solid var(--line)}.sug a:last-child{border:0}.sug a:hover,.sug a.on{background:var(--chip)}
+.sug .t{font-size:11px;color:var(--sub);min-width:3.2em}.sug .s{font-size:12px;color:var(--sub);margin-left:auto;white-space:nowrap}.sug .h{padding:4px 12px;font-size:11px;color:var(--sub);background:var(--chip)}
 .warn{border-color:var(--warnl);background:var(--warnb);font-size:13px}
 </style></head><body>
 <header><h1>🏇 競馬ずかん <span class="sub">非公式ファンサイト</span><select id="theme" aria-label="表示の色" onchange="setTheme(this.value)"><option value="light">☀ 白</option><option value="dark">🌙 黒</option><option value="auto">📱 スマホに合わせる</option></select></h1><input id="q" placeholder="馬・騎手・レースをさがす" autocomplete="off"></header>
@@ -133,19 +138,47 @@ function race(id){
 function list(title,items,fn,extra){app.innerHTML=`<h2>${title}</h2>${extra||''}<div class="card">${items.map(fn).join('')||'<span class="sub">なし</span>'}</div>`}
 function home(){
   const f=H.filter(h=>h.featured).sort((a,b)=>(b.birth||0)-(a.birth||0));
-    app.innerHTML=`<img class="hero" src="img/ogp.jpg" alt="朝の芝コースを走る馬のイラスト（AI で作った絵）"><div class="card warn">ここは<b>非公式のファンサイト</b>です。JRA などとは関係がありません。<b>本物の馬券・お金とは関係ありません</b>（馬券を買えるサイトへのリンクもありません）。データの出典は<a href="#/about">「データについて」</a>に書いてあります。</div>
+    app.innerHTML=`<div class="big"><input id="qh" placeholder="🔎 馬・騎手・レースの名前" autocomplete="off" autofocus></div><p class="sub" style="margin:-4px 0 8px">ひらがな・カタカナ・英語・名前の一部だけでも見つかります</p><img class="hero" src="img/ogp.jpg" alt="朝の芝コースを走る馬のイラスト（AI で作った絵）"><div class="card warn">ここは<b>非公式のファンサイト</b>です。JRA などとは関係がありません。<b>本物の馬券・お金とは関係ありません</b>（馬券を買えるサイトへのリンクもありません）。データの出典は<a href="#/about">「データについて」</a>に書いてあります。</div>
   ${['G1','G2','G3'].map(g=>{const ns=[...new Set(R.filter(r=>r.grade===g).map(r=>r.name))];return `<h2>🏆 ${g} レース（${ns.length}レース・2016〜2025）</h2><div class="card">${ns.map(n=>`<a class="chip" href="#/races/${encodeURIComponent(n)}">${esc(n)}</a>`).join('')}</div>`}).join('')}
   <p class="sub"><a href="#/races">→ 全レースの一覧（${R.length.toLocaleString()}レース）</a>　<a href="#/series">→ レースの条件の一覧（コース・距離・時期）</a></p>
   <h2>🐎 注目の馬（${f.length}頭）</h2><div class="card">${f.map(h=>`<a class="chip" href="#/horse/${h.id}">${esc(h.name)}</a>`).join('')}</div>
   <h2>🐎 馬の一覧</h2><div class="card"><a class="btn" href="#/horses/1">${H.length.toLocaleString()}頭をひらく</a></div>
   <h2>📅 今後の出走予定</h2><div class="card">出走予定は自動では取りません。<a target="_blank" rel="noopener" href="${esc(SCH.officialUrl)}">JRA 公式サイトの出馬表</a>で見てください。</div>`;
 }
+// 検索：ひらがな・カタカナ・英語名・一部だけでもヒット。有名な順
+const k2h=x=>x.replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-96));
+const nm=x=>k2h(String(x||'').normalize('NFKC').toLowerCase()).replace(/[\s・\-'’.．,，]/g,'');
+let IDX=null;
+function buildIdx(){if(IDX)return IDX;
+  const hs=H.map(h=>({o:h,a:nm(h.name),b:nm(h.nameEn)}));
+  const js=J.map(j=>({o:j,a:nm(j.name),b:nm(j.name.replace(/^[A-Za-z]\./,''))}));
+  const ts=T.map(t=>({o:t,a:nm(t.name),b:''}));
+  const rs=SER.map(r=>({o:r,a:nm(r.name),b:''}));
+  return IDX={hs,js,ts,rs}}
+function find(list,q,n){const out=[];for(const e of list){let sc=0;for(const k of [e.a,e.b]){if(!k)continue;if(k===q)sc=Math.max(sc,4);else if(k.startsWith(q))sc=Math.max(sc,3);else if(k.includes(q))sc=Math.max(sc,1)}
+    if(sc)out.push([sc,e.o])}
+  out.sort((x,y)=>y[0]-x[0]||(y[1].featured?1:0)-(x[1].featured?1:0)||((y[1].sl||0)-(x[1].sl||0))||((y[1].g1wins||0)-(x[1].g1wins||0))||(/[\u3040-\u30ff\u4e00-\u9fff]/.test(y[1].name)?1:0)-(/[\u3040-\u30ff\u4e00-\u9fff]/.test(x[1].name)?1:0));
+  return n?out.slice(0,n).map(x=>x[1]):out.map(x=>x[1])}
+function suggest(inp){
+  const box=inp.parentElement.querySelector('.sug')||inp.parentElement.appendChild(Object.assign(document.createElement('div'),{className:'sug'}));
+  const q=nm(inp.value);if(!q){box.remove();return}
+  const I=buildIdx(),hs=find(I.hs,q,8),js=find(I.js,q,4),ts=find(I.ts,q,3),rs=find(I.rs,q,5);
+  const row=(t,href,name,sub)=>`<a href="${href}"><span class="t">${t}</span><span>${esc(name)}</span><span class="s">${esc(sub||'')}</span></a>`;
+  const hh=x=>`<div class="h">${x}</div>`;
+  box.innerHTML=(hs.length?hh('馬')+hs.map(h=>row('🐎',`#/horse/${h.id}`,h.name,[h.sex,h.birth&&h.birth+'年生'].filter(Boolean).join(' '))).join(''):'')
+   +(js.length?hh('騎手')+js.map(j=>row('🧑‍🦱',`#/jockey/${j.id}`,j.name,'')).join(''):'')
+   +(ts.length?hh('調教師')+ts.map(t=>row('🧑‍🏫',`#/trainer/${t.id}`,t.name,'')).join(''):'')
+   +(rs.length?hh('レース')+rs.map(r=>row('🏁',`#/races/${encodeURIComponent(r.name)}`,r.name,r.grade+' '+r.course+r.surface+r.dist+'m')).join(''):'')
+   ||'<div class="h">見つかりません。ことばを短くしてみてください</div>';
+  box.innerHTML+=`<a href="#/s/${encodeURIComponent(inp.value.trim())}"><span class="t">🔎</span><span>「${esc(inp.value.trim())}」の検索結果をぜんぶ見る</span></a>`}
 function search(t){
   t=t.trim();if(!t)return route();
-  const mm=H.filter(h=>h.name.includes(t)||(h.nameEn||'').toLowerCase().includes(t.toLowerCase())).sort((a,b)=>(b.featured-a.featured)||((b.sl||0)-(a.sl||0))),m=mm.slice(0,60);
-  const j=J.filter(x=>x.name.includes(t)),r=R.filter(x=>x.name.includes(t)||String(x.year)==t||x.winnerHorseName.includes(t)).slice(0,30);
+  const q=nm(t),I=buildIdx();
+  const mm=find(I.hs,q),m=mm.slice(0,60);
+  const j=find(I.js,q),tr=find(I.ts,q),r=R.filter(x=>nm(x.name).includes(q)||String(x.year)===t||nm(x.winnerHorseName).includes(q)).slice(0,30);
   app.innerHTML=`<h2>🐎 馬（${mm.length}頭）</h2><div class="card">${m.map(h=>`<a class="chip" href="#/horse/${h.id}">${esc(h.name)}${h.birth?' ('+h.birth+')':''}</a>`).join('')||'<span class="sub">なし</span>'}${mm.length>60?`<p class="sub">のこり ${mm.length-60} 頭。<a href="#/horses/1">馬の一覧</a>でページをめくって見られます。</p>`:''}</div>
   <h2>🧑‍🦱 騎手</h2><div class="card">${j.map(x=>`<a class="chip" href="#/jockey/${x.id}">${esc(x.name)}</a>`).join('')||'<span class="sub">なし</span>'}</div>
+  <h2>🧑‍🏫 調教師</h2><div class="card">${tr.map(x=>`<a class="chip" href="#/trainer/${x.id}">${esc(x.name)}</a>`).join('')||'<span class="sub">なし</span>'}</div>
   <h2>🏁 レース</h2><div class="card">${r.map(x=>`<a class="chip" href="#/race/${x.id}">${x.year} ${esc(x.name)}</a>`).join('')||'<span class="sub">なし</span>'}</div>`;
 }
 function about(){app.innerHTML=`<div class="card"><b>データについて</b><ul>
@@ -173,17 +206,20 @@ function deep(h){const m=h.match(/^#(horse|jockey|trainer|race)=(.+)$/);if(!m)re
 function route(){
   const dp=deep(location.hash);if(dp!==null){if(dp)location.replace('#/'+dp);else app.innerHTML='<div class="card">そのページはデータにありません。<a href="#/">ホームへ</a></div>';return}
   const p=location.hash.slice(2).split('/'),k=p[0]||'';
+  document.body.classList.toggle('home',!k);
   document.querySelectorAll('nav a').forEach(a=>a.classList.remove('on'));
   ({'':0,races:1,race:1,jockeys:2,jockey:2,fav:3,about:4,horse:0})[k]!=null&&$('#n'+({'':0,races:1,race:1,jockeys:2,jockey:2,fav:3,about:4,horse:0})[k]).classList.add('on');
   window.scrollTo(0,0);
-  if(k==='horse')horse(p[1]);else if(k==='jockey')jockey(p[1]);else if(k==='trainer')trainer(p[1]);else if(k==='horses')horses(p[1]);else if(k==='trainers')list('🧑‍🏫 調教師（重賞の勝ち数順）',T.filter(t=>t.g1wins+(t.g23wins||0)>0),t=>`<div class="row"><a href="#/trainer/${t.id}">${esc(t.name)}</a><span class="sub">G1 ${t.g1wins}・G2/G3 ${t.g23wins||0}勝</span></div>`);else if(k==='race')race(p[1]);
+  if(k==='s'){const v=decodeURIComponent(p.slice(1).join('/'));search(v);$('#q').value=v}else if(k==='horse')horse(p[1]);else if(k==='jockey')jockey(p[1]);else if(k==='trainer')trainer(p[1]);else if(k==='horses')horses(p[1]);else if(k==='trainers')list('🧑‍🏫 調教師（重賞の勝ち数順）',T.filter(t=>t.g1wins+(t.g23wins||0)>0),t=>`<div class="row"><a href="#/trainer/${t.id}">${esc(t.name)}</a><span class="sub">G1 ${t.g1wins}・G2/G3 ${t.g23wins||0}勝</span></div>`);else if(k==='race')race(p[1]);
   else if(k==='races'){const n=p[1]&&decodeURIComponent(p[1]);list('🏁 レース'+(n?'：'+esc(n):''),R.filter(r=>!n||r.name===n).sort((a,b)=>b.year-a.year||a.name.localeCompare(b.name)),r=>`<div class="row"><a href="#/race/${r.id}">${r.year} ${esc(r.name)}</a><span>${gc(r)} ${esc(r.winnerHorseName)}</span></div>`)}
   else if(k==='series')list('📋 レースの条件（2026年の施行条件）',SER,x=>`<div class="row"><span>${gc(x)} <a href="#/races/${encodeURIComponent(x.name)}">${esc(x.name)}</a></span><span class="sub">${x.month}月 ${x.course}・${x.surface}${x.dist}m ${esc(x.ageCond)}${x.sexCond==='牝馬限定'?'・牝馬':''}</span></div>`,'<p class="sub">格（G1〜G3）と条件は Wikipedia の一覧（2026年）より。年によって変わることがあります。</p>')
   else if(k==='jockeys')list('🧑‍🦱 騎手',J.slice().sort((a,b)=>(b.g1wins+(b.g23wins||0))-(a.g1wins+(a.g23wins||0))),j=>`<div class="row"><a href="#/jockey/${j.id}">${esc(j.name)}</a><span class="sub">G1 ${j.g1wins}・G2/G3 ${j.g23wins||0}勝</span></div>`,'<p><a href="#/trainers">→ 調教師の一覧</a></p>');
   else if(k==='fav')list('★ お気に入りの馬',fav().map(i=>HM[i]).filter(Boolean),h=>`<div class="row"><a href="#/horse/${h.id}">${esc(h.name)}</a></div>`);
   else if(k==='about')about();else home();
 }
-addEventListener('hashchange',()=>{$('#q').value='';route()});
-$('#q').addEventListener('input',e=>search(e.target.value));
+addEventListener('hashchange',()=>{$('#q').value='';document.querySelectorAll('.sug').forEach(x=>x.remove());route()});
+document.addEventListener('input',e=>{const t=e.target;if(t.id==='qh')suggest(t);else if(t.id==='q'){suggest(t);}});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.target.id==='q'||e.target.id==='qh')){const v=e.target.value.trim();if(v)location.hash='#/s/'+encodeURIComponent(v)}});
+document.addEventListener('click',e=>{if(!e.target.closest('.big,header'))document.querySelectorAll('.sug').forEach(x=>x.remove())});
 load();
 </script></body></html>
