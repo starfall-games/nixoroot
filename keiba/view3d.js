@@ -488,7 +488,7 @@
     g.scale.setScalar(P.scale); mesh.scale.z = P.build;
     B.head.position.multiplyScalar(P.neckLen); B.mane.position.x *= P.neckLen;
     const nose = (NOSE + 0.68 * (P.neckLen - 1)) * P.scale;   // 鼻先が胴のまん中から何 m 前か（写真判定用）
-    g.userData = { B, P, nose, jk, cloth, phase: (hx % 100) / 100, tail: [0, 0, 0], tailV: [0, 0, 0], mane: 0, pitch: 0, pitchV: 0, t: 0 };
+    g.userData = { B, P, nose, jk, cloth, phase: (hx % 100) / 100, phase0: (hx % 997) / 997, mesh, tail: [0, 0, 0], tailV: [0, 0, 0], mane: 0, pitch: 0, pitchV: 0, t: 0 };
     return g;
   }
 
@@ -520,13 +520,31 @@
   }
   // なみ足（2026-12-22 6代目・パドックと本馬場入場だけ）：左後 → 左前 → 右後 → 右前 の4拍子。いつも2〜3本の脚が地面についている
   const FOOTW = { HL: 0.0, FL: 0.25, HR: 0.5, FR: 0.75 }, DUTYW = 0.62;
+  // 8代目：パドックの見え方（index.html の LOOK → V.setLook）。x＝入れこみの強さ（0〜1 に直したもの）
+  const LOOK0 = { g: 0, x: 0 }; let LOOKS = [];
+  function applyLook() {
+    horses.forEach((g, i) => { const L = LOOKS[i]; g.userData.look = L ? { g: L.g, x: Math.max(0, Math.min(1, (L.ex - 0.55) / 0.35)), ex: L.ex } : null; });
+  }
+  V.setLook = L => { LOOKS = L || []; applyLook(); };
+  // 入れこみの馬は汗でつやが多い（つやの強い材料を1つだけ作って、みんなで使う。画質「軽い」はつやなし）
+  function sweat(on) {
+    if (V.quality === 'low' || !MAT.horseP) return;
+    if (!MAT.horseSweat) { MAT.horseSweat = MAT.horseP.clone(); MAT.horseSweat.shininess = 70; MAT.horseSweat.specular = new THREE.Color('#9a8e7c'); }
+    horses.forEach(g => { const d = g.userData; if (d.mesh) d.mesh.material = on && d.look && d.look.ex > 0.66 ? MAT.horseSweat : MAT.horseP; });
+  }
+  V.lookInfo = () => horses.map(g => g.userData.look);   // テスト用
+  V.horsePos = () => horses.map(g => [g.position.x, g.position.z, g.rotation.y]);   // テスト用（ゲートからスタートで馬がとばないか）
   function animWalk(g, v, dt) {
     const d = g.userData, B = d.B, P = d.P;
     d.t += dt;
-    const strideW = 1.75 * P.scale;                                 // なみ足の1完歩 約1.75m
+    // 8代目：調子で歩き方を変える（LK.g＝見た目の調子 −1〜1・LK.x＝入れこみ 0〜1）。地面を進む速さは同じで、歩幅とテンポ・首・はねる量だけ変える
+    //  調子よい＝歩幅が大きくゆったり・首を大きく使う／元気がない＝歩幅が小さくせかせか・首が下がる／入れこみ＝首が上がる・ときどき小走りではねる・しっぽをふる
+    const LK = d.look || LOOK0, gP = Math.max(0, LK.g), gN = Math.min(0, LK.g), ex = LK.x;
+    const jig = ex * Math.max(0, Math.sin(d.t * 0.8 + d.phase0 * 6.3)) ** 2;   // 入れこみの馬は、ときどき小走り（数秒ごとに強くなる）
+    const strideW = 1.75 * P.scale * (1 + 0.1 * gP + 0.14 * gN - 0.18 * jig);   // なみ足の1完歩 約1.75m
     if (v > 0.05) d.phase = (d.phase + v * dt / strideW) % 1;
     const p = d.phase, TAU = Math.PI * 2, S = DUTYW * strideW / P.scale, k = Math.min(1, v / 1.2);
-    const lift = Math.cos(TAU * 2 * p) * 0.012 * k, pitch = Math.cos(TAU * 2 * (p - 0.1)) * 0.012 * k;
+    const lift = Math.cos(TAU * 2 * p) * (0.012 + 0.006 * gP + 0.05 * jig) * k, pitch = Math.cos(TAU * 2 * (p - 0.1)) * (0.012 + 0.02 * jig) * k;
     const rootY = 1.35 - 0.015 * k + lift;
     B.root.position.y = rootY; B.root.rotation.z = pitch;
     for (const L of LEGS) {
@@ -546,10 +564,11 @@
       musFlex(B[MUSB[L.n]], (q < DUTYW ? Math.sin(Math.PI * q / DUTYW) * 0.35 : 0) * w);   // なみ足でも少しだけ
     }
     // 首：1完歩に2回、前の脚が出るたびに上下にうなずく
-    const nk = Math.sin(TAU * 2 * (p - 0.15));
-    B.neck.rotation.z = -0.07 * nk * k + P.neckSet * 0.6 - 0.06; B.head.rotation.z = 0.04 * nk * k + P.headSet;
+    const nk = Math.sin(TAU * 2 * (p - 0.15)), na = 1 + 0.9 * gP + 0.55 * gN - 0.5 * ex;   // 首のふり（調子よい＝大きく・元気がない＝小さく）
+    const nUp = -0.05 * gP + 0.13 * gN + 0.26 * ex + 0.06 * Math.sin(d.t * 2.3 + d.phase0 * 9) * ex;   // 首の高さ（＋＝上がる）：入れこみは高く、ときどき首をふり上げる
+    B.neck.rotation.z = -0.07 * na * nk * k + P.neckSet * 0.6 - 0.06 + nUp; B.head.rotation.z = 0.04 * na * nk * k + P.headSet + 0.12 * ex + 0.06 * gN;
     const kk = 1 - Math.exp(-dt * 6);
-    for (let i = 0; i < 3; i++) { d.tail[i] += (0.04 - i * 0.02 - d.tail[i]) * kk; B['tail' + i].rotation.z = d.tail[i]; B['tail' + i].rotation.x = Math.sin(d.t * 1.7 + i) * 0.06; }
+    for (let i = 0; i < 3; i++) { d.tail[i] += (0.04 - i * 0.02 - d.tail[i]) * kk; B['tail' + i].rotation.z = d.tail[i]; B['tail' + i].rotation.x = Math.sin(d.t * (1.7 + 2.5 * ex) + i) * (0.06 + 0.22 * ex); }
     d.mane += (Math.sin(TAU * 2 * p) * 0.05 * k - d.mane) * kk; B.mane.rotation.x = d.mane;
     d.jk.position.set(0, lift * 0.5, 0); d.jk.rotation.z = 0;
   }
@@ -598,6 +617,9 @@
     const nk = Math.sin(TAU * (p - 0.27));
     B.neck.rotation.z = (-P.neckAmp * nk + P.neckSet) * amp;
     B.head.rotation.z = (0.55 * P.neckAmp * nk + P.headSet) * amp;
+    if (d.walk && d.look) {   // 8代目：返し馬だけ。のびのび（調子よい＝首を低く大きく）・入れこみ＝首が上がって騎手がおさえる
+      const LK = d.look; B.neck.rotation.z += (-0.06 * Math.max(0, LK.g) * nk + 0.2 * LK.x - 0.04 * Math.max(0, LK.g)) * amp; B.head.rotation.z += 0.1 * LK.x * amp;
+    }
     // たてがみ・しっぽ：体のうごきに少しおくれてついてくる（ばねのように）
     const pv = (pitch - d.pitch) / Math.max(dt, 1e-3); d.pitch = pitch;
     const k = 1 - Math.exp(-dt * 9);
@@ -617,6 +639,7 @@
     }
     d.jk.position.x = Math.sin(TAU * (p - 0.35)) * 0.03 * amp * (d.push ? 2.5 : 1);
     d.jk.rotation.z = d.push ? Math.sin(TAU * (p - 0.35)) * 0.06 : 0;
+    if (d.walk && d.look && d.look.x > 0.5) { d.jk.rotation.z = 0.1 * (d.look.x - 0.5) * 2; d.jk.position.x = -0.06; }   // 入れこみの馬：騎手が体をうしろにして手綱をおさえる
   }
 
   // ---- コース・スタンド・木などを作る ----
@@ -887,12 +910,14 @@
     horses.forEach(h => { scene.remove(h); disposeTree(h); }); horses = [];
     buildTrack(race);
     fld.forEach((h, i) => { const g = makeHorse(h, i); scene.add(g); horses.push(g); });
+    applyLook();
     clockT = -1.6; playing = true; paused = false; speed = 1; finishedShown = false; onEnd = cb.end; onTick = cb.tick;
     V.place(0); snapCam = true;
   };
   let snapCam = true;
   // t 秒の位置に馬を置く（0.1秒ごとの記録のあいだをなめらかにつなぐ）
   const P = {};
+  V.restart = function () { preOff(); clockT = -1.6; playing = true; paused = false; speed = 1; finishedShown = false; V.place(0); snapCam = true; };   // 8代目：作り直さずに、レースを最初から（ワイプで見ていたレースをそのまま走らせる）
   V.state = function (t) {
     const fr = res.frames, k = Math.max(0, Math.min(fr.length - 2, Math.floor(t / res.dt))), w = Math.max(0, Math.min(1, t / res.dt - k));
     const a = fr[k], b = fr[k + 1], n = field.length, out = [];
@@ -1083,19 +1108,61 @@
   let pre = null;                                         // { phase:'paddock'|'warm', t, focus:[馬の番号], shots, cb }
   const preP = {}, PRE_M4 = new THREE.Matrix4(), PRE_Q = new THREE.Quaternion(), PRE_UP = new THREE.Vector3(0, 1, 0), PRE_S = new THREE.Vector3(1, 1, 1), PRE_V = new THREE.Vector3();
   // カットの予定：[はじまり, 種類, 馬]
+  //  8代目：phase は 'paddock'（パドック）・'warm'（本馬場入場・返し馬）・'gate'（ファンファーレ → 輪乗り → 枠入り → 体勢完了）
   function preShots(phase, focus) {
     const out = []; let t = 0;
     if (phase === 'paddock') { out.push([0, 'wide']); t = 3.5; for (const i of focus) { out.push([t, 'focus', i]); t += 2.8; } out.push([t, 'wide2']); t += 2.4; }
-    else { out.push([0, 'enter']); t = 4; for (const i of focus.slice(0, 3)) { out.push([t, 'focus', i]); t += 2.6; } out.push([t, 'wide']); t += 2.6; }   // 大事な順の3頭（その馬たちは先にコースへ出る）
+    else if (phase === 'warm') { out.push([0, 'enter']); t = 4; for (const i of focus.slice(0, 3)) { out.push([t, 'focus', i]); t += 2.6; } out.push([t, 'wide']); t += 2.6; }   // 大事な順の3頭（その馬たちは先にコースへ出る）
+    else { const G = gatePlan(); out.push([0, 'fan'], [G.fan, 'load'], [G.done, 'set']); t = G.done + 1.4; }
     return { list: out, end: t };
   }
   function warmDist(i, t) {                               // 返し馬：i 番の馬が t 秒までに進んだ長さ（はじめは歩き → 軽く走る）
-    const tau = t - 0.5 - (pre.order ? pre.order[i] : i) * 0.35;   // コースに出る順：アップで見せる馬が先 if (tau <= 0) return { d: 0, v: 0, on: tau > -0.01 };
-    const vc = 8.6 + ((i * 37) % 10) / 4, w = 1.8, t1 = 1.2, t2 = 1.6;
+    // コースに出る順：アップで見せる馬が先。出る前の馬（tau < 0）は、うしろから歩いて入ってくる（前からこの形。前は「tau<=0 なら止める」の行がコメントの中に入っていた）
+    const tau = t - 0.5 - (pre.order ? pre.order[i] : i) * 0.35;
+    // 8代目：調子で返し馬の速さを変える（調子よい＝のびのび速い・元気がない＝ゆっくり・入れこみ＝早く走りだして行きたがる）
+    const L = horses[i].userData.look || LOOK0;
+    const vc = (8.6 + ((i * 37) % 10) / 4) * (1 + 0.1 * L.g + 0.1 * L.x), w = 1.8, t1 = 1.2 - 0.6 * L.x, t2 = 1.6;
     if (tau < t1) return { d: w * tau, v: w, on: true };
     if (tau < t1 + t2) { const s2 = tau - t1, a = (vc - w) / t2; return { d: w * t1 + w * s2 + a * s2 * s2 / 2, v: w + a * s2, on: true }; }
     return { d: w * t1 + (w + vc) / 2 * t2 + vc * (tau - t1 - t2), v: vc, on: true };
   }
+  // ---- ゲート（8代目）：ファンファーレのあいだは ゲートのうしろで輪乗り → 奇数番から枠入り → 偶数番 → 最後に大外 → 体勢完了 ----
+  //  入った場所は レースの 0 秒の位置（V.state(0)）と同じ → スタートで馬がとばない
+  let GP = null;
+  const GW = { a: 9.5, b: 6, du: -16, v: 1.4, VW: 3.1, FAN: 6.2, GAP: 0.42 };   // 輪乗りのだ円（ゲートの 16m うしろ・周り約49m＝16頭で約3m ずつ）・歩く速さ・ゲートへ行く速さ・ファンファーレの長さ・入る間かく
+  function gateOrder(n) {
+    const last = n - 1, all = [...Array(n).keys()];
+    return all.filter(i => i !== last && i % 2 === 0).concat(all.filter(i => i !== last && i % 2 === 1), [last]);   // i は 0 から → i が偶数＝奇数番
+  }
+  V.gateOrder = gateOrder;
+  function ringAt(i, t, o) {                              // 輪乗り：だ円の上を回る
+    const n = horses.length, th = t * GW.v / ((GW.a + GW.b) / 2) + i * Math.PI * 2 / n;
+    o.u = startU + GW.du + GW.a * Math.cos(th); o.lane = 8 + GW.b * Math.sin(th); o.du = -Math.sin(th) * GW.a; o.dl = Math.cos(th) * GW.b; o.v = GW.v; return o;
+  }
+  function gatePlan() {
+    if (GP && GP.res === res && GP.n === horses.length) return GP;
+    const n = horses.length, st0 = V.state(0), ord = gateOrder(n), P = [], tmp = {};
+    let fuss = -1, fx = 0.78; horses.forEach((g, i) => { const L = g.userData.look; if (L && L.ex > fx) { fx = L.ex; fuss = i; } });   // 入れこみがいちばん強い馬（あれば1頭）は、ゲートの前で少しいやがる
+    let tk = GW.FAN, done = 0;
+    ord.forEach((i, k) => {
+      const s0 = ringAt(i, tk, tmp), p = { k, t0: tk, s0: { u: s0.u, lane: s0.lane }, back: { u: startU - 6.5, lane: st0[i].lane }, end: { u: startU + st0[i].x, lane: st0[i].lane }, extra: i === fuss ? 1.8 : 0 };
+      p.L1 = Math.hypot(p.back.u - p.s0.u, p.back.lane - p.s0.lane); p.L2 = p.end.u - p.back.u;
+      p.t1 = p.t0 + p.extra + (p.L1 + p.L2) / GW.VW; done = Math.max(done, p.t1);
+      P[i] = p; tk += GW.GAP + p.extra * 0.6;
+    });
+    GP = { res, n, P, ord, fan: GW.FAN, fuss, done: done + 0.7 };
+    return GP;
+  }
+  function gatePose(i, t, o) {
+    const p = GP.P[i]; o.in = false; o.fuss = false;
+    if (t < p.t0) return ringAt(i, t, o);
+    if (t < p.t0 + p.extra) { const w = Math.sin((t - p.t0) * 3.2); o.u = p.s0.u - 0.5 + 0.5 * Math.cos((t - p.t0) * 1.6); o.lane = p.s0.lane + 0.3 * w; o.du = p.back.u - p.s0.u; o.dl = p.back.lane - p.s0.lane + 6 * w; o.v = 0.9; o.fuss = true; return o; }   // いやがって、うしろに下がったり首をふったり
+    const s = (t - p.t0 - p.extra) * GW.VW; o.fuss = false;
+    if (s < p.L1) { const f = s / p.L1; o.u = p.s0.u + (p.back.u - p.s0.u) * f; o.lane = p.s0.lane + (p.back.lane - p.s0.lane) * f; o.du = p.back.u - p.s0.u; o.dl = p.back.lane - p.s0.lane; o.v = GW.VW; return o; }
+    if (s < p.L1 + p.L2) { o.u = p.back.u + (s - p.L1); o.lane = p.end.lane; o.du = 1; o.dl = 0; o.v = GW.VW * Math.min(1, (p.L1 + p.L2 - s) / 1.2 + 0.3); return o; }
+    o.u = p.end.u; o.lane = p.end.lane; o.du = 1; o.dl = 0; o.v = 0; o.in = true; return o;
+  }
+  const GPo = {}, GQ0 = {}, GQ1 = {};
   // 7代目：引き手 k 番の形をおく（体・左右の足・ふるうで・引き綱）。ph＝歩きの位相（1で1歩×2）
   const HP = { m: new THREE.Matrix4(), l: new THREE.Matrix4(), r: new THREE.Matrix4(), v: new THREE.Vector3(), w: new THREE.Vector3(), q: new THREE.Quaternion(), e: new THREE.Euler() };
   function handPose(k, x, z, ry, ph, horse) {
@@ -1113,22 +1180,38 @@
   function prePlace(dt) {
     const n = horses.length, ph = pre.phase, t = pre.t, out = [];
     let hc = 0;
+    if (ph === 'gate') gatePlan();
+    const warm = ph === 'warm' ? horses.map((_, i) => warmDist(i, t)) : null;
+    if (warm) {   // 8代目：同じ列（内外）の馬が、うしろから重なってぬけないように（速さが馬ごとにちがうため）
+      const byOrd = horses.map((_, i) => i).sort((a, b) => pre.order[a] - pre.order[b]), lastD = {}, lastV = {};
+      for (const i of byOrd) { const ln = pre.order[i] % 5; if (lastD[ln] != null && warm[i].d > lastD[ln] - 7) { warm[i].d = lastD[ln] - 7; warm[i].v = Math.min(warm[i].v, lastV[ln]); } lastD[ln] = warm[i].d; lastV[ln] = warm[i].v; }
+    }
     for (let i = 0; i < n; i++) {
       const g = horses[i], d = g.userData; d.walk = true;
       if (ph === 'paddock') {
-        padAt(t * PAD.v - i * (PAD.len / Math.max(n, 12)), 0, preP);
-        g.position.set(preP.x, 0, preP.z); g.rotation.y = Math.atan2(-preP.tz, preP.tx); g.visible = true; d.jk.visible = false; d.push = false;
+        // 8代目：入れこみの馬は、引き手を引っぱって少し前・外へ出たり、もどったりする
+        const lx = d.look ? d.look.x : 0, pull = lx * (0.35 + 0.3 * Math.sin(t * 1.3 + i * 2.1)), sway = lx * 0.28 * Math.sin(t * 2.1 + i);
+        padAt(t * PAD.v - i * (PAD.len / Math.max(n, 12)) + pull, sway, preP);
+        g.position.set(preP.x, 0, preP.z); g.rotation.y = Math.atan2(-preP.tz, preP.tx) + sway * 0.5; g.visible = true; d.jk.visible = false; d.push = false;
         animHorse(g, PAD.v, dt);
-        // 引き手：馬の頭の横（外がわ）を、同じ向きで歩く
-        const hx = preP.x + preP.tx * 1.0 + preP.nx * 0.9, hz = preP.z + preP.tz * 1.0 + preP.nz * 0.9;
-        handPose(hc++, hx, hz, g.rotation.y, t * 1.85 + i * 0.37, g);
+        // 引き手：馬の頭の横（外がわ）を、同じ向きで歩く（入れこみの馬では、馬に引っぱられて少しうしろ）
+        padAt(t * PAD.v - i * (PAD.len / Math.max(n, 12)), 0, GQ0);
+        const hx = GQ0.x + GQ0.tx * (1.0 - pull * 0.4) + GQ0.nx * 0.9, hz = GQ0.z + GQ0.tz * (1.0 - pull * 0.4) + GQ0.nz * 0.9;
+        handPose(hc++, hx, hz, Math.atan2(-GQ0.tz, GQ0.tx), t * 1.85 + i * 0.37, g);
         out.push({ x: preP.x, z: preP.z });
-      } else {
-        const w = warmDist(i, t), u = 45 - w.d, lane = 3.5 + (i % 5) * 2.3;
+      } else if (ph === 'warm') {
+        const w = warm[i], u = 45 - w.d, lane = 3.5 + (pre.order[i] % 5) * 2.3;
         pos(u, lane, preP); g.position.set(preP.x, 0, preP.z); g.rotation.y = Math.atan2(-preP.tz, preP.tx) + Math.PI;   // コースを逆に（ゴールの方からスタートの方へ）
         g.visible = w.on; d.jk.visible = true; d.push = false;
         animHorse(g, w.v, dt);
         out.push({ u, lane, x: preP.x, z: preP.z });
+      } else {
+        const q = gatePose(i, t, GPo);
+        pos(q.u, q.lane, GQ0); pos(q.u + q.du * 0.05, q.lane + q.dl * 0.05, GQ1);
+        g.position.set(GQ0.x, 0, GQ0.z); g.rotation.y = Math.atan2(-(GQ1.z - GQ0.z), GQ1.x - GQ0.x);
+        g.visible = true; d.jk.visible = true; d.push = false;
+        animHorse(g, q.v, dt);
+        out.push({ u: q.u, lane: q.lane, x: GQ0.x, z: GQ0.z, in: !!q.in, fuss: !!q.fuss });
       }
     }
     if (handlers) for (const k of ['body', 'legL', 'legR', 'arm', 'rope']) { handlers[k].count = hc; handlers[k].instanceMatrix.needsUpdate = true; }
@@ -1136,54 +1219,81 @@
   }
   function preCamera(st) {
     const L = pre.shots.list; let k = 0; while (k + 1 < L.length && pre.t >= L[k + 1][0]) k++;
-    const [, kind, fi] = L[k], key = pre.phase + kind + (fi == null ? '' : fi);
+    let [, kind, fi] = L[k];
+    if (pre.pin && pre.phase !== 'gate' && pre.t < pre.pin.until) { kind = 'focus'; fi = pre.pin.i; }   // 8代目：タップでえらんだ馬をしばらくうつす
+    const key = pre.phase + kind + (fi == null ? '' : fi);
     if (key !== pre.lastKey) { pre.lastKey = key; snapCam = true; }
     let cp, ly = 1.2, look, fov = 1;
     if (pre.phase === 'paddock') {
       if (kind === 'wide') { cp = { x: -4, y: 9, z: PAD.b + 19 }; look = { x: 1, z: -1 }; fov = 0.95; }
       else if (kind === 'wide2') { cp = { x: PAD.a + 14, y: 6, z: PAD.b + 9 }; look = { x: -3, z: 0 }; fov = 0.9; }
       else { const h = horses[fi], d = padAt(pre.t * PAD.v - fi * (PAD.len / Math.max(horses.length, 12)), 0); cp = { x: d.x - d.nx * 5.6 + d.tx * 2.0, y: 1.9, z: d.z - d.nz * 5.6 + d.tz * 2.0 }; look = { x: h.position.x + d.tx * 0.4, z: h.position.z + d.tz * 0.4 }; fov = 0.85; ly = 1.25; }   // 輪の内がわ（芝の上）から、見ている人を背景にうつす
-    } else {
+    } else if (pre.phase === 'warm') {
       if (kind === 'enter') { const a = pos(8, 24), b = pos(40, 6); cp = { x: a.x, y: 5, z: a.z }; look = { x: b.x, z: b.z }; fov = 0.55; }
       else if (kind === 'wide') { const a = pos(-150, 44), b = pos(-55, 6); cp = { x: a.x, y: 16, z: a.z }; look = { x: b.x, z: b.z }; fov = 0.85; }
       else { const s = st[fi], a = pos(s.u - 7, s.lane + 13); cp = { x: a.x, y: 2.8, z: a.z }; look = { x: s.x, z: s.z }; fov = 0.55; ly = 1.4; }
+    } else {   // ゲート
+      if (kind === 'fan') { const a = pos(startU - 6, -18), b = pos(startU - 15, 8); cp = { x: a.x, y: 7.5, z: a.z }; look = { x: b.x, z: b.z }; fov = 0.85; }
+      else if (kind === 'load') { const a = pos(startU - 19, -8), b = pos(startU - 1, 9); cp = { x: a.x, y: 4.6, z: a.z }; look = { x: b.x, z: b.z }; fov = 0.78; ly = 1.4; }
+      else { const a = pos(startU + 25, -14), b = pos(startU, 8); cp = { x: a.x, y: 7, z: a.z }; look = { x: b.x, z: b.z }; ly = 1.5; }   // レースの「スタート」のカメラと同じ（つなぎめが自然に）
     }
     camPos.set(cp.x, cp.y, cp.z); camLook.set(look.x, ly, look.z); snapCam = false;
     const f = baseFov * fov; if (Math.abs(camera.fov - f) > 0.01) { camera.fov = f; camera.updateProjectionMatrix(); }
     camera.position.copy(camPos); camera.lookAt(camLook);
-    return { kind, focus: kind === 'focus' ? fi : null };
+    const out = { kind, focus: kind === 'focus' ? fi : null };
+    if (pre.phase === 'gate') {   // 枠入りの様子（実況用）：入った数・いま入っている馬・いやがっている馬
+      let inN = 0, cur = -1, curT = -1; const ins = []; for (let i = 0; i < st.length; i++) { if (st[i].in) { inN++; ins.push(i); } const p = GP.P[i]; if (pre.t >= p.t0 && p.t0 > curT) { curT = p.t0; cur = i; } }
+      out.gate = { inN, ins, cur, fuss: GP.fuss >= 0 && st[GP.fuss].fuss ? GP.fuss : -1, fanEnd: GP.fan, order: GP.ord };
+    }
+    return out;
   }
+  const rot = (a, k) => a.length ? a.slice(k % a.length).concat(a.slice(0, k % a.length)) : a;
   function preEnter(phase) {
-    pre.phase = phase; pre.t = 0; pre.lastKey = ''; pre.shots = preShots(phase, pre.focus);
+    pre.phase = phase; pre.t = 0; pre.lastKey = ''; pre.pin = null;
+    // 返し馬：アップで見せる3頭が先にコースへ出る（くり返しのときは、毎回ちがう3頭）
+    const fo = phase === 'warm' && pre.loopN ? rot(pre.focus, pre.loopN * 3) : pre.focus;
+    if (phase === 'warm') { const f3 = fo.slice(0, 3), ord = f3.concat(horses.map((_, i) => i).filter(i => !f3.includes(i))); pre.order = []; ord.forEach((i, k) => pre.order[i] = k); }
+    pre.shots = preShots(phase, fo);
     const pad = phase === 'paddock'; buildPaddock().visible = pad;
     if (trackGroup) trackGroup.visible = !pad; if (gateGroup) gateGroup.visible = !pad;
     scene.fog.near = pad ? 120 : 250;
+    sweat(true);
   }
   function preOff() {
     if (!pre) return; pre = null;
     if (padGroup) padGroup.visible = false; if (trackGroup) trackGroup.visible = true;
-    scene.fog.near = 250; snapCam = true;
+    scene.fog.near = 250; snapCam = true; sweat(false);
     horses.forEach(g => { g.visible = true; g.userData.walk = false; g.userData.jk.visible = true; });
   }
-  // はじめる：focus＝アップで見せる馬（人気・買った馬・自分の馬）。cb.tick(info)・cb.end()
-  V.preStart = function (focus, cb) {
-    pre = { focus: focus.slice(0, 5), cb, paused: false };
-    const ord = focus.slice(0, 3).concat(horses.map((_, i) => i).filter(i => !focus.slice(0, 3).includes(i))); pre.order = []; ord.forEach((i, k) => pre.order[i] = k);
-    preEnter('paddock'); playing = true; };
+  // はじめる：focus＝アップで見せる馬。cb.tick(info)・cb.end()
+  //  8代目：opt.seq＝場面の順番（ふつう ['paddock','warm']・馬券を買ったあと ['gate']・馬主 ['paddock','warm','gate']）・opt.loop＝最後まで行ったら最初にもどる（馬券画面のワイプ）
+  V.preStart = function (focus, cb, opt) {
+    opt = opt || {};
+    pre = { focus: focus.slice(0, opt.loop ? 99 : 5), cb, paused: false, seq: opt.seq || ['paddock', 'warm'], k: 0, loop: !!opt.loop, loopN: 0 };
+    preEnter(pre.seq[0]); playing = true; };
+  function preNext() {   // 次の場面へ。もうないとき：くり返しなら最初へ、そうでなければレースへ
+    if (!pre) return 'race';
+    pre.k++;
+    if (pre.k >= pre.seq.length) { if (!pre.loop) { V.preEnd(); return 'race'; } pre.k = 0; pre.loopN++; }
+    preEnter(pre.seq[pre.k]); return pre.phase;
+  }
   V.prePause = on => { if (pre) pre.paused = !!on; };   // 情報カードを見ている間は止める
-  V.preSkip = function () { if (!pre) return; if (pre.phase === 'paddock') { preEnter('warm'); return 'warm'; } const cb = pre.cb; preOff(); clockT = -1.6; if (cb && cb.end) cb.end(); return 'race'; };
+  V.preSkip = () => preNext();
   V.preEnd = function () { if (!pre) return; const cb = pre.cb; preOff(); clockT = -1.6; if (cb && cb.end) cb.end(); };
+  V.preStop = () => preOff();                            // 8代目：やめる（レースには進まない。馬券画面からもどるとき）
   V.preActive = () => !!pre;
+  V.prePhase = () => pre ? pre.phase : '';
+  V.prePin = i => { if (pre && i >= 0) { pre.pin = { i, until: pre.t + 6 }; } };   // 8代目：この馬をしばらくアップで
   function preFrame(dt) {
     if (pre.paused) dt = 0;
     pre.t += dt;
-    if (pre.t > pre.shots.end) { if (pre.phase === 'paddock') preEnter('warm'); else return V.preEnd(); }
+    if (pre.t > pre.shots.end) { if (preNext() === 'race') return; }
     const st = prePlace(dt), info = preCamera(st);
     renderer.render(scene, camera);
-    if (pre && pre.cb && pre.cb.tick) pre.cb.tick({ phase: pre.phase, t: pre.t, end: pre.shots.end, ...info, calls: renderer.info.render.calls, tris: renderer.info.render.triangles });
+    if (pre && pre.cb && pre.cb.tick) pre.cb.tick({ phase: pre.phase, t: pre.t, end: pre.shots.end, loopN: pre.loopN, ...info, calls: renderer.info.render.calls, tris: renderer.info.render.triangles });
   }
   // テスト用：レース前の中継の phase の t 秒に飛んで1枚描く
-  V.preSeek = function (phase, t, focus) { if (!pre) pre = { focus: focus || [0, 1, 2], cb: null }; if (pre.phase !== phase) preEnter(phase); pre.t = t; snapCam = true; const st = prePlace(0.016); const info = preCamera(st); renderer.render(scene, camera); return { ...info, calls: renderer.info.render.calls, tris: renderer.info.render.triangles }; };
+  V.preSeek = function (phase, t, focus) { if (!pre) pre = { focus: focus || [0, 1, 2], cb: null, seq: [phase], k: 0, loopN: 0 }; if (pre.phase !== phase) preEnter(phase); pre.t = t; snapCam = true; const st = prePlace(0.016); const info = preCamera(st); renderer.render(scene, camera); return { ...info, st, calls: renderer.info.render.calls, tris: renderer.info.render.triangles }; };
   V.preBench = function (phase, n, at) { V.preSeek(phase, at == null ? 5 : at); const t0 = performance.now(); for (let k = 0; k < n; k++) { pre.t += 1 / 60; const st = prePlace(1 / 60); preCamera(st); renderer.render(scene, camera); } renderer.getContext().finish(); const ms = (performance.now() - t0) / n; return { ms, tris: renderer.info.render.triangles, calls: renderer.info.render.calls }; };
   V.setSpeed = s => speed = s;
   V.cam = () => { camMode = (camMode + 1) % 3; snapCam = true; return ['おまかせ', '横から', '上から'][camMode]; };

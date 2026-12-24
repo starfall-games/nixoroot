@@ -72,7 +72,7 @@
   #hInfo { top:calc(env(safe-area-inset-top) + 6px); left:6px; background:#000a; padding:4px 8px; border-radius:8px; font-size:12px; }
   #hInfo b { font-size:16px; color:var(--acc); }
   #mini { position:absolute; left:6px; bottom:calc(env(safe-area-inset-bottom) + 6px); width:128px; height:77px; background:#0009; border-radius:10px; }
-  #hCap { bottom:calc(env(safe-area-inset-bottom) + 124px); left:50%; transform:translateX(-50%); background:#000b; padding:6px 14px; border-radius:20px; font-weight:700; font-size:15px; white-space:nowrap; max-width:94%; overflow:hidden; text-overflow:ellipsis; opacity:0; transition:opacity .3s; }
+  #hCap { bottom:calc(env(safe-area-inset-bottom) + 124px); left:50%; transform:translateX(-50%); background:#000b; padding:6px 14px; border-radius:20px; font-weight:700; font-size:15px; white-space:normal; width:max-content; max-width:min(94%, 640px); text-align:center; line-height:1.3; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; opacity:0; transition:opacity .3s; }   /* 8代目：長い実況は2行まで（前は1行で切れた） */
   /* 写真判定（2026-12-21 3代目）：絵はぜんぶ自分で作った（ゴール線・番号札・結果の札） */
   #phBox { display:none; position:absolute; inset:0; pointer-events:none; }
   #race.photo #phBox { display:block; }
@@ -175,7 +175,7 @@
   #bkL #oddsWait { position:absolute; left:8px; right:8px; bottom:6px; z-index:2; background:#000c; color:#fff; padding:4px 8px; border-radius:8px; }
   #tCard { width:100%; height:100%; table-layout:fixed; border-collapse:collapse; color:#2a1a08; --fs:clamp(9px, calc((100vh - 96px) / var(--n, 16) * 0.52), 15px); font-size:var(--fs); line-height:1.1; }
   #tCard th { background:#3b2410; color:#ffe9b0; font-size:9.5px; height:16px; font-weight:800; padding:0 2px; white-space:nowrap; overflow:hidden; }
-  #tCard th:nth-child(1) { width:calc(var(--fs) * 2); } #tCard th:nth-child(3) { width:calc(var(--fs) * 5.4); } #tCard th:nth-child(4) { width:calc(var(--fs) * 2.1); } #tCard th:nth-child(5) { width:calc(var(--fs) * 5.9); } #tCard th.bh { width:calc(var(--fs) * 4.4); } #card.wp #tCard th.bh { width:calc(var(--fs) * 4.6); }
+  #tCard th:nth-child(1) { width:calc(var(--fs) * 2); } #tCard th:nth-child(3) { width:calc(var(--fs) * 5.4); } #tCard th:nth-child(4) { width:calc(var(--fs) * 5.9); }   /* 8代目：調子の列はやめた（調子はパドックで見る） */ #tCard th.bh { width:calc(var(--fs) * 4.4); } #card.wp #tCard th.bh { width:calc(var(--fs) * 4.6); }
   #tCard th.iv { background:#6b3f12; cursor:pointer; color:#fff; }
   /* 情報の切りかえ（2026-12-21 3代目）：見出しだけでなく「情報の列ぜんぶ」が押せる（たて 300px くらい＝指で押しやすい）。押すとすぐ光る */
   #tCard { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
@@ -366,6 +366,25 @@
   #preBtns button.go { background:linear-gradient(#ff7a6b,#d93a2b); }
   @media (max-height: 400px) { #preTick div { font-size:10px; gap:1px 8px; } #preTick { right:200px; } }
   @media (max-height: 400px) { #preTel { padding:4px 10px 4px 6px; max-width:62%; } #preTel .no { min-width:34px; height:34px; font-size:20px; } #preTel .nm { font-size:16px; } #preTel .l2, #preTel .l3 { font-size:10.5px; } #preTel .wt { font-size:13px; } #preTel .l3:not(.ped2) small { display:none; } }
+
+  /* ===== 8代目：馬券画面のワイプ（パドック → 返し馬を小さく流す・タップで全画面・もう一度で戻る） ===== */
+  #wipeSlot { width:100%; aspect-ratio:16 / 9; flex:none; border-radius:9px; background:#000 radial-gradient(#ffffff14 1px, transparent 1.5px) 0 0 / 9px 9px; border:2px solid #0d0820; }
+  @media (orientation: landscape) and (max-height: 430px) { #wipeSlot { aspect-ratio:auto; height:96px; } #bkP .helpbox { display:none; } }   /* 横のスマホ：高さが足りないので、説明の箱のかわりにワイプ */
+  @media (orientation: portrait) { #wipeSlot { width:min(100%, 300px); margin:2px auto; } }   /* 縦：馬券のパネルの中（ほかのボタンにかさならない。画面といっしょにスクロール） */
+  #race.wipe { display:block; position:fixed; inset:auto; z-index:15; border-radius:10px; overflow:hidden; box-shadow:0 0 0 2.5px #fff, 0 4px 14px #0009; cursor:pointer; padding:0; animation:none; }
+  #race.wipe.full { left:0 !important; top:0 !important; width:100% !important; height:100% !important; border-radius:0; box-shadow:none; z-index:18; cursor:default; }
+  #race.wipe:not(.full) #preTel, #race.wipe:not(.full) #preTick, #race.wipe:not(.full) #preBtns, #race.wipe:not(.full) #hPerf, #race.wipe:not(.full) #hCap { display:none !important; }
+  #race.wipe:not(.full) #preTag { font-size:9.5px; padding:1px 6px 1px 5px; left:4px; top:4px; letter-spacing:0; } #race.wipe:not(.full) #preTag small { display:none; } #race.wipe:not(.full) #preTag i { width:5px; height:5px; margin-right:3px; }
+  #card.nowipe #wipeSlot { display:none; } #card.nowipe #bkP .helpbox { display:flex; }
+  #wipeHint { display:none; position:absolute; right:4px; bottom:4px; background:#000a; color:#fff; font-size:9.5px; font-weight:800; padding:1px 6px; border-radius:6px; pointer-events:none; }
+  #race.wipe:not(.full) #wipeHint { display:block; }
+  #preMin { display:none; } #race.wipe #preMin { display:inline-block; } #race.wipe #preRace { display:none; }
+  #race.gate #preRace { display:none; }
+  /* ゲート（ファンファーレ・枠入り）の下の帯：枠入りの順番 */
+  #gateBar { display:none; position:absolute; left:calc(env(safe-area-inset-left) + 8px); right:200px; bottom:calc(env(safe-area-inset-bottom) + 12px); background:#000b; border-radius:10px; padding:4px 8px; color:#fff; font-weight:800; font-size:12px; pointer-events:none; }
+  #race.gate #gateBar { display:flex; flex-wrap:wrap; gap:3px; align-items:center; }
+  #gateBar b { display:inline-flex; min-width:20px; height:20px; align-items:center; justify-content:center; border-radius:4px; font-size:11px; opacity:.35; border:1px solid #0006; }
+  #gateBar b.in { opacity:1; } #gateBar b.cur { opacity:1; outline:2px solid #ffe36b; animation:blink .6s infinite; } #gateBar span { margin-right:6px; }
   /* 動きを少なくしたい人（端末の設定）には、ほぼ止める */
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation-duration:.01ms !important; animation-iteration-count:1 !important; animation-delay:0s !important; transition-duration:.01ms !important; }
@@ -400,6 +419,7 @@
     <div id="bkP">
       <div class="ptop"><button id="bBack" class="pop sm" style="--c:#5b6b78">← もどる</button><span class="coinbox">🪙 <b class="coins" id="cCoins">0</b></span></div>
       <div class="rhead" id="rHead"></div>
+      <div id="wipeSlot" aria-hidden="true"></div>
       <div id="bHelp" class="helpbox"></div>
       <div id="bMode" class="modes"></div>
       <div id="bSel"><button id="bAdd" class="pop" style="--c:#ff7a1a">カートに入れる</button><button id="bClr" class="pop sm" style="--c:#7a8794" title="えらび直す">↺</button></div>
@@ -436,7 +456,7 @@
   <div class="hud" id="hShot"></div>
   <div id="hBets"></div>
   <div id="phBox"><div id="phLine"></div><div id="phTags"></div><div id="phTitle">📸 写真判定</div><div id="phRes"></div><button id="phSkip">スキップ ⏭</button></div>
-  <div id="preBox"><div id="preTag"></div><div id="preTick"><div id="preTickIn"></div></div><div id="preTel"></div><div id="preBtns"><button id="preNext">次へ ⏭</button><button id="preRace" class="go">レースへ ⏩</button></div></div>
+  <div id="preBox"><div id="preTag"></div><div id="preTick"><div id="preTickIn"></div></div><div id="preTel"></div><div id="gateBar"></div><div id="preBtns"><button id="preMin">↙ 小さく</button><button id="preNext">次へ ⏭</button><button id="preRace" class="go">レースへ ⏩</button></div><div id="wipeHint">⤢ タップで大きく</div></div>
   <div id="hBtns"><button id="bBetsT">🎫 馬券</button><button id="bCam">🎥 おまかせ</button><button id="bSpd">×1</button><button id="bSkip">結果へ ⏭</button></div>
 </div>
 
@@ -459,7 +479,7 @@
 <div id="rotate"><div class="ph"></div><b style="font-size:20px">スマホを横にしてね</b><span class="note">このゲームは横向きで遊ぶように作っています</span><button id="bPortrait" style="font-size:12px;padding:6px 12px">縦のまま見る</button></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script>document.write('<script src="engine.js?v=' + Date.now() + '"><\/script><script src="view3d.js?v=' + Date.now() + '"><\/script>')</script>
+<script>document.write('<script src="engine.js?v=' + Date.now() + '"><\/script><script src="view3d.js?v=' + Date.now() + '"><\/script><script src="talk.js?v=' + Date.now() + '"><\/script>')</script>
 <script>
 // ===============================================================
 //  画面の流れ：タイトル → 出馬表（オッズ・馬券を買う）→ 3D のレース → 結果・払い戻し
@@ -515,18 +535,94 @@ function fakeData() {                                    // データが読め�
 }
 
 // ---------- 音と実況（実況は最初からオン。テストは ?mute） ----------
-function speak(text) {
-  cap(text);
-  if (MUTE || !S.opt.sound || !S.opt.comm || !window.speechSynthesis || document.hidden) return;
+// 2026-12-24 8代目：実況は「しゃべり終わったら、そのときの様子から次の文を作る」（talk.js の TALK.next）。
+//  ・文をためないので、レースが速くても古い文は言わない ・ゴールの声だけは、しゃべっている途中でも切って言う
+//  ・声：日本語の男の人の声を先にえらぶ。高さはほぼ同じ（直線とゴールだけ少し上げる・となりとの差は 高さ0.08・速さ0.1 まで）
+//  ・音なし（?mute・音オフ）でも、しゃべる長さのめやすで同じように回す（字幕は出る → 音なしでテストできる）
+const tnow = () => window._fakeNow != null ? window._fakeNow : performance.now();   // テスト用に時計を差しかえられる（?test で手でコマを進めるとき）
+const TK = { busy: false, until: 0, u: null, voice: undefined, pitch: 1, rate: 1.15, gen: null, M: null, log: [], talkMs: 0, t0: 0 };
+function pickVoice() {
+  if (TK.voice !== undefined || !window.speechSynthesis) return TK.voice;
+  const vs = speechSynthesis.getVoices().filter(v => /^ja/i.test(v.lang)); if (!vs.length) return null;
+  TK.voice = vs.find(v => /otoya|hattori|ichiro|takumi|daichi|keita|男|male/i.test(v.name)) || vs[0];
+  return TK.voice;
+}
+if (window.speechSynthesis) speechSynthesis.onvoiceschanged = () => { TK.voice = undefined; };
+const canTalk = () => !MUTE && S.opt.sound && S.opt.comm && window.speechSynthesis && !document.hidden;
+function talkNow(text, o) {
+  o = o || {};
+  if (!S.opt.comm) { if (o.cut) cap(text, o.hold); return; }   // 実況オフでも、ゴール・写真判定などの大事な字幕は出す
+  cap(text, o.hold);
+  const pitch = Math.max(TK.pitch - 0.08, Math.min(TK.pitch + 0.08, o.pitch || 1)), rate = Math.max(TK.rate - 0.1, Math.min(TK.rate + 0.1, o.rate || 1.15));
+  TK.pitch = pitch; TK.rate = rate;
+  const est = TALK.estSec(text, rate) * 1000, now = tnow();
+  TK.busy = true; TK.until = now + est + 250; TK.talkMs += est; TK.log.push(text); if (TK.log.length > 200) TK.log.shift();
+  if (!canTalk()) { TK.u = null; return; }
   try {
-    const u = new SpeechSynthesisUtterance(text); u.lang = 'ja-JP'; u.rate = 1.15; u.pitch = 1.0;
-    const v = speechSynthesis.getVoices().find(v => /^ja/i.test(v.lang)); if (v) u.voice = v;
+    if (o.cut) speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(TALK.yomi(text)); u.lang = 'ja-JP'; u.rate = rate; u.pitch = pitch;
+    const v = pickVoice(); if (v) u.voice = v;
+    u.onend = u.onerror = () => { if (TK.u === u) TK.until = Math.max(tnow(), now + est * 0.75); };   // 終わりの知らせが早すぎても（声が出ない端末など）、めやすの 3/4 はつぎを待つ（文がどっと流れない）
+    TK.u = u; TK.until = now + est * 1.8 + 1500;      // onend が来ないときのための見はり（長さのめやすの 1.8倍）
     speechSynthesis.speak(u);
   } catch (e) { }
 }
+const talkFree = () => !TK.busy || tnow() > TK.until;
+function talkStop() { TK.busy = false; TK.until = 0; TK.u = null; TK.gen = null; if (window.speechSynthesis && !MUTE) speechSynthesis.cancel(); }
+function talkReset() { talkStop(); TK.M = TALK.newRace(); TK.pitch = 1; TK.rate = 1.15; TK.talkMs = 0; TK.t0 = tnow(); }
+function talkStart() { talkNow(`${CARD.race.name}、${CARD.field.length}頭、まもなくスタートです`, { cut: true }); }
+// ---------- ファンファーレ（8代目・このゲームのために作った曲。本物のファンファーレのメロディはまねしていない） ----------
+//  ラッパのような音（のこぎり波2つ＋こもらせるフィルター）でメロディ、下でハーモニー、最後に ♭VI → ♭VII → I の和音とティンパニのロール → 拍手
+//  音なし（?mute・音オフ）のときは鳴らさない。曲の長さ 約5.4秒（ゲートの GW.FAN 6.2秒の中におさまる）
+let AC = null;
+function audioCtx() { if (!AC) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return null; AC = new C(); } if (AC.state === 'suspended') AC.resume(); return AC; }
+for (const ev of ['click', 'touchend']) document.addEventListener(ev, () => { if (MUTE || !S.opt.sound) return; audioCtx(); if (window.speechSynthesis && !TK.unlocked) { TK.unlocked = true; const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } }, { capture: true, passive: true });   // iPhone：タップ（指をはなしたとき）で音と読み上げを使えるようにする（pointerdown では使えるようにならない）
+const FAN_NOTES = (() => {   // [はじまり（拍）, 長さ（拍）, 音の高さ（MIDI）]。1拍＝0.42秒
+  const m = [[0, .5, 67], [.5, .5, 72], [1, .25, 74], [1.25, .75, 76], [2, 1, 79], [3, .5, 76], [3.5, .5, 74],
+    [4, .5, 77], [4.5, .25, 76], [4.75, .25, 74], [5, .5, 72], [5.5, .5, 74], [6, 1.5, 76],
+    [8, .75, 75], [8.75, .75, 77], [9.5, 3, 79]];
+  const h = [[0, 2, 60], [2, 2, 64], [4, 1, 65], [5, 1, 67], [6, 2, 67], [8, .75, 72], [8.75, .75, 74], [9.5, 3, 76]];
+  const bass = [[0, 2, 48], [2, 2, 48], [4, 1, 53], [5, 1, 55], [6, 2, 48], [8, .75, 44], [8.75, .75, 46], [9.5, 3, 48]];
+  return { m, h, bass, chords: [[8, .75, [56, 60, 63, 68]], [8.75, .75, [58, 62, 65, 70]], [9.5, 3, [60, 64, 67, 72]]] };
+})();
+function fanfareRender(ctx, out, t0) {   // ctx に曲を書きこむ（ふつうの音でも、テスト用の OfflineAudioContext でも同じ）
+  const B = 0.42, hz = m => 440 * Math.pow(2, (m - 69) / 12);
+  const brass = (st, len, m, vol) => {
+    const t = t0 + st * B, d = len * B, g = ctx.createGain(), f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.Q.value = 2;
+    f.frequency.setValueAtTime(700, t); f.frequency.linearRampToValueAtTime(2600 + m * 10, t + 0.06); f.frequency.linearRampToValueAtTime(1500, t + d);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.03); g.gain.setValueAtTime(vol * 0.8, t + Math.max(0.05, d - 0.06)); g.gain.linearRampToValueAtTime(0, t + d + 0.05);
+    for (const dt of [-6, 6]) { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = hz(m); o.detune.value = dt; o.connect(f); o.start(t); o.stop(t + d + 0.1); }
+    f.connect(g); g.connect(out);
+  };
+  FAN_NOTES.m.forEach(([a, l, m]) => brass(a, l, m, 0.2));
+  FAN_NOTES.h.forEach(([a, l, m]) => brass(a, l, m, 0.09));
+  FAN_NOTES.bass.forEach(([a, l, m]) => brass(a, l, m, 0.11));
+  FAN_NOTES.chords.forEach(([a, l, ms]) => ms.forEach(m => brass(a, l, m, 0.05)));
+  // ティンパニのロール（最後の和音の下で、だんだん大きく）と、終わりの拍手
+  const noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate), nd = noise.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+  for (let k = 0; k < 22; k++) { const t = t0 + (9.5 + k * 0.125) * B, o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(92, t); o.frequency.exponentialRampToValueAtTime(70, t + 0.2);
+    const v = 0.05 + 0.13 * k / 22; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.22); o.connect(g); g.connect(out); o.start(t); o.stop(t + 0.25); }
+  const clap = ctx.createBufferSource(), cf = ctx.createBiquadFilter(), cg = ctx.createGain(); clap.buffer = noise; clap.loop = true; cf.type = 'bandpass'; cf.frequency.value = 1800; cf.Q.value = 0.6;
+  const ct = t0 + 12.4 * B; cg.gain.setValueAtTime(0, ct); cg.gain.linearRampToValueAtTime(0.09, ct + 0.3); cg.gain.linearRampToValueAtTime(0.0, ct + 2.6);
+  clap.connect(cf); cf.connect(cg); cg.connect(out); clap.start(ct); clap.stop(ct + 2.7);
+}
+function fanfare() {
+  if (MUTE || !S.opt.sound) return;
+  const ctx = audioCtx(); if (!ctx) return;
+  fanStop(); const g = ctx.createGain(); g.gain.value = 0.8; g.connect(ctx.destination); FAN_G = g;
+  fanfareRender(ctx, g, ctx.currentTime + 0.05);
+}
+let FAN_G = null;
+function fanStop() {   // スキップしたとき・スタートしたとき：ファンファーレと拍手を 0.3秒で小さくして止める
+  if (!FAN_G || !AC) return; const g = FAN_G; FAN_G = null;
+  try { g.gain.cancelScheduledValues(AC.currentTime); g.gain.setValueAtTime(g.gain.value, AC.currentTime); g.gain.linearRampToValueAtTime(0, AC.currentTime + 0.3); setTimeout(() => g.disconnect(), 400); } catch (e) { }
+}
+// 前からある「1回だけ言う」実況（写真判定など）。しゃべっている途中なら切って言う
+function speak(text) { talkNow(text, { cut: true }); }
+// 字幕：次の文が出るまで（めやすの長さ＋少し）出しておく。長い文は2行まで
 let capTimer = 0, toastTimer = 0;
 function toast(text) { const c = $('toast'); c.textContent = text; c.style.opacity = 1; clearTimeout(toastTimer); toastTimer = setTimeout(() => c.style.opacity = 0, 3000); }
-function cap(text) { const c = $('hCap'); c.textContent = text; c.style.opacity = 1; clearTimeout(capTimer); capTimer = setTimeout(() => c.style.opacity = 0, 3200); }
+function cap(text, hold) { const c = $('hCap'); c.textContent = text; c.style.opacity = 1; clearTimeout(capTimer); capTimer = setTimeout(() => c.style.opacity = 0, hold || Math.max(3200, TALK.estSec(text, 1.15) * 1000 + 1200)); }
 
 // ---------- 画面の切りかえ ----------
 function show(id) { document.querySelectorAll('.scr').forEach(e => e.classList.toggle('on', e.id === id)); }
@@ -562,6 +658,7 @@ function openCard() {
   APT = aptRanks();
   // レースの本番の結果は、ここで決まる（同じ seed なので、リロードしても変わらない）
   RESULT = KB.runRace(CARD.race, CARD.field, { seed: S.raceNo * 1000 + 1, record: true });
+  makeLook(S.raceNo);
   ODDS = null; bets = S.pending ? S.pending.bets : []; picks = []; $('cCoins').textContent = S.coins.toLocaleString();
   const r = CARD.race;
   const cc = KB.COURSES[r.course] || {};
@@ -569,12 +666,16 @@ function openCard() {
   show('card'); $('tCard').classList.add('intro'); drawCard(); drawBet();   // 出てくるときだけ、行が左からならぶ（6代目）
   clearTimeout(openCard._t); openCard._t = setTimeout(() => $('tCard').classList.remove('intro'), 800);
   if (S.pending) { $('oddsWait').style.display = 'none'; ODDS = S.pending.odds; drawCard(); startRace(); return; }
+  $('card').classList.toggle('nowipe', !preOK());        // 中継オフのときは、ワイプの場所をかくして説明の箱を出す
+  wipeOn();                                              // 8代目：パドック → 返し馬 を角のワイプで（調子は、ここで馬の動きを見て決める）
   // オッズは少しずつ計算（画面が止まらないように）
   const n = CARD.field.length, win = new Array(n).fill(0), top3 = new Array(n).fill(0); let s = 0;
   $('oddsWait').style.display = '';
+  const crowd = TALK.crowdCond(KB, LOOK, S.raceNo);
   const step = () => {
     const t0 = performance.now();
-    while (s < ODDS_N && performance.now() - t0 < 12) { const rr = KB.runRace(CARD.race, CARD.field, { seed: KB.oddsSeed(S.raceNo, s) }); win[rr.order[0]]++; for (let k = 0; k < 3; k++) top3[rr.order[k]]++; s++; }
+    // 8代目：オッズにもパドックの見え方を少し入れる（ほかのお客さんもパドックを見ている）。ワイプが動いている間は 1コマ 8ms まで
+    while (s < ODDS_N && performance.now() - t0 < (WIPE ? 8 : 12)) { const rr = KB.runRace(CARD.race, CARD.field, { seed: KB.oddsSeed(S.raceNo, s), cond: crowd() }); win[rr.order[0]]++; for (let k = 0; k < 3; k++) top3[rr.order[k]]++; s++; }
     $('oddsBar').style.width = (s / ODDS_N * 100) + '%';
     if (s < ODDS_N) return requestAnimationFrame(step);
     const o = KB.oddsFrom(CARD.field, win, top3, ODDS_N);
@@ -591,8 +692,10 @@ const distCat = d => d <= 1400 ? '短距離' : d <= 1800 ? 'マイル' : d <= 22
 function aptRanks() { const sc = CARD.field.map((h, i) => ({ i, a: KB.aptScore(h, CARD.race) })).sort((x, y) => y.a - x.a); const r = []; sc.forEach((o, k) => r[o.i] = k < 3 ? 'A' : k < 7 ? 'B' : k < 12 ? 'C' : 'D'); return r; }
 const gLetter = v => v == null ? '?' : 'EDCBA'[v + 2];
 const aptChip = l => `<span class="apt apt${l}">${l}</span>`;
-// パドックの印：今日の調子（本当の調子＋見まちがい）
-function paddock(i) { const R = KB.rng(S.raceNo * 97 + i); const c = RESULT.cond[i] + R.n() * 0.45; return c > 0.45 ? '◎' : c > 0 ? '○' : c > -0.45 ? '△' : '−'; }
+// 2026-12-24 8代目：調子は出馬表・情報カード・テロップには出さない。パドックと返し馬の「動き」で見る（talk.js の TALK.look）
+//  LOOK[i] = { g：見た目の調子 −1〜1, ex：気合いが入りすぎ 0〜1 }。出馬表を開いたときに1回だけ決める（S.raceNo はあとで進むので、あとから作り直さない）
+let LOOK = [];
+function makeLook(key0) { LOOK = CARD.field.map((h, i) => { const row = RESULT.rows.find(r => r.i === i); return TALK.look(KB, RESULT.cond[i], row && row.kakaru, h.ab.temper, key0 * 97 + i); }); V3D.setLook && V3D.setLook(LOOK); }
 // ===== 出馬表と馬券（2026-12-21 作り直し：左＝出馬表＋馬券のマス、右＝説明・カート、右はし＝馬券の種類のタブ） =====
 // tab：'wp'（単勝・複勝）か、馬券の種類の id。単・複はマスをタップするとすぐカートに入る。
 // ほかは「流し（軸＋相手）」「ボックス」「フォーメーション（1頭目・2頭目・3頭目）」で番号ボタンをえらび、カートに入れる
@@ -620,9 +723,8 @@ function drawCard() {
   const f = CARD.field, bc = betCols(), tab = TABS.find(t => t.id === btab), bt = btab === 'wp' ? null : BT();
   const axisFull = bt && bmode === 'nagashi' && cols[0].length === bt.k - 1;
   $('card').style.setProperty('--n', f.length); $('card').classList.toggle('wp', btab === 'wp'); $('card').style.setProperty('--tc', tab.c);
-  const head = `<tr class="th"><th></th><th>馬名</th><th class="iv" data-iv title="タップで情報を切りかえ"><span class="ivh">${INFOH[INFOV]}</span><span class="ivd">${INFOS.map((_, k) => `<i class="${k === INFOV ? 'on' : ''}"></i>`).join('')}</span></th><th>調子</th><th>人気/単</th>${bc.map((c, j) => `<th class="bh bh${j}">${c.h}</th>`).join('')}</tr>`;
+  const head = `<tr class="th"><th></th><th>馬名</th><th class="iv" data-iv title="タップで情報を切りかえ"><span class="ivh">${INFOH[INFOV]}</span><span class="ivd">${INFOS.map((_, k) => `<i class="${k === INFOV ? 'on' : ''}"></i>`).join('')}</span></th><th>人気/単</th>${bc.map((c, j) => `<th class="bh bh${j}">${c.h}</th>`).join('')}</tr>`;
   $('tCard').innerHTML = head + f.map((h, i) => {
-    const cd = COND[paddock(i)] || COND['−'];
     const cells = bc.map((c, j) => {
       if (btab === 'wp') { const a = cellAmt(c.t, i), od = ODDS ? KB.betOdds(ODDS, c.t, [i]) : null;
         return `<td class="bc"><button class="mas ${a ? 'has' : ''}" data-bet="${c.t}" data-i="${i}"><span class="bn">${a ? a.toLocaleString() : ''}</span><b>${od ? '×' + (od >= 100 ? Math.round(od) : od.toFixed(1)) : '…'}</b></button></td>`; }
@@ -634,7 +736,6 @@ function drawCard() {
     return `<tr class="${h.own ? 'own' : ''}" style="--k:${i}"><td>${wakuSpan(h)}</td>
       <td class="nm" data-info="${i}"><span class="hn">${esc(h.name)}</span>${h.own ? '<span class="ownb">自分</span>' : ''}${(() => { const W = horseWeight(h); return `<small class="hw">${W.w}(${W.diff > 0 ? '+' : W.diff < 0 ? '−' : '±'}${Math.abs(W.diff)})</small>`; })()}</td>
       <td class="iv" data-iv>${infoText(h, i)}</td>
-      <td class="cd" style="color:${cd[1]}">${condArrow(cd)}</td>
       <td class="od">${ODDS ? `<small class="${ODDS.popRank[i] <= 3 ? 'r' : ''}">${ODDS.popRank[i]}</small><i>/</i><span class="${ODDS.win[i] < 10 ? 'r' : ''}">${ODDS.win[i] >= 100 ? Math.round(ODDS.win[i]) : ODDS.win[i].toFixed(1)}</span>` : '…'}</td>${cells}</tr>`;
   }).join('');
 }
@@ -744,14 +845,14 @@ function raceCard(i) {
   if (RC.i === i && $('rCard').classList.contains('on')) { raceCard(-1); return; }   // 同じ馬をもう一度押したらとじる
   RC.i = i; RC.rank = 0;
   const h = CARD.field[i], wc = KB.WAKU_COLORS[h.waku - 1], ph = !h.own && PHOTOS.horse && PHOTOS.horse[h.id];
-  const W = horseWeight(h), cd = COND[paddock(i)] || COND['−'];
+  const W = horseWeight(h);
   const g1n = (h.g1 || []).filter(w => / G1 /.test(w)).length;
   const pic = ph && ph.thumb ? `<img src="${esc(ph.thumb)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : coatIcon(h);
   const od = ODDS && MODE !== 'own' ? `<span class="${ODDS.popRank[i] <= 3 ? 'r' : ''}">${ODDS.popRank[i]}番人気</span><span class="${ODDS.win[i] < 10 ? 'r' : ''}">単勝 ${ODDS.win[i] >= 100 ? Math.round(ODDS.win[i]) : ODDS.win[i].toFixed(1)}倍</span>` : '';
   const el = $('rCard'); el.style.setProperty('--wc', wc === '#f4f4f4' ? '#ccd' : wc);
   el.innerHTML = `<div class="t"><div class="pic">${pic}</div><div style="min-width:0;flex:1"><div class="nm"><span class="no" style="background:${wc};color:${[1, 5].includes(h.waku) ? '#111' : '#fff'}">${h.no}</span>${esc(h.name)}${h.own ? ' <span class="ownb">自分</span>' : ''}</div>
     <div>騎手 ${esc(h.jockey.name)}（うで ${h.jockey.skill}）</div></div><div class="rk">いま<b id="rcRank">−</b>番手</div></div>
-    <div class="rch">${od}<span>${h.style}${h.styleSrc ? '' : '（推定）'}</span>${g1n ? `<span>G1 ${g1n}勝</span>` : ''}<span>調子 <b style="color:${cd[1]}">${condArrow(cd)}</b></span><span>${W.w}kg（${W.diff > 0 ? '+' : W.diff < 0 ? '−' : '±'}${Math.abs(W.diff)}）</span></div>
+    <div class="rch">${od}<span>${h.style}${h.styleSrc ? '' : '（推定）'}</span>${g1n ? `<span>G1 ${g1n}勝</span>` : ''}<span>${W.w}kg（${W.diff > 0 ? '+' : W.diff < 0 ? '−' : '±'}${Math.abs(W.diff)}）</span></div>
     <div class="bt"><button id="rcMore">📋 くわしく（止める）</button><button id="rcX">✕ とじる</button></div>`;
   el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
   $('rcX').onclick = e => { e.stopPropagation(); raceCard(-1); };
@@ -838,21 +939,75 @@ function autoBet() {                                     // ?auto：テスト用
 
 // ---------- レース ----------
 let raf = 0, said = {}, lastFrame = 0, frameMs = 16, RACEBETS = [], betsTick = 0;
+// 8代目：レースの準備（3D の馬とコースを作る）は1回だけ。馬券画面のワイプで見ていたレースを、買ったらそのまま走らせる
+let LOADED = null;
+function prepRace() {
+  if (LOADED === CARD) return false;
+  V3D.load(CARD.race, CARD.field, RESULT, { end: () => { if (!PH.active) setTimeout(showResult, 600); }, tick: onTick });
+  V3D.setLook(LOOK); photoInit(); LOADED = CARD;           // photoInit は V3D.load のあと（記録の位置を使うため）
+  return true;
+}
+const preOK = () => S.opt.pre !== false && !URLQ.has('auto') && !URLQ.has('fast');
+function runLoop() {
+  cancelAnimationFrame(raf);
+  const loop = now => { raf = requestAnimationFrame(loop); if (lastFrame) frameMs = frameMs * 0.9 + (now - lastFrame) * 0.1; lastFrame = now; V3D.frame(now); if (WIPE && ++wipeTick % 20 === 0) placeWipe(); };
+  raf = requestAnimationFrame(loop);
+}
+// ---- ワイプ（馬券を買う画面の角に、パドック → 返し馬 をくり返し流す。タップで全画面・もう一度で戻る） ----
+let WIPE = false, wipeTick = 0;
+function wipeOn() {
+  if (!preOK() || WIPE) return;
+  prepRace(); WIPE = true; RACEBETS = [];
+  const r = $('race'); r.classList.add('wipe', 'pre'); r.classList.remove('full', 'gate', 'photo', 'freeze');
+  placeWipe(); V3D.resize();
+  preShow({ seq: ['paddock', 'warm'], loop: true, focus: CARD.field.map((_, i) => i) });   // パドックでは全部の馬を順番にアップで
+  runLoop();
+}
+function wipeOff() {
+  if (!WIPE) return;
+  WIPE = false; cancelAnimationFrame(raf); V3D.preStop(); talkStop();
+  const r = $('race'); r.classList.remove('wipe', 'full', 'pre'); r.removeAttribute('style');
+}
+function placeWipe() {
+  const r = $('race'); if (!WIPE) return;
+  if (r.classList.contains('full')) return;
+  const b = $('wipeSlot').getBoundingClientRect();
+  if (b.width < 20) { r.style.display = 'none'; return; }
+  const st = `left:${b.left}px;top:${b.top}px;width:${b.width}px;height:${b.height}px`;
+  if (r.getAttribute('style') !== st) { const sz = b.width + 'x' + b.height, ch = sz !== placeWipe.sz; placeWipe.sz = sz; r.setAttribute('style', st); if (ch) V3D.resize(); }   // 大きさが変わったときだけ 3D を作り直す（スクロールでは位置だけ）
+}
+function wipeFull(on) {
+  const r = $('race'); r.classList.toggle('full', on);
+  placeWipe.sz = ''; if (!on) placeWipe(); else r.removeAttribute('style');
+  V3D.resize();
+  if (!on) { talkStop(); $('preTel').classList.remove('on'); PRE.last = null; }
+  else { PRE.last = null; PRE.said = null; }               // 大きくしたら、テロップと実況をはじめから
+}
+// ワイプの中をタップ：小さいとき → 全画面。全画面のとき → テロップ・ボタン以外をタップで小さくもどす
+$('race').addEventListener('click', e => {
+  if (!WIPE) return;
+  const r = $('race');
+  if (!r.classList.contains('full')) { e.stopPropagation(); wipeFull(true); return; }
+  if (e.target.closest('#preTel, #preBtns, button')) return;
+  e.stopPropagation(); wipeFull(false);
+}, true);
+$('preMin').onclick = e => { e.stopPropagation(); wipeFull(false); };
+
 function startRace() {
+  // ワイプで見ていたら、そのまま大きくしてレースへ（作り直さない）
+  const was = WIPE; if (WIPE) { WIPE = false; V3D.preStop(); talkStop(); }
+  const r = $('race'); r.classList.remove('wipe', 'full', 'pre', 'gate'); r.removeAttribute('style');
   show('race'); V3D.resize();
   // ③ レース中に見る自分の馬券（結果の画面で S.pending が消えても、リプレイで見られるようにコピーしておく）
   RACEBETS = MODE === 'bet' && S.pending && S.pending.raceNo === S.raceNo ? S.pending.bets.map(b => ({ ...b })) : [];  PB.mine = null;
   $('hBets').classList.toggle('off', !S.opt.betPanel); $('hShot').classList.toggle('wide', !S.opt.betPanel);
-  said = {}; raceCard(-1); RACE_PAUSED = false;
-  V3D.load(CARD.race, CARD.field, RESULT, { end: () => { if (!PH.active) setTimeout(showResult, 600); }, tick: onTick });
-  photoInit();                                           // V3D.load のあと（記録の位置を使うため）
+  said = {}; raceCard(-1); RACE_PAUSED = false; talkReset();
+  if (!prepRace()) { V3D.restart(); photoInit(); }
   $('bSpd').textContent = '×1'; if (URLQ.has('fast')) { V3D.setSpeed(4); $('bSpd').textContent = '×4'; }
-  // 2026-12-22 6代目：スタートの前に、パドック → 本馬場入場・返し馬 の中継（スキップできる・?auto と ?fast は出さない・設定でオフにできる）
-  if (S.opt.pre !== false && !URLQ.has('auto') && !URLQ.has('fast')) preShow();
-  else speak(`${CARD.race.name}、${CARD.field.length}頭、いまスタートです！`);
-  cancelAnimationFrame(raf);
-  const loop = now => { raf = requestAnimationFrame(loop); if (lastFrame) frameMs = frameMs * 0.9 + (now - lastFrame) * 0.1; lastFrame = now; V3D.frame(now); };
-  raf = requestAnimationFrame(loop);
+  // 8代目：馬券を買ったら → ファンファーレ → 枠入り → スタート。馬主モード（馬券の画面がない）は パドック → 返し馬 → ファンファーレ → 枠入り
+  if (preOK()) preShow({ seq: MODE === 'own' ? ['paddock', 'warm', 'gate'] : ['gate'] });
+  else talkStart();
+  runLoop();
 }
 function onTick(o) {
   const f = CARD.field, D = RESULT.D;
@@ -864,19 +1019,23 @@ function onTick(o) {
   const left = Math.max(0, Math.round(o.left));
   $('hInfo').innerHTML = o.t < 0 ? 'まもなくスタート' : left > 0 ? `残り <b>${left}</b>m　${fmtT(Math.max(0, o.t))}` : `ゴール！ ${fmtT(RESULT.rows[0].time)}`;
   drawMini(o.st);
-  // 実況
-  const nm = i => f[i].name, top = o.sorted[0], T = RESULT.track;
+  // 実況（8代目）：しゃべり終わるたびに、いまの様子から次の文（talk.js）。ゴールだけは途中でも切って言う
+  const nm = i => f[i].name, T = RESULT.track;
   const once = (k, fn) => { if (!said[k]) { said[k] = 1; fn(); } };
-  if (o.t > 1.2) once('late', () => { const l = RESULT.rows.filter(r => r.late).map(r => nm(r.i)); if (l.length) speak(`${l.join('、')}は出遅れました`); });
-  if (o.t > 9) once('lead', () => speak(`先頭は${nm(top)}。2番手に${nm(o.sorted[1])}`));
-  if (RESULT.splits[4] && o.t > RESULT.splits[4]) once('1000', () => speak(`1000メートルの通過は${Math.floor(RESULT.splits[4] / 60) ? '1分' : ''}${(RESULT.splits[4] % 60).toFixed(1).replace('.', '秒')}`));
-  if (o.left < T.L + 330 && o.left > T.L) once('c3', () => speak(`3コーナーから4コーナー、先頭は${nm(top)}`));
-  if (o.left < T.L && o.left > 0) once('st', () => { const f2 = o.sorted.slice(0, 8).sort((a, b) => o.st[b].v - o.st[a].v)[0]; speak(`さあ最後の直線！${nm(top)}が先頭、${f2 !== top ? '外から' + nm(f2) + '！' : ''}`); });
-  if (o.left < 200 && o.left > 0) once('200', () => speak(`残り200！${nm(top)}、${nm(o.sorted[1])}`));
-  if (o.left <= 0) once('goal', () => { const w = RESULT.rows[0], s2 = RESULT.rows[1];
-    // 写真判定になるときは、着順を言わない（2着争いだけのときは、1着だけ言う）
-    if (PH.need && !PH.done) speak(PH.k === 1 ? '並んでゴール！これは写真判定です！' : `${nm(w.i)}、1着でゴールイン！2着争いは写真判定です！`);
-    else speak(`${nm(w.i)}、1着でゴールイン！${s2.margin === 'ハナ' || s2.margin === 'アタマ' ? 'きわどい勝負でした' : ''}`); });
+  if (!TK.M) TK.M = TALK.newRace();
+  if (o.t >= 0 && !PH.active) {
+    const spd = +($('bSpd').textContent.replace('×', '')) || 1;
+    const mine = []; RACEBETS.forEach(b => b.sel.forEach(i => { if (!mine.includes(i)) mine.push(i); })); f.forEach((h, i) => { if (h.own && !mine.includes(i)) mine.push(i); });
+    const c = { st: o.st, sorted: o.sorted, t: o.t, D, T, startU: RESULT.startU, names: f.map(h => h.name), nos: f.map(h => h.no), mine, late: RESULT.rows.filter(r => r.late).map(r => r.i),
+      split1000: RESULT.splits[4], pace: RESULT.pace, real: tnow() / 1000, speed: spd, rate: TK.rate };
+    TALK.watch(TK.M, c);
+    if (o.left <= 0) once('goal', () => { const w = RESULT.rows[0], s2 = RESULT.rows[1];
+      // 写真判定になるときは、着順を言わない（2着争いだけのときは、1着だけ言う）
+      if (PH.need && !PH.done) talkNow(PH.k === 1 ? 'ならんでゴール！これは写真判定です！' : `${nm(w.i)}、1着でゴールイン！2着争いは写真判定です！`, { cut: true, pitch: 1.12, rate: 1.22 });
+      else talkNow(`${nm(w.i)}、1着でゴールイン！${s2.margin === 'ハナ' || s2.margin === 'アタマ' ? 'きわどい勝負でした！' : ''}`, { cut: true, pitch: 1.12, rate: 1.22 }); });
+    else if (o.left > 0 && S.opt.comm && talkFree()) { const tx = TALK.next(TK.M, c); if (tx) { const home = o.left < T.L + 20; talkNow(tx, { pitch: home ? 1.06 : 1, rate: home ? 1.22 : 1.15 }); } }
+    if (said.goal && !said.after && talkFree() && !(PH.need && !PH.done)) once('after', () => { const R = RESULT.rows; talkNow(`2着に${nm(R[1].i)}、3着は${nm(R[2].i)}`, { pitch: 1.04, rate: 1.15 }); });
+  }
   photoTick(o);
 }
 
@@ -902,43 +1061,72 @@ function preFocus() {
   for (let i = 0; out.length < 3 && i < f.length; i++) add(i);
   return out.slice(0, 5);
 }
-function preShow() {
-  $('race').classList.add('pre'); PRE = { last: null, phase: '' };
+function preShow(opt) {
+  opt = opt || {};
+  $('race').classList.add('pre'); PRE = { last: null, phase: '', said: {}, gi: -1 };
   const f = CARD.field;
   $('preTickIn').innerHTML = f.map(h => `<span><b style="background:${KB.WAKU_COLORS[h.waku - 1]};color:${[1, 5].includes(h.waku) ? '#111' : '#fff'}">${h.no}</b>${esc(h.name)}</span>`).join('');   // 全体の場面：出走馬の一覧（止まった字）
-  V3D.preStart(preFocus(), { tick: preTick, end: preDone });
+  talkReset();
+  V3D.preStart(opt.focus || preFocus(), { tick: preTick, end: preDone }, { seq: opt.seq, loop: opt.loop });
 }
 function preTel(i) {
-  const h = CARD.field[i], W = horseWeight(h), cd = COND[paddock(i)] || COND['−'];
+  const h = CARD.field[i], W = horseWeight(h);
   const pop = ODDS ? `<span class="pp">${ODDS.popRank[i]}番人気</span>・単勝 ${ODDS.win[i] >= 100 ? Math.round(ODDS.win[i]) : ODDS.win[i].toFixed(1)}倍・` : '';
   const wc = KB.WAKU_COLORS[h.waku - 1];
   $('preTel').style.setProperty('--wc', wc === '#f4f4f4' ? '#9aa' : wc);
   $('preTel').innerHTML = `<div class="no" style="background:${wc};color:${[1, 5].includes(h.waku) ? '#111' : '#fff'}">${h.no}</div><div><div class="nm">${esc(h.name)}${h.own ? '<span class="ownb">自分</span>' : ''}</div>
     <div class="l2">${pop}<b class="wt">${W.w}kg <span class="${W.diff > 0 ? 'up' : W.diff < 0 ? 'dn' : ''}">（${W.diff > 0 ? '+' : W.diff < 0 ? '−' : '±'}${Math.abs(W.diff)}）</span></b>・${h.sex || ''}${h.birth ? '・' + h.birth + '年生' : ''}</div>
     <div class="l3 ped2">父 <b>${esc(h.sireName || '?')}</b>　母 <b>${esc(h.damName || '?')}</b>${h.damsireName ? `<small>（母の父 ${esc(h.damsireName)}）</small>` : ''}</div>
-    <div class="l3">騎手 ${esc(h.jockey.name)}（うで ${h.jockey.skill}）・${h.style}・調子 <span style="color:${cd[1]}">${condArrow(cd)}</span> <small>馬体重・調子はゲームの推定</small></div></div>`;
+    <div class="l3">騎手 ${esc(h.jockey.name)}（うで ${h.jockey.skill}）・${h.style} <small>馬体重はゲームの推定・調子は馬の動きを見て</small></div></div>`;
   const t = $('preTel'); t.classList.remove('on'); void t.offsetWidth; t.classList.add('on');
 }
+const preTalkOK = () => !WIPE || $('race').classList.contains('full');   // ワイプが小さいときは、しゃべらない（馬券をえらぶじゃまをしない）
+function wkSpan(i) { const h = CARD.field[i]; return `<b style="background:${KB.WAKU_COLORS[h.waku - 1]};color:${[1, 5].includes(h.waku) ? '#111' : '#fff'}">${h.no}</b>`; }
 function preTick(o) {
+  const f = CARD.field, nb = i => f[i].no + '番、' + f[i].name, P = PRE.said;
   if (o.phase !== PRE.phase) {
-    PRE.phase = o.phase; PRE.last = null; $('preTel').classList.remove('on');
-    $('preTag').innerHTML = o.phase === 'paddock' ? '<i></i>パドック<small>レース前の下見</small>' : '<i></i>本馬場入場・返し馬<small>ウォームアップ</small>';
-    if (window.speechSynthesis && !MUTE) speechSynthesis.cancel();
-    speak(o.phase === 'paddock' ? `${CARD.race.name}のパドックです。${CARD.field.length}頭が周回しています` : '本馬場入場です。各馬、返し馬に入ります');
-    $('preNext').textContent = o.phase === 'paddock' ? '返し馬へ ⏭' : 'スタートへ ⏭';
+    PRE.phase = o.phase; PRE.last = null; $('preTel').classList.remove('on'); PRE.said = {}; $('hCap').style.opacity = 0;
+    $('preTag').innerHTML = o.phase === 'paddock' ? '<i></i>パドック<small>レース前の下見・調子は動きで見よう</small>' : o.phase === 'warm' ? '<i></i>本馬場入場・返し馬<small>ウォームアップ</small>' : '<i></i>ファンファーレ・枠入り<small>まもなくスタート</small>';
+    $('race').classList.toggle('gate', o.phase === 'gate');
+    talkStop();
+    if (o.phase === 'gate') { fanfare(); $('gateBar').innerHTML = '<span>枠入り</span>' + o.gate.order.map(i => `<b data-g="${i}" style="${KB.WAKU_COLORS[f[i].waku - 1] ? `background:${KB.WAKU_COLORS[f[i].waku - 1]};color:${[1, 5].includes(f[i].waku) ? '#111' : '#fff'}` : ''}">${f[i].no}</b>`).join(''); }
+    else if (preTalkOK()) talkNow(fill2(o.phase === 'paddock' ? pickT(['{R}のパドックです。{N}頭が周回しています。馬の歩き方をよく見てください', 'パドックです。{R}に出走する{N}頭、それぞれの気配はどうでしょうか']) : pickT(['本馬場入場です。各馬、返し馬に入ります', 'さあ本馬場入場、{N}頭がコースに姿をあらわしました']), { R: CARD.race.name, N: f.length }));
+    $('preNext').textContent = o.phase === 'paddock' ? (WIPE ? '返し馬へ ⏭' : '返し馬へ ⏭') : o.phase === 'warm' ? (WIPE ? 'パドックへ ⏭' : 'スタートへ ⏭') : 'スタートへ ⏩';
   }
-  if (o.focus !== PRE.last) { PRE.last = o.focus; if (o.focus == null) $('preTel').classList.remove('on'); else preTel(o.focus); }
+  if (o.focus !== PRE.last) {
+    PRE.last = o.focus; if (o.focus == null) $('preTel').classList.remove('on'); else preTel(o.focus);
+    // テロップの馬を、実況でもしょうかい（調子のことは言わない：動きを見て自分で決める）
+    if (o.focus != null && preTalkOK() && talkFree()) { const h = f[o.focus], W = horseWeight(h), df = W.diff > 0 ? 'プラス' + W.diff : W.diff < 0 ? 'マイナス' + (-W.diff) : '増減なし';
+      talkNow(o.phase === 'paddock' ? fill2(pickT(['{X}。馬体重は{W}キロ、{D}', '{X}。父は{F}', ...(ODDS && MODE !== 'own' ? ['{X}、{P}番人気。馬体重{W}キロ'] : []), '{X}、{D}の{W}キロです']), { X: nb(o.focus), W: W.w, D: df, F: h.sireName || '不明', P: ODDS ? ODDS.popRank[o.focus] : '' })
+        : fill2(pickT(['{X}、返し馬に入ります', '{X}が、かけていきます', '{X}、軽くキャンターで']), { X: nb(o.focus) })); }
+  }
   const wide = o.focus == null; $('preTick').classList.toggle('on', wide && o.phase === 'paddock');
+  // ゲート：枠入りの帯と実況
+  if (o.phase === 'gate' && o.gate) {
+    const G = o.gate, n = f.length, last = G.order[n - 1];
+    if (G.inN !== PRE.gi || G.cur !== PRE.gc) {           // 入った馬（明るく）・いま入っている馬（光る）
+      PRE.gi = G.inN; PRE.gc = G.cur; const inSet = new Set(G.ins);
+      for (const el of $('gateBar').querySelectorAll('b')) { const i = +el.dataset.g; el.classList.toggle('in', inSet.has(i)); el.classList.toggle('cur', i === G.cur && !inSet.has(i)); }
+    }
+    const once = (k, fn) => { if (!P[k]) { P[k] = 1; fn(); } };
+    if (o.t > G.fanEnd + 0.3) once('go', () => talkNow(pickT(['各馬、ゲートに向かいます。奇数番の馬から枠入りです', 'ファンファーレが鳴りおわって、枠入りがはじまります。まずは奇数番の馬から']), { cut: true }));
+    if (G.fuss >= 0) once('fuss', () => talkNow(fill2(pickT(['{X}が少しゲート入りをいやがっています', 'おっと、{X}、なかなかゲートに入りません']), { X: f[G.fuss].name }), { cut: true }));
+    if (G.cur === last && G.inN >= n - 1) once('last', () => talkNow(fill2('最後に大外、{X}が入ります', { X: nb(last) }), { cut: true }));
+    else if (G.cur >= 0 && G.inN > 0 && G.inN < n - 2 && talkFree() && o.t > G.fanEnd + 3) { const k = 'g' + G.cur; once(k, () => talkNow(fill2(pickT(['{X}、ゲートへ', '{X}がおさまります', '{N}頭が入って、つぎは{X}', '偶数番の馬がつづきます、{X}']), { X: f[G.cur].name, N: G.inN }))); }
+    if (G.inN >= n) once('set', () => talkNow('体勢完了', { cut: true, pitch: 1.04 }));
+  }
   $('hPerf').innerHTML = `${frameMs.toFixed(1)}ms<br>${o.calls}回・${(o.tris / 1000).toFixed(0)}k△`;
 }
+const pickT = a => a[Math.floor(Math.random() * a.length)];
+const fill2 = (t, o) => t.replace(/\{(\w+)\}/g, (m, k) => o[k] != null ? o[k] : '').replace('{R}', '');
 function preDone() {
-  $('race').classList.remove('pre'); $('preTel').classList.remove('on'); PRE.phase = '';
-  if (window.speechSynthesis && !MUTE) speechSynthesis.cancel();
-  speak(`${CARD.race.name}、${CARD.field.length}頭、いまスタートです！`);
+  fanStop();
+  $('race').classList.remove('pre', 'gate'); $('preTel').classList.remove('on'); PRE.phase = '';
+  talkStop(); TK.M = TALK.newRace();                      // スタートの声は、レースの実況（talk.js）が言う
 }
 $('preTel').onclick = () => { if (PRE.last != null) showHorse(PRE.last); };
-$('preNext').onclick = () => { if (window.speechSynthesis) speechSynthesis.cancel(); V3D.preSkip(); };
-$('preRace').onclick = () => { if (window.speechSynthesis) speechSynthesis.cancel(); V3D.preEnd(); };
+$('preNext').onclick = e => { e.stopPropagation(); talkStop(); V3D.preSkip(); };
+$('preRace').onclick = e => { e.stopPropagation(); talkStop(); V3D.preEnd(); };
 // ---- 写真判定（2026-12-21 3代目） ----
 // きわどい＝1着と2着が「ハナ」か「アタマ」差、または2着と3着が「ハナ」差（2000レースで 226回＝約11%・9レースに1回くらい）
 // 流れ：ゴール（実況は着順を言わない）→ きわどい馬がゴールしてから 0.8秒 → ゴールの真横からスロー → ゴールの瞬間で止める → 1.8秒 → 結果と実況 → 結果の画面
@@ -1111,7 +1299,8 @@ function drawMini(st) {
 $('bSpd').onclick = () => { const s = { '×1': 2, '×2': 4, '×4': 1 }[$('bSpd').textContent]; V3D.setSpeed(s); $('bSpd').textContent = '×' + s; };
 $('bCam').onclick = () => { $('bCam').textContent = '🎥 ' + V3D.cam(); };
 $('bSkip').onclick = () => V3D.skip();
-addEventListener('resize', () => V3D.resize());
+addEventListener('resize', () => { placeWipe(); V3D.resize(); });
+$('card').addEventListener('scroll', () => placeWipe(), { passive: true });   // 縦のとき：ワイプは画面といっしょに動く
 
 // ---------- 結果と払い戻し ----------
 function showResult() {
@@ -1173,6 +1362,7 @@ function ownerStart() {
   if (!S.own.pending) { S.own.pending = P; S.own.entry = null; save(); }   // ここから先は取り消せない（負けを見てからやり直す、ができないように）
   MODE = 'own'; CARD = { race: c.race, field: c.field }; ODDS = null; bets = [];
   RESULT = KB.runRace(CARD.race, CARD.field, { seed: c.seed, record: true });
+  makeLook(OWN().seed(P.no));
   APT = aptRanks();
   const r = CARD.race, cc = KB.COURSES[r.course] || {};
   $('rHead').innerHTML = `<h2><span class="gchip">${r.grade || r.cls || ''}</span>${r.name}</h2><div class="c">🐴 馬主モード 第${P.no}週・${r.course} ${r.surface}${r.dist}m（${distCat(r.dist)}）・${cc.turn === 'R' ? '右' : '左'}回り・${r.weather}・馬場 ${r.going}・${CARD.field.length}頭</div>`;
@@ -1335,12 +1525,12 @@ function confetti(n) {
 }
 $('bOBack').onclick = () => { show('home'); drawHome(); };
 
-$('bReplay').onclick = () => { show('race'); V3D.replay(); said = {}; cancelAnimationFrame(raf); const loop = now => { raf = requestAnimationFrame(loop); if (lastFrame) frameMs = frameMs * 0.9 + (now - lastFrame) * 0.1; lastFrame = now; V3D.frame(now); }; raf = requestAnimationFrame(loop); };
+$('bReplay').onclick = () => { show('race'); V3D.replay(); said = {}; talkReset(); cancelAnimationFrame(raf); const loop = now => { raf = requestAnimationFrame(loop); if (lastFrame) frameMs = frameMs * 0.9 + (now - lastFrame) * 0.1; lastFrame = now; V3D.frame(now); }; raf = requestAnimationFrame(loop); };
 $('bNext').onclick = () => { if (MODE === 'own') { MODE = 'bet'; $('bNext').textContent = '次のレースへ ▶'; show('owner'); introOwner(); return; } openCard(); };
 
 // ---------- タイトルのボタン ----------
 $('bGo').onclick = () => openCard();
-$('bBack').onclick = () => { if (!S.pending) { show('home'); drawHome(); } };
+$('bBack').onclick = () => { if (!S.pending) { wipeOff(); show('home'); drawHome(); } };
 $('bSound').onclick = () => { S.opt.sound = !S.opt.sound; save(); drawHome(); };
 $('bComm').onclick = () => { S.opt.comm = !S.opt.comm; save(); drawHome(); };
 $('bPre').onclick = () => { S.opt.pre = S.opt.pre === false; save(); drawHome(); };
