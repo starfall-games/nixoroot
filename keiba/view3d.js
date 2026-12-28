@@ -930,6 +930,8 @@
   let photoIdx = null, lastSt = null;
   V.photo = idx => { photoIdx = idx && idx.length ? idx.slice() : null; snapCam = true; };
   V.setClock = t => { clockT = t; };
+  V.setRes = r => { res = r; };   // 10代目：騎手モード。時計はそのままで、計算の結果だけ入れかえる（押した所より前は同じ）
+  V.clock = () => clockT;
   // 馬 i の鼻先（またはゴール線の上）が画面のどこか（CSS の px）。写真判定の番号札とゴール線に使う
   const SP = new THREE.Vector3();
   V.screenAt = function (x, lane, y) { const p = pos(startU + x, lane); SP.set(p.x, y, p.z).project(camera); return { x: (SP.x + 1) / 2 * W, y: (1 - SP.y) / 2 * H, front: SP.z < 1 }; };
@@ -1129,15 +1131,33 @@
   // ---- ゲート（8代目）：ファンファーレのあいだは ゲートのうしろで輪乗り → 奇数番から枠入り → 偶数番 → 最後に大外 → 体勢完了 ----
   //  入った場所は レースの 0 秒の位置（V.state(0)）と同じ → スタートで馬がとばない
   let GP = null;
-  const GW = { a: 9.5, b: 6, du: -16, v: 1.4, VW: 3.1, FAN: 6.2, GAP: 0.42 };   // 輪乗りのだ円（ゲートの 16m うしろ・周り約49m＝16頭で約3m ずつ）・歩く速さ・ゲートへ行く速さ・ファンファーレの長さ・入る間かく
+  // 2026-12-28 9代目：輪乗り（だ円の上をみんなで回る）をやめた。→ 馬ごとにゲートのうしろの「待つ場所」で、ゆっくり数歩あるいては止まって待つ。
+  //   よばれた馬から、引き手（ゲートの係の人）に引かれて ゲートのうしろ → ゲートの中へ、ゆっくり歩いて入る
+  const GW = { du: -15, v: 0.9, VW: 2.1, FAN: 6.2, GAP: 0.8 };   // 待つ場所の中心（ゲートの 15m うしろ）・待つときの歩く速さ・ゲートへ行く速さ・ファンファーレの長さ・入る間かく   // 輪乗りのだ円（ゲートの 16m うしろ・周り約49m＝16頭で約3m ずつ）・歩く速さ・ゲートへ行く速さ・ファンファーレの長さ・入る間かく
   function gateOrder(n) {
     const last = n - 1, all = [...Array(n).keys()];
     return all.filter(i => i !== last && i % 2 === 0).concat(all.filter(i => i !== last && i % 2 === 1), [last]);   // i は 0 から → i が偶数＝奇数番
   }
   V.gateOrder = gateOrder;
-  function ringAt(i, t, o) {                              // 輪乗り：だ円の上を回る
-    const n = horses.length, th = t * GW.v / ((GW.a + GW.b) / 2) + i * Math.PI * 2 / n;
-    o.u = startU + GW.du + GW.a * Math.cos(th); o.lane = 8 + GW.b * Math.sin(th); o.du = -Math.sin(th) * GW.a; o.dl = Math.cos(th) * GW.b; o.v = GW.v; return o;
+  const hsh = (i, k) => { let x = (i * 374761393 + k * 668265263) >>> 0; x = Math.imul(x ^ (x >>> 13), 1274126177); return ((x ^ (x >>> 16)) >>> 0) / 4294967296; };
+  function waitSpot(i, k) {                                // i 番の馬の k 回目の「立ち止まる所」（待つ場所のまわり 2m くらい）
+    // 10代目：自分のゲートのだいたい真うしろで待つ（先によばれる奇数番＝i が偶数は前の列・あとの偶数番はうしろの列）。
+    //   前は 3れつにまぜてならべていたので、よばれた馬がななめに歩いて、待っている馬とぶつかった（ブラウザで 0.24m まで近づいた）
+    const last = horses.length - 1, row = i === last ? 2 : i % 2, lane0 = 1 + i * 1.05;
+    const cu = startU + GW.du + 3 - row * 6.5 + (hsh(i, 51) - 0.5) * 2.4, cl = lane0 + (i === last ? 1.5 : 0) + (hsh(i, 52) - 0.5) * 0.6;   // 列の中では前後に少しばらばら
+    if (k < 0) return { u: cu, lane: cl };
+    return { u: cu + (hsh(i, k) - 0.5) * 2.6, lane: cl + (hsh(i, k + 99) - 0.5) * 0.7 };
+  }
+  function waitAt(i, t, o) {                               // 待つ：止まる（3〜6秒）→ 数歩あるく（2〜3m）→ 止まる …
+    const P = 6.5 + hsh(i, 7) * 3, ph = t / P + hsh(i, 3), k = Math.floor(ph), f = ph - k, walk = 0.45;   // 1回のうち 前の 55% は止まる
+    const a = waitSpot(i, k), b = waitSpot(i, k + 1);
+    let du = b.u - a.u, dl = b.lane - a.lane; if (Math.abs(du) + Math.abs(dl) < 0.3) { du = 1; dl = 0.2; }
+    if (f < 1 - walk) { o.u = a.u; o.lane = a.lane; o.v = 0; }
+    else { const w = (f - (1 - walk)) / walk, e = w * w * (3 - 2 * w); o.u = a.u + (b.u - a.u) * e; o.lane = a.lane + (b.lane - a.lane) * e; o.v = GW.v * Math.sin(w * Math.PI) * 1.4; }
+    // 止まっているときは、次に歩く方を少しずつ向く（前に歩いた向きのまま止まる → くるっと回らない）
+    if (f < 1 - walk) { const pa = waitSpot(i, k - 1), q = Math.min(1, f / (1 - walk) * 1.4); const pu = a.u - pa.u, pl = a.lane - pa.lane; o.du = pu + (du - pu) * q; o.dl = pl + (dl - pl) * q; }
+    else { o.du = du; o.dl = dl; }
+    return o;
   }
   function gatePlan() {
     if (GP && GP.res === res && GP.n === horses.length) return GP;
@@ -1145,21 +1165,21 @@
     let fuss = -1, fx = 0.78; horses.forEach((g, i) => { const L = g.userData.look; if (L && L.ex > fx) { fx = L.ex; fuss = i; } });   // 入れこみがいちばん強い馬（あれば1頭）は、ゲートの前で少しいやがる
     let tk = GW.FAN, done = 0;
     ord.forEach((i, k) => {
-      const s0 = ringAt(i, tk, tmp), p = { k, t0: tk, s0: { u: s0.u, lane: s0.lane }, back: { u: startU - 6.5, lane: st0[i].lane }, end: { u: startU + st0[i].x, lane: st0[i].lane }, extra: i === fuss ? 1.8 : 0 };
+      const s0 = waitAt(i, tk, tmp), p = { k, t0: tk, s0: { u: s0.u, lane: s0.lane }, back: { u: startU - 6.5, lane: st0[i].lane }, end: { u: startU + st0[i].x, lane: st0[i].lane }, extra: i === fuss ? 1.8 : 0 };
       p.L1 = Math.hypot(p.back.u - p.s0.u, p.back.lane - p.s0.lane); p.L2 = p.end.u - p.back.u;
-      p.t1 = p.t0 + p.extra + (p.L1 + p.L2) / GW.VW; done = Math.max(done, p.t1);
+      p.t1 = p.t0 + p.extra + (p.L1 + p.L2) / GW.VW + 0.6; done = Math.max(done, p.t1);
       P[i] = p; tk += GW.GAP + p.extra * 0.6;
     });
     GP = { res, n, P, ord, fan: GW.FAN, fuss, done: done + 0.7 };
     return GP;
   }
   function gatePose(i, t, o) {
-    const p = GP.P[i]; o.in = false; o.fuss = false;
-    if (t < p.t0) return ringAt(i, t, o);
+    const p = GP.P[i]; o.in = false; o.fuss = false; o.lead = false;
+    if (t < p.t0) return waitAt(i, t, o);
     if (t < p.t0 + p.extra) { const w = Math.sin((t - p.t0) * 3.2); o.u = p.s0.u - 0.5 + 0.5 * Math.cos((t - p.t0) * 1.6); o.lane = p.s0.lane + 0.3 * w; o.du = p.back.u - p.s0.u; o.dl = p.back.lane - p.s0.lane + 6 * w; o.v = 0.9; o.fuss = true; return o; }   // いやがって、うしろに下がったり首をふったり
-    const s = (t - p.t0 - p.extra) * GW.VW; o.fuss = false;
-    if (s < p.L1) { const f = s / p.L1; o.u = p.s0.u + (p.back.u - p.s0.u) * f; o.lane = p.s0.lane + (p.back.lane - p.s0.lane) * f; o.du = p.back.u - p.s0.u; o.dl = p.back.lane - p.s0.lane; o.v = GW.VW; return o; }
-    if (s < p.L1 + p.L2) { o.u = p.back.u + (s - p.L1); o.lane = p.end.lane; o.du = 1; o.dl = 0; o.v = GW.VW * Math.min(1, (p.L1 + p.L2 - s) / 1.2 + 0.3); return o; }
+    const tw = t - p.t0 - p.extra, s = Math.max(0, tw < 1.2 ? GW.VW * tw * tw / 2.4 : GW.VW * (tw - 0.6)); o.fuss = false;   // 9代目：止まっている所から ゆっくり歩きだす
+    if (s < p.L1) { const f = s / p.L1; o.u = p.s0.u + (p.back.u - p.s0.u) * f; o.lane = p.s0.lane + (p.back.lane - p.s0.lane) * f; o.du = p.back.u - p.s0.u; o.dl = p.back.lane - p.s0.lane; o.v = GW.VW * Math.min(1, tw / 1.2 + 0.2); o.lead = true; return o; }
+    if (s < p.L1 + p.L2) { o.u = p.back.u + (s - p.L1); o.lane = p.end.lane; o.du = 1; o.dl = 0; o.v = GW.VW * Math.min(1, (p.L1 + p.L2 - s) / 1.2 + 0.3); o.lead = s < p.L1 + p.L2 - 2.5; return o; }
     o.u = p.end.u; o.lane = p.end.lane; o.du = 1; o.dl = 0; o.v = 0; o.in = true; return o;
   }
   const GPo = {}, GQ0 = {}, GQ1 = {};
@@ -1180,7 +1200,7 @@
   function prePlace(dt) {
     const n = horses.length, ph = pre.phase, t = pre.t, out = [];
     let hc = 0;
-    if (ph === 'gate') gatePlan();
+    if (ph === 'gate') { gatePlan(); if (handlers && handlers.body.parent === padGroup) for (const k of ['body', 'legL', 'legR', 'arm', 'rope']) scene.add(handlers[k]); }   // 9代目：係の人はゲートでも出す（パドックのグループの外へ）
     const warm = ph === 'warm' ? horses.map((_, i) => warmDist(i, t)) : null;
     if (warm) {   // 8代目：同じ列（内外）の馬が、うしろから重なってぬけないように（速さが馬ごとにちがうため）
       const byOrd = horses.map((_, i) => i).sort((a, b) => pre.order[a] - pre.order[b]), lastD = {}, lastV = {};
@@ -1208,9 +1228,17 @@
       } else {
         const q = gatePose(i, t, GPo);
         pos(q.u, q.lane, GQ0); pos(q.u + q.du * 0.05, q.lane + q.dl * 0.05, GQ1);
-        g.position.set(GQ0.x, 0, GQ0.z); g.rotation.y = Math.atan2(-(GQ1.z - GQ0.z), GQ1.x - GQ0.x);
+        g.position.set(GQ0.x, 0, GQ0.z);
+        // 9代目：向きは少しずつ変える（1秒に 1.6 ラジアンまで）。止まっても向きはそのまま
+        const yw = Math.atan2(-(GQ1.z - GQ0.z), GQ1.x - GQ0.x);
+        if (d.gYaw == null || dt > 0.2 || dt === 0.016) d.gYaw = yw; else { let dy = yw - d.gYaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); d.gYaw += Math.max(-1.6 * dt, Math.min(1.6 * dt, dy)); }
+        g.rotation.y = d.gYaw;
         g.visible = true; d.jk.visible = true; d.push = false;
         animHorse(g, q.v, dt);
+        if (q.lead && handlers) {   // ゲートの係の人が、頭の横を歩いて引いていく
+          const ry = d.gYaw, fx = Math.cos(ry), fz = -Math.sin(ry), nx = Math.sin(ry), nz = Math.cos(ry);
+          handPose(hc++, GQ0.x + fx * 1.0 - nx * 0.9, GQ0.z + fz * 1.0 - nz * 0.9, ry, pre.t * 1.4 + i * 0.37, g);
+        }
         out.push({ u: q.u, lane: q.lane, x: GQ0.x, z: GQ0.z, in: !!q.in, fuss: !!q.fuss });
       }
     }
@@ -1262,6 +1290,7 @@
   function preOff() {
     if (!pre) return; pre = null;
     if (padGroup) padGroup.visible = false; if (trackGroup) trackGroup.visible = true;
+    if (handlers) for (const k of ['body', 'legL', 'legR', 'arm', 'rope']) { handlers[k].count = 0; }
     scene.fog.near = 250; snapCam = true; sweat(false);
     horses.forEach(g => { g.visible = true; g.userData.walk = false; g.userData.jk.visible = true; });
   }
