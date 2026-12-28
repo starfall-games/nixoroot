@@ -87,7 +87,8 @@
   // 2026-12-19（3回目）：球の重ね合わせ → 「輪切りをつないだ形（ロフト）」に作り直し。胴・首・頭・脚が1本につながって、なめらか
   let HORSE_GEO = null;
   function buildHorseGeo() {
-    const P = [], N = [], I = [], SI = [], SW = [], K = [], SH = [];
+    const P = [], N = [], I = [], SI = [], SW = [], K = [], SH = [], HT = [], HS = [];   // 11代目：HT＝毛の流れの向き・HS＝たてがみ/しっぽの毛すじ（-1＝体）
+    let HAIR = [-1, -0.12, 0], STRAND = null;
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e3 = new THREE.Euler(), v3 = new THREE.Vector3(), s3 = new THREE.Vector3();
     function push(g, wfn, kfn) {                          // g（インデックスつき）を足す。wfn(x,y,z,i)→[[骨,重み],…]、kfn→色の種類
       const base = P.length / 3, pa = g.attributes.position.array, na = g.attributes.normal.array;
@@ -96,6 +97,7 @@
         P.push(x, y, z); N.push(na[i * 3], na[i * 3 + 1], na[i * 3 + 2]);
         const w = wfn(x, y, z, i); SI.push(w[0][0], w[1] ? w[1][0] : 0, w[2] ? w[2][0] : 0, 0); SW.push(w[0][1], w[1] ? w[1][1] : 0, w[2] ? w[2][1] : 0, 0);
         const k = kfn(x, y, z, i); K.push(k);
+        HT.push(HAIR[0], HAIR[1], HAIR[2]); HS.push(STRAND ? STRAND(i) : -1);
         // 毛のつや：上は少し明るく、おなか・脚の内がわは少し暗い（毛色にかける数）
         const ny = na[i * 3 + 1]; SH.push(k === 0 ? 0.9 + 0.16 * ny + Math.max(0, ny) * 0.06 : 1);
       }
@@ -197,7 +199,7 @@
       if (mt > 0.02) return [[BI[L ? 'mThL' : 'mThR'], mt], [R, 1 - mt]];
       return [[R, 1]];
     }, () => 0);
-    for (let i = 0; i < TD.length; i++) SH[tBase + i] *= Math.max(0.72, Math.min(1.25, 1 + TD[i] * 4.6));
+    for (let i = 0; i < TD.length; i++) SH[tBase + i] *= Math.max(0.64, Math.min(1.3, 1 + TD[i] * 6.6));   // 11代目：筋肉のかげを少し強く（4.6→6.6）
     HORSE_TORSO = TORSO;
     // ---- 首：つけ根は太くて縦に長い。上はゆるい弓なり（たてがみの線） ----
     const nk = BI.neck, hd = BI.head;
@@ -212,10 +214,12 @@
         A.setXYZ(i, A.getX(i) + Nn.getX(i) * d, A.getY(i) + Nn.getY(i) * d, A.getZ(i) + Nn.getZ(i) * d); ND.push(d); }
       neck.computeVertexNormals(); neck.ND = ND; }
     const nBase = P.length / 3;
+    HAIR = [0.45, -0.89, 0];   // 首の毛は下へ（少し前へ）
     push(neck, (x, y, z, i) => { const t = neck.info[i][0], w = sm(0.05, 0.4, t); return [[nk, w], [R, 1 - w]]; }, () => 0);
-    for (let i = 0; i < neck.ND.length; i++) SH[nBase + i] *= Math.max(0.72, Math.min(1.22, 1 + neck.ND[i] * 6));   // 首の筋肉のかげ
+    for (let i = 0; i < neck.ND.length; i++) SH[nBase + i] *= Math.max(0.66, Math.min(1.26, 1 + neck.ND[i] * 8));   // 首の筋肉のかげ
     // ---- 頭：ほお（あご）が大きく、鼻先へ細くなる。前の上がわ（顔）に流星 ----
     const HEAD = [[1.2, 2.06, 0.1, 0.08], [1.29, 2.0, 0.17, 0.11, 1.25], [1.4, 1.88, 0.15, 0.105, 1.1], [1.52, 1.75, 0.11, 0.085], [1.62, 1.64, 0.09, 0.075], [1.7, 1.56, 0.08, 0.07], [1.74, 1.51, 0.05, 0.05]];
+    HAIR = [0.75, -0.66, 0];
     const head = loft(HEAD.map(r => ({ c: [r[0], r[1], 0], a: r[2], b: r[3], lo: r[4], p: 2.4 })), 14, 'auto', 2);
     push(head, () => [[hd, 1]], (x, y, z, i) => { const [t, sn, cs] = head.info[i]; return t > 0.78 ? 12 : (sn > 0.55 && Math.abs(cs) < 0.5 && t > 0.15 ? 3 : 0); });
     const part = (geo, at, rot, sc, wfn, kfn) => { const g = geo.index ? geo.clone() : geo.clone(); e3.set(rot[0], rot[1], rot[2]); q.setFromEuler(e3); m4.compose(v3.set(at[0], at[1], at[2]), q, s3.set(sc[0], sc[1], sc[2])); g.applyMatrix4(m4); push(g, wfn, kfn); };
@@ -227,12 +231,17 @@
     // ---- たてがみ：首の上の線にそった、うすいかべ（右に少したおれる）＋前髪 ----
     const MANE = NECK.map((r, s) => { const t = s / (NECK.length - 1); return { c: [r[0] - 0.05 * r[2], r[1] + r[2] * 0.92, -0.03], a: 0.06 + 0.03 * Math.sin(t * Math.PI), b: 0.03, p: 2 }; });
     const mane = loft(MANE, 6, 'auto');
+    HAIR = [0.1, -1, 0]; STRAND = i => { const q = mane.info[i]; return (Math.atan2(q[1], q[2]) / 6.2832 + 1) % 1; };
     push(mane, (x, y, z, i) => { const t = mane.info[i][0], w = sm(0.0, 0.3, t); return [[BI.mane, w * 0.7], [nk, 1 - w * 0.7]]; }, () => 1);
+    STRAND = null;
     part(new THREE.ConeGeometry(0.05, 0.16, 6), [1.32, 2.06, 0], [0, 0, -2.3], [1, 1, 0.7], () => [[hd, 1]], () => 1);   // 前髪
     // ---- しっぽ：つけ根は細く、毛はふさっと広がって長い ----
     const TAIL = [[-0.97, 1.56, 0.05, 0.05], [-1.06, 1.5, 0.08, 0.07], [-1.15, 1.36, 0.11, 0.075], [-1.2, 1.16, 0.13, 0.07], [-1.22, 0.96, 0.12, 0.055], [-1.21, 0.8, 0.07, 0.03]];
+    HAIR = [-0.2, -1, 0];
     const tail = loft(TAIL.map(r => ({ c: [r[0], r[1], 0], a: r[2], b: r[3], p: 1.6 })), 8, 'auto', 2);
+    STRAND = i => { const q = tail.info[i]; return (Math.atan2(q[1], q[2]) / 6.2832 + 1) % 1 + q[0] * 0.03; };
     push(tail, (x, y, z, i) => { const t = tail.info[i][0]; return t < 0.35 ? [[BI.tail0, 1 - sm(0.2, 0.35, t) * 0.5], [BI.tail1, sm(0.2, 0.35, t) * 0.5]] : t < 0.7 ? [[BI.tail1, 1 - sm(0.55, 0.7, t) * 0.5], [BI.tail2, sm(0.55, 0.7, t) * 0.5]] : [[BI.tail2, 1]]; }, () => 1);
+    STRAND = null; HAIR = [0, -1, 0];   // 脚の毛は下へ
     // ---- 脚：上は筋肉で太く、ひざから下は細い骨。球節がふくらみ、つなぎ→ひづめ ----
     LEGS.forEach((L, k) => {
       const z = L.z, F = L.fore, sock = 4 + k, low = 8 + k;
@@ -254,6 +263,7 @@
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
     g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(SI, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(SW, 4));
+    g.setAttribute('hairT', new THREE.Float32BufferAttribute(HT, 3)); g.setAttribute('hairS', new THREE.Float32BufferAttribute(HS, 1));
     g.setIndex(I); g.computeBoundingSphere(); g.boundingSphere.radius += 1.5;   // 脚を動かしても消えないように少し大きく
     HORSE_GEO = { g, kind: K, shade: SH };
     return HORSE_GEO;
@@ -438,6 +448,42 @@
     return new THREE.BufferAttribute(arr, 3);
   }
 
+  // ---- 11代目：毛の質感（自分で書いたシェーダー。MeshPhong に足す）----
+  //  ・毛の流れにそった細長いつや（異方性のハイライト・2つ：白っぽい強いつや＋毛色のやわらかいつや）
+  //  ・ふちが明るくなる光（リム）・光の当たらない側も真っ黒にしない（毛の中で光がちる感じ）
+  //  ・たてがみ/しっぽは、毛すじのしま（hairS）を色にかける
+  function hairMat(m, k) {
+    const U = { uHair: { value: new THREE.Vector3(0.3 * k, 0.4 * k, 0.42) } };
+    m.onBeforeCompile = sh => {
+      sh.uniforms.uHair = U.uHair;
+      sh.vertexShader = 'attribute vec3 hairT;\nattribute float hairS;\nvarying vec3 vHairT;\nvarying float vHairS;\n' + sh.vertexShader.replace('#include <skinnormal_vertex>', `#include <skinnormal_vertex>
+        vec3 hT = hairT;
+        #ifdef USE_SKINNING
+          hT = (skinMatrix * vec4(hT, 0.0)).xyz;
+        #endif
+        vHairT = normalize(normalMatrix * hT); vHairS = hairS;`);
+      sh.fragmentShader = 'uniform vec3 uHair;\nvarying vec3 vHairT;\nvarying float vHairS;\n' + sh.fragmentShader
+        .replace('#include <color_fragment>', `#include <color_fragment>
+          if (vHairS >= 0.0) { float st = sin(vHairS * 6.2832 * 23.0) * 0.5 + sin(vHairS * 6.2832 * 57.0 + 1.3) * 0.3; diffuseColor.rgb *= 0.78 + 0.22 * st; diffuseColor.rgb += vec3(0.035) * max(0.0, st); }`)
+        .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+          {
+            vec3 Nn = normalize(normal), Vv = normalize(vViewPosition);
+            vec3 Tt = normalize(vHairT - Nn * dot(Nn, vHairT) + 1e-4);
+            #if NUM_DIR_LIGHTS > 0
+              vec3 Ld = directionalLights[0].direction, Hh = normalize(Ld + Vv);
+              float t1 = dot(normalize(Tt + Nn * 0.08), Hh), t2 = dot(normalize(Tt - Nn * 0.18), Hh);
+              float s1 = pow(sqrt(max(0.0, 1.0 - t1 * t1)), 110.0), s2 = pow(sqrt(max(0.0, 1.0 - t2 * t2)), 24.0);
+              float wl = clamp(dot(Nn, Ld) * 0.6 + 0.4, 0.0, 1.0);
+              float sk = vHairS >= 0.0 ? 1.8 : 1.0;
+              reflectedLight.directSpecular += directionalLights[0].color * wl * sk * (s1 * uHair.x + s2 * uHair.y * (diffuseColor.rgb + 0.08));
+            #endif
+            float rim = pow(1.0 - clamp(dot(Nn, Vv), 0.0, 1.0), 3.0);
+            reflectedLight.indirectDiffuse += rim * uHair.z * (diffuseColor.rgb * 0.7 + vec3(0.05, 0.06, 0.07));
+          }`);
+    };
+    m.customProgramCacheKey = () => 'hair11';
+    return m;
+  }
   // ---- 馬を1頭作る ----
   function makeHorse(h, idx) {
     const g = new THREE.Group();
@@ -447,12 +493,12 @@
       GEO.shadow = new THREE.PlaneGeometry(2.8, 1.1); GEO.shadow.rotateX(-Math.PI / 2);
       MAT.shadow = new THREE.MeshBasicMaterial({ map: canvasTex(64, 32, (c, w, hh) => { const gr = c.createRadialGradient(w / 2, hh / 2, 2, w / 2, hh / 2, w / 2); gr.addColorStop(0, 'rgba(0,0,0,0.45)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = gr; c.fillRect(0, 0, w, hh); }), transparent: true, depthWrite: false });
       MAT.horse = new THREE.MeshLambertMaterial({ vertexColors: true, skinning: true });
-      MAT.horseP = new THREE.MeshPhongMaterial({ vertexColors: true, skinning: true, shininess: 26, specular: new THREE.Color('#3a332a') });   // 毛のつや（光る所が体の動きで動く）。画質「軽い」では使わない
+      MAT.horseP = hairMat(new THREE.MeshPhongMaterial({ vertexColors: true, skinning: true, shininess: 26, specular: new THREE.Color('#2a251e') }), 1);   // 毛のつや（光る所が体の動きで動く）。画質「軽い」では使わない
       MAT.jrest = new THREE.MeshLambertMaterial({ vertexColors: true });
     }
     // 形（位置・骨）は全員で共有、色だけ馬ごと
     const geo = new THREE.BufferGeometry();
-    for (const k of ['position', 'normal', 'skinIndex', 'skinWeight']) geo.setAttribute(k, HORSE_GEO.g.attributes[k]);
+    for (const k of ['position', 'normal', 'skinIndex', 'skinWeight', 'hairT', 'hairS']) geo.setAttribute(k, HORSE_GEO.g.attributes[k]);
     geo.setIndex(HORSE_GEO.g.index); geo.boundingSphere = HORSE_GEO.g.boundingSphere;
     geo.setAttribute('color', horseColors(hx, coatIndex(h, hx)));
     const mesh = new THREE.SkinnedMesh(geo, V.quality === 'low' ? MAT.horse : MAT.horseP);
@@ -529,7 +575,7 @@
   // 入れこみの馬は汗でつやが多い（つやの強い材料を1つだけ作って、みんなで使う。画質「軽い」はつやなし）
   function sweat(on) {
     if (V.quality === 'low' || !MAT.horseP) return;
-    if (!MAT.horseSweat) { MAT.horseSweat = MAT.horseP.clone(); MAT.horseSweat.shininess = 70; MAT.horseSweat.specular = new THREE.Color('#9a8e7c'); }
+    if (!MAT.horseSweat) { MAT.horseSweat = hairMat(new THREE.MeshPhongMaterial({ vertexColors: true, skinning: true, shininess: 70, specular: new THREE.Color('#9a8e7c') }), 1.6); }
     horses.forEach(g => { const d = g.userData; if (d.mesh) d.mesh.material = on && d.look && d.look.ex > 0.66 ? MAT.horseSweat : MAT.horseP; });
   }
   V.lookInfo = () => horses.map(g => g.userData.look);   // テスト用
@@ -720,6 +766,11 @@
     g.setAttribute('aOff', new THREE.InstancedBufferAttribute(off, 3)); m.geometry = g; m.frustumCulled = false;
     return m;
   }
+  let CROWD_PTS = [];
+  // 11代目：カメラからいちばん近い観客までのきょり（m）と、もりあがり（0〜1）。音は index.html の crowdTick が作る
+  V.crowdInfo = () => { if (!camera || !CROWD_PTS.length) return null; const c = camera.position; let d = 1e9;
+    for (const p of CROWD_PTS) { const dx = p[0] - c.x, dy = p[1] - c.y, dz = p[2] - c.z, q = dx * dx + dy * dy + dz * dz; if (q < d) d = q; }
+    return { d: Math.sqrt(d), cheer: CROWD_U.uCheer.value, pre: pre ? pre.phase : '', paused: !!paused, playing: !!playing }; };
   V.crowdCheer = (t, c) => { CROWD_U.uTime.value = t; CROWD_U.uCheer.value = c; };
   // ===============================================================
   //  競馬場のまわりの景色（2026-12-24 7代目）
@@ -783,15 +834,33 @@
     // ---- 町（四角い建物のならび。色・高さはばらばら） ----
     const nB = Math.round((C.town || 0) * (lowQ ? 380 : 900));
     if (nB) { const bg = new THREE.BoxGeometry(1, 1, 1); bg.translate(0, 0.5, 0);
+      const rg = new THREE.CylinderGeometry(0.5, 0.5, 1, 3, 1); rg.rotateZ(Math.PI / 2); rg.rotateX(Math.PI / 6); rg.scale(1, 1, 1.15); rg.translate(0, 0.25, 0);   // 三角柱の屋根
+      const roofs = new THREE.InstancedMesh(rg, new THREE.MeshLambertMaterial({ flatShading: true }), nB), RCS = ['#5b5f66', '#7a3b2e', '#40505f', '#8a6a4a', '#3d4a3a', '#6b6f75']; let kr = 0;
       const bm = new THREE.InstancedMesh(bg, new THREE.MeshLambertMaterial(), nB), cs = ['#ece7dc', '#d9d4c8', '#c4c7cc', '#e8dcc6', '#b8bec6', '#f2efe8', '#a9a39a', '#d6c3a5'], col = new THREE.Color(); let k = 0;
       for (let t = 0; t < nB * 3 && k < nB; t++) { const a = rnd() * Math.PI * 2, r = 330 + Math.pow(rnd(), 0.8) * 950, x = Math.cos(a) * r, z = Math.sin(a) * r;
         if (blocked(x, z) || nearTrack(x, z) || (z > 0 && Math.abs(x - standAt.x) < T.L * 0.6 && z < T.R + 150)) continue;
         const hh = (C.tall && r < 800 && rnd() < 0.25 ? 25 + rnd() * 45 : 5 + rnd() * rnd() * 22), w = 10 + rnd() * 22;
-        Q4.setFromAxisAngle(UP, rnd() * 0.4 - 0.2 + Math.atan2(x, z)); M4.compose(V4.set(x, 0, z), Q4, S4.set(w, hh, 8 + rnd() * 20)); bm.setMatrixAt(k, M4); bm.setColorAt(k, col.set(cs[(rnd() * cs.length) | 0])); k++; }
-      bm.count = k; G.add(bm); }
+        const dd = 8 + rnd() * 20; Q4.setFromAxisAngle(UP, rnd() * 0.4 - 0.2 + Math.atan2(x, z)); M4.compose(V4.set(x, 0, z), Q4, S4.set(w, hh, dd)); bm.setMatrixAt(k, M4); bm.setColorAt(k, col.set(cs[(rnd() * cs.length) | 0])); k++;
+        if (!lowQ && hh < 11 && kr < nB) { M4.compose(V4.set(x, hh, z), Q4, S4.set(w * 1.06, 3 + w * 0.12, dd * 1.06)); roofs.setMatrixAt(kr, M4); roofs.setColorAt(kr++, col.set(RCS[(rnd() * RCS.length) | 0])); } }   // 11代目：低い家には三角の屋根
+      bm.count = k; G.add(bm); roofs.count = kr; if (kr) G.add(roofs); }
     // ---- 木（近くの列＋まわりの林。木の多さは競馬場ごと） ----
     const treeG = new THREE.ConeGeometry(4, 11, 6); treeG.translate(0, 5.5, 0);
     const nT = Math.round(90 + (C.wood || 0) * (lowQ ? 160 : 420)), trees = new THREE.InstancedMesh(treeG, lam('#2f5e2a'), nT); let k2 = 0;
+    // 11代目：木の種類をふやす（まるい広葉樹＝幹つき・細長いポプラ）。1本ずつ色を少しかえる
+    const bTop = new THREE.IcosahedronGeometry(4.6, 0); bTop.scale(1, 0.85, 1); bTop.translate(0, 7.2, 0); const bTr = new THREE.CylinderGeometry(0.45, 0.6, 4, 5); bTr.translate(0, 2, 0);
+    const pop = new THREE.ConeGeometry(1.8, 15, 6); pop.translate(0, 7.5, 0);
+    const nB2 = lowQ ? 0 : Math.round(nT * 0.9), nP = lowQ ? 0 : Math.round(nT * 0.25);
+    const broad = new THREE.InstancedMesh(bTop, new THREE.MeshLambertMaterial({ flatShading: true }), Math.max(1, nB2)), trunk = new THREE.InstancedMesh(bTr, lam('#5a4330'), Math.max(1, nB2)), popl = new THREE.InstancedMesh(pop, new THREE.MeshLambertMaterial(), Math.max(1, nP));
+    { const tc = new THREE.Color(), TCS = ['#3f7a33', '#4b8a3a', '#356b2e', '#5a9142', '#6b8f3a', '#2f6430']; let kb = 0, kp = 0;
+      for (let t = 0; t < (nB2 + nP) * 4 && (kb < nB2 || kp < nP); t++) { const a = rnd() * Math.PI * 2, r = 230 + Math.pow(rnd(), 0.7) * 1000, x = Math.cos(a) * r, z = Math.sin(a) * r;
+        if (blocked(x, z) || nearTrack(x, z) || (z > 0 && Math.abs(x - standAt.x) < T.L * 0.6 && z < T.R + 120)) continue;
+        // 林は かたまって生える：前の木の近くにもう1本おくことが多い
+        const n2 = rnd() < 0.55 ? 3 : 1;
+        for (let c2 = 0; c2 < n2; c2++) { const xx = x + (c2 ? (rnd() - 0.5) * 24 : 0), zz = z + (c2 ? (rnd() - 0.5) * 24 : 0), s2 = 0.6 + rnd() * 0.9;
+          Q4.setFromAxisAngle(UP, rnd() * 6.28); M4.compose(V4.set(xx, 0, zz), Q4, S4.set(s2, s2 * (0.85 + rnd() * 0.4), s2));
+          if (kp < nP && rnd() < 0.22) { popl.setMatrixAt(kp, M4); popl.setColorAt(kp++, tc.set(TCS[(rnd() * TCS.length) | 0]).multiplyScalar(0.85)); }
+          else if (kb < nB2) { broad.setMatrixAt(kb, M4); broad.setColorAt(kb, tc.set(TCS[(rnd() * TCS.length) | 0]).offsetHSL((rnd() - 0.5) * 0.04, 0, (rnd() - 0.5) * 0.06)); trunk.setMatrixAt(kb++, M4); } } }
+      broad.count = trunk.count = kb; popl.count = kp; if (kb) { G.add(broad); G.add(trunk); } if (kp) G.add(popl); }
     for (let i = 0; i < 60 && k2 < nT; i++) { const p = pos(i / 60 * T.C + 40, 95 + (i % 3) * 14); if (blocked(p.x, p.z) || (p.z > T.R + 20 && Math.abs(p.x - standAt.x) < T.L * 0.6)) continue; const s2 = 0.7 + ((i * 53) % 10) / 15; M4.makeScale(s2, s2, s2); M4.setPosition(p.x, 0, p.z); trees.setMatrixAt(k2++, M4); }
     for (let t = 0; t < nT * 4 && k2 < nT; t++) { const a = rnd() * Math.PI * 2, r = 260 + rnd() * 900, x = Math.cos(a) * r, z = Math.sin(a) * r; if (blocked(x, z) || nearTrack(x, z) || (z > 0 && Math.abs(x - standAt.x) < T.L * 0.6 && z < T.R + 120)) continue;
       const s2 = 0.6 + rnd() * 0.8; M4.makeScale(s2, s2 * (0.8 + rnd() * 0.5), s2); M4.setPosition(x, 0, z); trees.setMatrixAt(k2++, M4); }
@@ -801,6 +870,16 @@
       const pd = new THREE.Mesh(new THREE.CircleGeometry(1, 20), lam('#4f8fbf')); pd.rotation.x = -Math.PI / 2; pd.scale.set(40 + rnd() * 50, 30 + rnd() * 40, 1); pd.position.set(x, -0.2, z); G.add(pd); }
     if (C.hills) { const hg = new THREE.SphereGeometry(1, 14, 6, 0, Math.PI * 2, 0, Math.PI / 2);
       for (let i = 0; i < 9; i++) { const a = rnd() * Math.PI * 2, r = 700 + rnd() * 600; const h = new THREE.Mesh(hg, new THREE.MeshLambertMaterial({ color: new THREE.Color('#4f7f3f').lerp(SKY, 0.25 + r / 4000) })); h.scale.set(160 + rnd() * 160, 18 + rnd() * 26, 140 + rnd() * 140); h.position.set(Math.cos(a) * r, -2, Math.sin(a) * r); G.add(h); } }
+    // ---- 11代目：雲（canvas で描いた雲の板を、遠くの空にならべて1回で描く。ゆっくり動かさない＝軽い）----
+    if (!lowQ) { const ct = canvasTex(256, 128, (g, w, h) => { g.clearRect(0, 0, w, h); let q = 3; const r = () => { q = (q * 1664525 + 1013904223) >>> 0; return q / 4294967296; };
+        for (let i = 0; i < 34; i++) { const x = w * (0.15 + r() * 0.7), y = h * (0.45 + r() * 0.3), rr = 14 + r() * 26; const gr = g.createRadialGradient(x, y, 1, x, y, rr); gr.addColorStop(0, 'rgba(255,255,255,0.85)'); gr.addColorStop(0.6, 'rgba(250,252,255,0.5)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(x - rr, y - rr, rr * 2, rr * 2); }
+        const sh = g.createLinearGradient(0, h * 0.55, 0, h); sh.addColorStop(0, 'rgba(170,185,205,0)'); sh.addColorStop(1, 'rgba(170,185,205,0.35)'); g.globalCompositeOperation = 'source-atop'; g.fillStyle = sh; g.fillRect(0, 0, w, h); });
+      const P = [], UV = [], I = [], nC = 16;
+      for (let i = 0; i < nC; i++) { const a = (i + rnd() * 0.6) / nC * Math.PI * 2, d = 2300 + rnd() * 800, cw = 500 + rnd() * 700, chh = cw * (0.3 + rnd() * 0.15), y = 260 + rnd() * 420, cx = Math.cos(a) * d, cz = Math.sin(a) * d, tx = -Math.sin(a), tz = Math.cos(a), b = P.length / 3;
+        P.push(cx - tx * cw / 2, y, cz - tz * cw / 2, cx + tx * cw / 2, y, cz + tz * cw / 2, cx + tx * cw / 2, y + chh, cz + tz * cw / 2, cx - tx * cw / 2, y + chh, cz - tz * cw / 2);
+        UV.push(0, 0, 1, 0, 1, 1, 0, 1); I.push(b, b + 1, b + 2, b, b + 2, b + 3); }
+      const cg = new THREE.BufferGeometry(); cg.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); cg.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2)); cg.setIndex(I);
+      const cm = new THREE.Mesh(cg, new THREE.MeshBasicMaterial({ map: ct, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false })); cm.frustumCulled = false; cm.renderOrder = -1; G.add(cm); }
     // ---- 山（1つの形にまとめて1回で描く。遠いほど空の色にかすむ。霧はかけない） ----
     const mlist = (C.m || []).slice(); if (C.fuji) mlist.push(['富士山', C.fuji[0], C.fuji[1], 3776, 1]);
     if (mlist.length) { const P = [], Cc = [], I = [], col = new THREE.Color(), snow = new THREE.Color('#f4f6f8');
@@ -830,7 +909,11 @@
     // 地面
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(9000, 9000), lam(wet ? '#3f6b35' : '#4c8a3c')); ground.rotation.x = -Math.PI / 2; ground.position.y = -0.6; G.add(ground);   // 7代目：遠くでコースとちらつかないよう少し下げた
     // 芝（刈り目のしま）
-    const turfTex = canvasTex(64, 64, (g, w, h) => { g.fillStyle = wet ? '#3b7d34' : '#47a03c'; g.fillRect(0, 0, w, h); g.fillStyle = wet ? '#357330' : '#3f9436'; g.fillRect(0, 0, w / 2, h); });
+    const turfTex = canvasTex(128, 128, (g, w, h) => { g.fillStyle = wet ? '#3b7d34' : '#47a03c'; g.fillRect(0, 0, w, h); g.fillStyle = wet ? '#357330' : '#3f9436'; g.fillRect(0, 0, w / 2, h);
+      // 11代目：芝の色むら（小さい点と、うすいまだら）。外の画像は使わない
+      let q = 7; const r = () => { q = (q * 1664525 + 1013904223) >>> 0; return q / 4294967296; };
+      for (let i = 0; i < 26; i++) { const x = r() * w, y = r() * h, rr = 6 + r() * 16; g.fillStyle = `rgba(${r() < 0.5 ? '30,70,20' : '120,160,60'},${0.06 + r() * 0.07})`; g.beginPath(); g.ellipse(x, y, rr, rr * 0.6, r() * 3, 0, 6.3); g.fill(); }
+      for (let i = 0; i < 900; i++) { g.fillStyle = r() < 0.5 ? 'rgba(20,60,15,0.18)' : 'rgba(150,200,90,0.16)'; g.fillRect(r() * w, r() * h, 1, 1 + (r() * 2 | 0)); } });
     turfTex.wrapS = turfTex.wrapT = THREE.RepeatWrapping;
     G.add(ribbon(-1, 28, 0.01, new THREE.MeshLambertMaterial({ map: turfTex })));
     // 内側のダートコース
@@ -872,6 +955,10 @@
       const a = pos(u, lane), b = pos(u, 0); apron.push([a.x, 0, a.z, Math.atan2(b.x - a.x, b.z - a.z), 1, 1]);
     }
     G.add(crowdMesh(apron));
+    // 11代目：歓声の音のため、観客のいる所の点（スタンドの前・ゴール前の芝生）。カメラがここに近いほど大きく聞こえる
+    CROWD_PTS = [];
+    for (let u = -T.L * 0.45 - stLen / 2; u <= -T.L * 0.45 + stLen / 2; u += 12) { const p = pos(u, 44); CROWD_PTS.push([p.x, 9, p.z]); }
+    for (let u = -190; u <= 25; u += 12) { const p = pos(u, 33); CROWD_PTS.push([p.x, 1.6, p.z]); }
     // 7代目：競馬場ごとのまわりの景色（山・海・川・町・田畑・林・内馬場の池）
     buildScenery(G, race.course, mid);
     scene.add(G);

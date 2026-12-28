@@ -471,6 +471,7 @@
   <div class="ogrid"><div id="jMe" class="ocard"></div></div>
   <div class="row" id="jRun" style="margin:6px 0;gap:8px;align-items:center;flex-wrap:wrap"></div>
   <h3>📨 今週の依頼</h3><div class="ogrid" id="jOffers"></div>
+  <h3>🎰 騎手のガチャ</h3><div id="jGacha" class="ocard"></div>
   <h3>📜 これまでのレース</h3><div id="jLog" class="note"></div>
 </div>
 
@@ -533,6 +534,7 @@ function load() {
   s.own = Object.assign({ horses: [], entry: null, hall: [], log: [], bought: [], silk: { base: '#ff7a00', sub: '#1a3fa0', pat: 1, sleeve: 0 } }, s.own || {});   // ④ 馬主モード
   s.own = Object.assign({ farms: {}, aucDone: [], auc: null }, s.own);   // 10代目：牧場の仲よし・セリの記録
   s.jk = Object.assign({ name: '', skill: 66, rep: 0, rides: 0, wins: 0, top3: 0, week: 1, earn: 0, log: [], pending: null }, s.jk || {});   // 10代目：⑤ 騎手モード
+  if (s.opt.voice && !s.opt.voiceName) s.opt.voice = '';   // 11代目：前の「🗣 声」ボタンは押すたびに次の声を保存していた（Kyoko が残っていると Hattori がえらばれない）→ 1回だけ おまかせ にもどす
   s.own.horses.forEach(o => { if (o.year == null && o.name == null && !o.legacy) o.legacy = 1; });   // 2026-12-19 名前つけより前に買った馬は、前の名前のまま
   // 2026-12-22 5代目：馬主モードのレースは、馬券モードの「今週のレース」と別になった（引っ越し）
   //  ・馬主の週 s.own.no を作る（はじめは今のレース番号＝年・セリ・調教の記録がそのままつながる）
@@ -581,11 +583,11 @@ const TK = { busy: false, until: 0, u: null, voice: undefined, pitch: 1, rate: 1
 function voiceList() { return window.speechSynthesis ? TALK.rankVoices(speechSynthesis.getVoices()) : []; }
 function pickVoice() {
   if (TK.voice || !window.speechSynthesis) return TK.voice || null;
-  const vs = voiceList(); if (!vs.length) return null;
-  TK.voice = (S.opt.voice && vs.find(v => v.voiceURI === S.opt.voice)) || vs[0];
+  const vs = allJaVoices(); if (!vs.length) return null;
+  TK.voice = (S.opt.voice && (vs.find(v => v.voiceURI === S.opt.voice) || (S.opt.voiceName && vs.find(v => v.name === S.opt.voiceName)))) || vs[0];   // 11代目：voiceURI が変わっても名前でさがす
   return TK.voice;
 }
-if (window.speechSynthesis) speechSynthesis.onvoiceschanged = () => { if (!TK.busy) TK.voice = null; if ($('home').classList.contains('on')) drawHome(); };
+if (window.speechSynthesis) speechSynthesis.onvoiceschanged = () => { if (!TK.busy) TK.voice = null; if ($('home').classList.contains('on')) drawHome(); if ($('modal').classList.contains('on') && $('vClose')) voicePicker(); };
 const canTalk = () => !MUTE && S.opt.sound && S.opt.comm && window.speechSynthesis && !document.hidden;
 function talkNow(text, o) {
   o = o || {};
@@ -655,6 +657,43 @@ function fanStop() {   // スキップしたとき・スタートしたとき：
   if (!FAN_G || !AC) return; const g = FAN_G; FAN_G = null;
   try { g.gain.cancelScheduledValues(AC.currentTime); g.gain.setValueAtTime(g.gain.value, AC.currentTime); g.gain.linearRampToValueAtTime(0, AC.currentTime + 0.3); setTimeout(() => g.disconnect(), 400); } catch (e) { }
 }
+// ---------- 観客の歓声（2026-12-28 11代目）：Web Audio で自分で作る音（ノイズをフィルターでけずって「わー」に）。外の音のファイルは使わない
+//  大きさ＝TALK.crowdGain（カメラから観客までのきょり × もりあがり）。消音（?mute・音オフ）・タブがかくれている・一時停止・レースの画面でないときは 0
+const CR = { g: null, f2: null, last: 0, on: false };
+function crowdBuild() {
+  const ctx = audioCtx(); if (!ctx || CR.g) return;
+  const len = ctx.sampleRate * 4, buf = ctx.createBuffer(2, len, ctx.sampleRate);
+  for (let c = 0; c < 2; c++) { const d = buf.getChannelData(c); let b = 0;
+    for (let i = 0; i < len; i++) { const w = Math.random() * 2 - 1; b = (b + 0.02 * w) / 1.02; d[i] = w * 0.35 + b * 3.2; }
+    for (let i = 0; i < 2000; i++) { const k = i / 2000; d[i] = d[i] * k + d[len - 2000 + i] * (1 - k); } }   // つなぎ目をなめらかに（ループしてもプツッとしない）
+  const src = ctx.createBufferSource(); src.buffer = buf; src.loop = true;
+  const f1 = ctx.createBiquadFilter(); f1.type = 'bandpass'; f1.frequency.value = 520; f1.Q.value = 0.7;
+  const f2 = ctx.createBiquadFilter(); f2.type = 'bandpass'; f2.frequency.value = 1400; f2.Q.value = 0.9;
+  const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3200;
+  const sw = ctx.createGain(); sw.gain.value = 0.85;   // ゆっくりうねる（人の声の波）
+  const l1 = ctx.createOscillator(), l1g = ctx.createGain(); l1.frequency.value = 0.37; l1g.gain.value = 0.12; l1.connect(l1g); l1g.connect(sw.gain);
+  const l2 = ctx.createOscillator(), l2g = ctx.createGain(); l2.frequency.value = 0.83; l2g.gain.value = 0.07; l2.connect(l2g); l2g.connect(sw.gain);
+  const g = ctx.createGain(); g.gain.value = 0;
+  src.connect(f1); src.connect(f2); f1.connect(sw); f2.connect(sw); sw.connect(lp); lp.connect(g); g.connect(ctx.destination);
+  src.start(); l1.start(); l2.start(); CR.g = g; CR.f2 = f2;
+}
+function crowdSet(v) {
+  if (!CR.g || !AC) return; const t = AC.currentTime;
+  CR.g.gain.setTargetAtTime(v, t, v > CR.g.gain.value ? 0.35 : 0.2);
+}
+function crowdTick() {
+  CR.last = tnow();
+  const on = !MUTE && S.opt.sound && !document.hidden && !RACE_PAUSED && $('race').classList.contains('on');
+  const I = on && V3D.crowdInfo ? V3D.crowdInfo() : null;
+  if (!I || I.paused || !I.playing) { if (CR.g) crowdSet(0); return; }
+  if (!CR.g) { if (!AC) return; crowdBuild(); }   // AudioContext は、さいしょのタップのあとにだけ作られる（iPhone）
+  let v = TALK.crowdGain(I.d, I.cheer, I.pre);
+  if (WIPE && !$('race').classList.contains('full')) v *= 0.4;   // 馬券の画面の小さいワイプのときは小さめ
+  crowdSet(v);
+  if (CR.f2) CR.f2.frequency.setTargetAtTime(1200 + 900 * Math.min(1, I.cheer || 0), AC.currentTime, 0.5);   // もりあがると声が高く明るく
+}
+setInterval(() => { if (CR.g && tnow() - CR.last > 300) crowdSet(0); }, 250);   // 絵が止まった（結果へ・もどる・とばす）ら、音も止める
+document.addEventListener('visibilitychange', () => { if (document.hidden && CR.g) crowdSet(0); });
 // 前からある「1回だけ言う」実況（写真判定など）。しゃべっている途中なら切って言う
 function speak(text) { talkNow(text, { cut: true }); }
 // 字幕：次の文が出るまで（めやすの長さ＋少し）出しておく。長い文は2行まで
@@ -989,7 +1028,7 @@ function prepRace() {
 const preOK = () => S.opt.pre !== false && !URLQ.has('auto') && !URLQ.has('fast');
 function runLoop() {
   cancelAnimationFrame(raf);
-  const loop = now => { raf = requestAnimationFrame(loop); if (lastFrame) frameMs = frameMs * 0.9 + (now - lastFrame) * 0.1; lastFrame = now; V3D.frame(now); if (WIPE && ++wipeTick % 20 === 0) placeWipe(); };
+  const loop = now => { raf = requestAnimationFrame(loop); if (lastFrame) frameMs = frameMs * 0.9 + (now - lastFrame) * 0.1; lastFrame = now; V3D.frame(now); crowdTick(); if (WIPE && ++wipeTick % 20 === 0) placeWipe(); };
   raf = requestAnimationFrame(loop);
 }
 // ---- ワイプ（馬券を買う画面の角に、パドック → 返し馬 をくり返し流す。タップで全画面・もう一度で戻る） ----
@@ -1398,6 +1437,7 @@ function ownerCard(P) {
   return OWN().race(DATA, P.no, { ...o, ...P.snap }, P.v, S.own.silk, P.jk);   // P.jk＝10代目：えらんだ騎手
 }
 function ownerStart() {
+  if (S.own.pending && S.own.pending.self && S.jk.pending && S.jk.pending.own) { show('jockey'); return jkRun(); }   // 11代目：自分で乗っているレースは騎手モードで
   const P = S.own.pending || S.own.entry; if (!P) return;
   if (P.dv !== dataVer()) { S.coins += P.fee + (P.jfee || 0); S.own.entry = null; S.own.pending = null; save(); drawOwner(); return alert('ゲームのデータが新しくなったので、馬の登録を取り消して登録料をもどしました'); }
   const c = ownerCard(P); if (!c) { S.own.entry = null; S.own.pending = null; save(); drawOwner(); return; }
@@ -1416,8 +1456,8 @@ function ownerSettle() {   // 賞金をはらう（1回だけ）
   const ord = RESULT.order, i = CARD.field.findIndex(h => h.own), pos = ord.indexOf(i) + 1;
   let prize = 0, up = '';
   if (o) {
-    const L = o.cls; prize = OWN().prize(L, pos); const cut = P.jk ? Math.round(prize * ST.JOCK_CUT) : 0; prize -= cut; S.coins += prize;   // 10代目：賞金の 10% は騎手へ
-    ST.afterRide(o, P.jk ? P.jk.id : CARD.field[i].jockey.id, pos);
+    const L = o.cls; prize = OWN().prize(L, pos); const cut = P.jk && !P.self ? Math.round(prize * ST.JOCK_CUT) : 0; prize -= cut; S.coins += prize;   // 10代目：賞金の 10% は騎手へ
+    if (!P.self) ST.afterRide(o, P.jk ? P.jk.id : CARD.field[i].jockey.id, pos);   // 11代目：自分で乗ったときは、騎手の相性・主戦は動かさない
     if (pos === 1 && o.farm && S.own.farms[o.farm]) S.own.farms[o.farm].f = Math.min(100, S.own.farms[o.farm].f + ST.FR_WIN);   // 牧場の馬が勝つと、牧場と仲よくなる
     o.runs++; o.earn += prize; o.fat = Math.min(100, (o.fat || 0) + 35);
     if (pos === 1) { o.wins++; if (o.cls < OWN().LADDER.length - 1 && L === o.top) { o.cls++; up = OWN().LADDER[o.cls]; } }
@@ -1478,16 +1518,28 @@ function jkDraw() {
       <div class="sub">騎乗料 ${o.fee}＋賞金の${Math.round(K.CUT * 100)}%</div>
       <div class="btns"><button class="main" data-ride="${k}" ${P ? 'disabled' : ''}>🏇 この依頼を受けて乗る</button></div></div>`;
   }).join('');
-  $('jLog').innerHTML = J.log.length ? J.log.map(x => `第${x.w}週 ${esc(x.race)}・${esc(x.horse)} ${x.pos}着（強さ${x.exp}番目）+${x.pay}　うで ${x.dS >= 0 ? '+' : ''}${x.dS.toFixed(2)}・評判 ${x.dR >= 0 ? '+' : ''}${x.dR.toFixed(1)}`).join('<br>') : 'まだ乗っていません';
+  { const E = S.own.entry, oh = E && S.own.horses.find(x => x.hid === E.hid);   // 11代目：馬主モードで登録した自分の馬に、自分で乗る
+    $('jOffers').innerHTML = (E && oh && !S.own.pending ? `<div class="ocard" style="--k:3;border:2px solid #ff7a00"><span class="price">自分の馬</span><div class="nm" style="padding-right:90px">🐴 ${esc(OWN().name(DATA, oh))}</div>
+      <div class="sub">馬主モードで登録した「${esc(E.name)}」（第${E.no}週）に、自分が乗る。騎乗料はなし・賞金は馬主のあなたへ（騎手の取り分なし）${E.jfee ? `・たのんだ騎手の依頼料 ${E.jfee} はもどります` : ''}</div>
+      <div class="sub">🎫 <b>1着でガチャのチケット 2枚</b>（G1 は 3枚）</div>
+      <div class="btns"><button class="main" data-self="1" ${P ? 'disabled' : ''}>🏇 自分の馬に乗る</button></div></div>` : `<div class="ocard" style="--k:3;opacity:.75"><div class="nm">🐴 自分の馬に乗る</div><div class="sub">馬主モードで自分の馬をレースに登録すると、ここで自分が乗れます。1着でガチャのチケット 🎫</div></div>`) + $('jOffers').innerHTML; }
+  gachaDraw();
+  $('jLog').innerHTML = J.log.length ? J.log.map(x => `第${x.w}週 ${esc(x.race)}・${x.own ? '🐴' : ''}${esc(x.horse)} ${x.pos}着（強さ${x.exp}番目）${x.own ? '賞金 +' + (x.prize || 0) + (x.tk ? ' 🎫+' + x.tk : '') : '+' + x.pay}　うで ${x.dS >= 0 ? '+' : ''}${x.dS.toFixed(2)}・評判 ${x.dR >= 0 ? '+' : ''}${x.dR.toFixed(1)}`).join('<br>') : 'まだ乗っていません';
 }
 function jkRun() {
   const P = S.jk.pending; if (!P) return;
-  if (P.dv !== dataVer()) { S.jk.pending = null; save(); jkDraw(); return alert('ゲームのデータが新しくなったので、このレースは取り消しました'); }
-  const o = ST.JK.offer(DATA, { ...S.jk, ...P.snap }, P.w, P.v);
+  if (P.dv !== dataVer()) { S.jk.pending = null; const E = S.own.pending; if (P.own && E && E.self) { S.coins += E.fee || 0; S.own.pending = null; } save(); jkDraw(); return alert('ゲームのデータが新しくなったので、このレースは取り消しました' + (P.own ? '（登録料はもどしました）' : '')); }
+  let o;
+  if (P.own) {   // 11代目：自分の馬（馬主モードの登録）に乗る
+    const E = S.own.pending, c = E && ownerCard(E);
+    if (!c) { S.jk.pending = null; if (E) { S.own.pending = null; S.coins += E.fee || 0; } save(); jkDraw(); return alert('馬が見つからないので、このレースは取り消しました'); }
+    const i = c.field.findIndex(h => h.own), byR = c.field.map((h, k) => k).sort((a, b) => KB.rating(c.field[b]) - KB.rating(c.field[a]));
+    o = { v: -1, L: E.cls, race: c.race, field: c.field, i, exp: byR.indexOf(i) + 1, seed: c.seed, fee: 0, own: true };
+  } else o = ST.JK.offer(DATA, { ...S.jk, ...P.snap }, P.w, P.v);
   MODE = 'jk'; CARD = { race: o.race, field: o.field }; ODDS = null; bets = [];
-  JKR = { o, live: !P.started, inputs: P.inputs.slice() };
+  JKR = { o, live: !P.started, inputs: P.inputs.slice(), wmax: (P.gear && P.gear.whip) || 6 };
   if (!P.started) { P.started = true; save(); }
-  RESULT = KB.runRace(CARD.race, CARD.field, { seed: o.seed, record: true, ctl: { i: o.i, inputs: JKR.inputs } });
+  RESULT = KB.runRace(CARD.race, CARD.field, { seed: o.seed, record: true, ctl: { i: o.i, inputs: JKR.inputs, gear: P.gear } });
   makeLook(o.seed); APT = aptRanks();
   const r = CARD.race, cc = KB.COURSES[r.course] || {};
   $('rHead').innerHTML = `<h2><span class="gchip">${r.grade || r.cls || ''}</span>${r.name}</h2><div class="c">🏇 騎手モード 第${P.w}週・${r.course} ${r.surface}${r.dist}m（${distCat(r.dist)}）・${cc.turn === 'R' ? '右' : '左'}回り・${r.weather}・馬場 ${r.going}・${CARD.field.length}頭・${esc(o.field[o.i].name)}に騎乗</div>`;
@@ -1495,7 +1547,7 @@ function jkRun() {
 }
 // 操作ボタン
 function jkPad() { const n = JKR ? JKR.inputs.filter(x => x.k === 'whip').length : 0, go = JKR && JKR.inputs.some(x => x.k === 'go'), lock = !JKR || !JKR.live;
-  $('jkWhip').textContent = `ムチ（のこり${6 - n}）`; $('jkWhip').disabled = lock || n >= 6; $('jkGo').classList.toggle('on', go); $('jkGo').textContent = go ? '🔥 追っている' : '🔥 仕掛け'; $('jkGo').disabled = lock || go;
+  const wm = JKR ? JKR.wmax : 6; $('jkWhip').textContent = `ムチ（のこり${wm - n}）`; $('jkWhip').disabled = lock || n >= wm; $('jkGo').classList.toggle('on', go); $('jkGo').textContent = go ? '🔥 追っている' : '🔥 仕掛け'; $('jkGo').disabled = lock || go;
   document.querySelectorAll('#jkPad .jl button').forEach(b => b.disabled = lock); }
 $('jkPad').addEventListener('pointerdown', e => {
   const b = e.target.closest('button'); e.stopPropagation(); e.preventDefault(); if (!b || b.disabled || !JKR || !JKR.live || MODE !== 'jk') return;
@@ -1504,7 +1556,7 @@ $('jkPad').addEventListener('pointerdown', e => {
   const [k, v] = b.dataset.c.split(':'), st = Math.floor(t / RESULT.dt) + 3, me = JKR.o.i;
   if (RESULT.frames[Math.min(st, RESULT.frames.length - 1)][me * 3] >= RESULT.D) return;   // もうゴールした
   JKR.inputs.push({ s: st, k, v: +v }); S.jk.pending.inputs = JKR.inputs.slice(); save();
-  RESULT = KB.runRace(CARD.race, CARD.field, { seed: JKR.o.seed, record: true, ctl: { i: me, inputs: JKR.inputs } });
+  RESULT = KB.runRace(CARD.race, CARD.field, { seed: JKR.o.seed, record: true, ctl: { i: me, inputs: JKR.inputs, gear: S.jk.pending.gear } });
   V3D.setRes(RESULT); photoInit(); jkPad();
   if (navigator.vibrate) try { navigator.vibrate(15); } catch (er) { }
   toast({ go: '🔥 仕掛けた！', whip: '💥 ムチ！', pos: +v < 0 ? '⏩ 前へ' : '⏪ 控える', lane: +v < 0 ? '⬆ 内へ' : '⬇ 外へ' }[k]);
@@ -1520,14 +1572,18 @@ function jkTick(o) {
 function showJkResult() {
   const P = S.jk.pending, o = JKR.o, f = CARD.field, pos = RESULT.order.indexOf(o.i) + 1;
   if (P) {   // 1回だけ
-    const pay = ST.JK.pay(o.L, pos), d = ST.JK.after(S.jk, pos, o.exp, o.L); S.coins += pay; S.jk.earn += pay;
-    LASTJK = { w: P.w, race: CARD.race.name, horse: f[o.i].name, pos, exp: o.exp, pay, dS: d.dS, dR: d.dR };
+    let pay = 0, prize = 0, tk = 0;
+    if (P.own) { const LO = ownerSettle(); prize = LO ? LO.prize : 0; tk = ST.GACHA.ticketsFor(pos, CARD.race.grade); ST.GACHA.init(S.jk); S.jk.tickets += tk; }   // 11代目：賞金は馬主へ・1着でチケット（同じ save で）
+    else { pay = ST.JK.pay(o.L, pos); S.coins += pay; S.jk.earn += pay; }
+    const rep0 = S.jk.rep, d = ST.JK.after(S.jk, pos, o.exp, o.L);
+    if (P.own && d.dR < -2) { S.jk.rep = Math.min(100, +(rep0 - 2).toFixed(1)); d.dR = -2; }   // 11代目：自分の馬（強い馬が多い）では、評判は大きく下がらない
+    LASTJK = { w: P.w, race: CARD.race.name, horse: f[o.i].name, pos, exp: o.exp, pay, dS: d.dS, dR: d.dR, own: !!P.own, prize, tk };
     S.jk.log.unshift(LASTJK); S.jk.log = S.jk.log.slice(0, 20); S.jk.week++; S.jk.pending = null; save();
   }
   const L = LASTJK; JKR.live = false;
   $('sHead').innerHTML = $('rHead').innerHTML;
   $('sBig').classList.toggle('win', pos === 1); if (pos === 1) setTimeout(() => confetti(70), 250);
-  $('sBig').innerHTML = `🏇 ${esc(L.horse)}：<b>${L.pos}着</b>（強さは${L.exp}番目）　騎乗料 <span style="color:var(--hit)">+${L.pay.toLocaleString()}</span><br><span style="font-size:13px">うで ${S.jk.skill.toFixed(1)}（${L.dS >= 0 ? '+' : ''}${L.dS.toFixed(2)}）・評判 ${Math.round(S.jk.rep)}（${L.dR >= 0 ? '+' : ''}${L.dR.toFixed(1)}）</span>`;
+  $('sBig').innerHTML = `🏇 ${esc(L.horse)}：<b>${L.pos}着</b>（強さは${L.exp}番目）　${L.own ? `🐴 自分の馬・賞金 <span style="color:var(--hit)">+${(L.prize || 0).toLocaleString()}</span>${L.tk ? `<br>🎫 ガチャのチケット +${L.tk}！` : ''}` : `騎乗料 <span style="color:var(--hit)">+${L.pay.toLocaleString()}</span>`}<br><span style="font-size:13px">うで ${S.jk.skill.toFixed(1)}（${L.dS >= 0 ? '+' : ''}${L.dS.toFixed(2)}）・評判 ${Math.round(S.jk.rep)}（${L.dR >= 0 ? '+' : ''}${L.dR.toFixed(1)}）</span>`;
   $('sMine').innerHTML = `<div style="justify-content:center" class="note">コイン ${S.coins.toLocaleString()}・騎手モードのレース（馬券はありません）・押した操作 ${JKR.inputs.length}回</div>`;
   $('sPay').innerHTML = ''; $('sPay').style.display = 'none'; $('sPayH').style.display = 'none';
   $('sTable').innerHTML = '<tr><th>着</th><th></th><th>馬名・騎手</th><th>タイム</th><th>着差</th><th>上がり</th><th>通過</th><th></th></tr>' + RESULT.rows.map(x => {
@@ -1542,12 +1598,46 @@ $('jockey').onclick = e => {
   const t = e.target.closest('button'); if (!t || t.disabled) return;
   if (t.dataset.jgo) { jkRun(); return; }
   if (t.dataset.jname) { const n = String($('jName').value || '').trim(); if (n && !/^[ぁ-んァ-ヶー一-龠々a-zA-Z0-9]{1,8}$/.test(n)) return alert('名前は ひらがな・カタカナ・漢字・英数字で8文字までにしてね'); S.jk.name = n; save(); jkDraw(); toast('名前を決めました'); return; }
+  if (t.dataset.self) {   // 11代目：自分の馬に乗る
+    const E = S.own.entry; if (!E || S.own.pending || S.jk.pending) return;
+    if (!confirm(`自分の馬で「${E.name}」に乗りますか？（出走したら取り消せません）`)) return;
+    S.coins += E.jfee || 0; E.jfee = 0; E.jk = { id: 'me', name: JKname(), skill: S.jk.skill }; E.self = true;
+    S.own.pending = E; S.own.entry = null;
+    S.jk.pending = { own: true, w: S.jk.week, v: -1, inputs: [], dv: dataVer(), gear: ST.GACHA.gearOf(S.jk), snap: { skill: S.jk.skill, rep: S.jk.rep, name: S.jk.name }, started: false }; save(); jkRun(); return;
+  }
+  if (t.dataset.gacha) { gachaPull(); return; }
   if (t.dataset.ride != null) {
     if (S.jk.pending) return;
     const v = +t.dataset.ride; if (!confirm('この依頼を受けて乗りますか？（出走したら取り消せません）')) return;
-    S.jk.pending = { w: S.jk.week, v, inputs: [], dv: dataVer(), snap: { skill: S.jk.skill, rep: S.jk.rep, name: S.jk.name }, started: false }; save(); jkRun(); return;
+    S.jk.pending = { w: S.jk.week, v, inputs: [], dv: dataVer(), gear: ST.GACHA.gearOf(S.jk), snap: { skill: S.jk.skill, rep: S.jk.rep, name: S.jk.name }, started: false }; save(); jkRun(); return;
   }
 };
+// ---------- 🎰 騎手のガチャ（11代目）：stable.js の ST.GACHA。チケットはプレイでだけ（自分の馬で1着）。コイン・本物のお金では買えない ----------
+const todayStr = () => new Date().toISOString().slice(0, 10);
+function gachaApply(id) {   // 馬主の馬・牧場に効くもの
+  if (id === 'feed') { const o = S.own.horses.slice().sort((a, b) => (b.fat || 0) - (a.fat || 0))[0]; if (!o) return '馬主モードの馬がいないので、つかえませんでした'; o.fat = Math.max(0, (o.fat || 0) - 30); return `${OWN().name(DATA, o)} の疲れ −30`; }
+  if (id === 'farm') { const ids = Object.keys(S.own.farms).sort((a, b) => (S.own.farms[b].f || 0) - (S.own.farms[a].f || 0)); const fid = ids[0] || (S.own.horses.find(o => o.farm) || {}).farm || ST.FARMS[S.jk.pulls % ST.FARMS.length].id;
+    const F = S.own.farms[fid] = S.own.farms[fid] || { f: 0, visit: -1, seenP: -1 }; F.f = Math.min(100, (F.f || 0) + 10); const f = ST.FARMS.find(x => x.id === fid); return `${f ? f.name : '牧場'} と仲よし +10（${F.f}）`; }
+  return '';
+}
+function gachaDraw() {
+  const G = ST.GACHA, J = G.init(S.jk), left = G.left(J, todayStr()), rc = { N: '#8a8f98', R: '#2f7cf6', SR: '#e0a100' };
+  const tot = G.items.reduce((a, x) => a + x.p, 0), byR = r => G.items.filter(x => x.r === r).reduce((a, x) => a + x.p, 0);
+  $('jGacha').innerHTML = `<div class="sub">🎫 チケット <b style="font-size:18px">${J.tickets}</b> 枚・今日あと <b>${left}</b> 回（1日 ${G.DAY_MAX}回まで）・天井まで あと <b>${G.PITY - J.pity}</b> 回（SR が出ないまま ${G.PITY}回目は SR 確定）</div>
+    <div class="sub" style="opacity:.8">チケットは、騎手モードで<b>自分の馬（馬主モードの馬）に乗って1着</b>になるともらえます（G1 は 2枚）。コインでは買えません。本物のお金はつかいません</div>
+    <div class="btns"><button class="main" data-gacha="1" ${J.tickets > 0 && left > 0 && !S.jk.pending ? '' : 'disabled'}>🎰 1回まわす（チケット1枚）</button></div>
+    <table style="width:100%;font-size:12px;border-collapse:collapse;margin-top:6px"><tr><th style="text-align:left">中身</th><th>レア</th><th>出る確率</th></tr>
+    ${G.items.map(x => `<tr><td>${x.icon} <b>${x.name}</b>${G.GEAR.includes(x.id) && J.gear[x.id] ? ' ✅持っている' : ''}<div style="font-size:11px;opacity:.75">${x.say}</div></td><td style="text-align:center;color:${rc[x.r]};font-weight:bold">${x.r}</td><td style="text-align:center">${(100 * x.p / tot).toFixed(0)}%</td></tr>`).join('')}
+    </table><div class="sub" style="font-size:11px;opacity:.75">N ${byR('N')}%・R ${byR('R')}%・SR ${byR('SR')}%（天井をふくめると SR はだいたい 15%）。装備がかぶったら 🌾 飼い葉 2こ になります。装備は騎手モードのレースで、出走したときから効きます</div>
+    ${J.gLog.length ? '<div class="sub" style="font-size:11px">これまで：' + J.gLog.slice(0, 6).map(g => { const it = G.items.find(x => x.id === g.id); return `${g.n}回目 ${it.icon}${it.name}${g.note ? '（' + esc(g.note) + '）' : ''}`; }).join('・') + '</div>' : ''}`;
+}
+function gachaPull() {
+  if (S.jk.pending) return;
+  const r = ST.GACHA.pull(S.jk, todayStr(), gachaApply); if (!r) return;
+  save(); jkDraw();
+  const it = r.it; if (it.r === 'SR') confetti(50);
+  alert(`🎰 ${it.r}！ ${it.icon} ${it.name}\n${it.say}${r.note ? '\n' + r.note : ''}`);
+}
 $('bJockey').onclick = () => { show('jockey'); jkDraw(); };
 $('bJBack').onclick = () => { show('home'); drawHome(); };
 const lt = L => OWN().LADDER[L];
@@ -1558,7 +1648,7 @@ function drawOwner() {
   const NO = S.own.no;
   $('oCoins').textContent = S.coins.toLocaleString(); $('oNo').textContent = NO; $('oYear').textContent = O.year(NO);
   const lock = !!S.own.pending;                          // 出走したレースの結果を見るまでは、ほかの操作はできない
-  $('oRun').innerHTML = S.own.pending ? `<button class="main" data-run="1">🏁 第${S.own.pending.no}週のレースのつづき（結果まで見る）</button>`
+  $('oRun').innerHTML = S.own.pending ? `<button class="main" data-run="1">🏁 第${S.own.pending.no}週のレースのつづき（結果まで見る）${S.own.pending.self ? '・🏇 自分で騎乗中' : ''}</button>`
     : E ? `<button class="main" data-run="1">🏁 出走する！「${esc(E.name)}」</button><span class="sub">出走したら取り消せません</span>`
     : `<button data-skip="1" ${S.coins < (O.SKIP_FEE || 100) ? 'disabled' : ''}>⏭ レースに出ないで1週すすめる（厩舎代 ${(O.SKIP_FEE || 100)}）</button><span class="sub">疲れが少しとれます</span>`;
   if (S.migMsg) { const m = S.migMsg; S.migMsg = ''; save(); setTimeout(() => alert(m), 50); }
@@ -1719,7 +1809,7 @@ function confetti(n) {
 $('bOBack').onclick = () => { show('home'); drawHome(); };
 
 $('bReplay').onclick = () => { if (JKR) JKR.live = false;   // 10代目：もう一度見るときは操作できない（結果は決まっている）
- show('race'); V3D.replay(); said = {}; talkReset(); cancelAnimationFrame(raf); const loop = now => { raf = requestAnimationFrame(loop); if (lastFrame) frameMs = frameMs * 0.9 + (now - lastFrame) * 0.1; lastFrame = now; V3D.frame(now); }; raf = requestAnimationFrame(loop); };
+ show('race'); V3D.replay(); said = {}; talkReset(); cancelAnimationFrame(raf); const loop = now => { raf = requestAnimationFrame(loop); if (lastFrame) frameMs = frameMs * 0.9 + (now - lastFrame) * 0.1; lastFrame = now; V3D.frame(now); crowdTick(); }; raf = requestAnimationFrame(loop); };
 $('bNext').onclick = () => { if (MODE === 'jk') { MODE = 'bet'; $('bNext').textContent = '次のレースへ ▶'; $('race').classList.remove('jk'); show('jockey'); jkDraw(); return; }
   if (MODE === 'own') { MODE = 'bet'; $('bNext').textContent = '次のレースへ ▶'; show('owner'); introOwner(); return; } openCard(); };
 
@@ -1728,12 +1818,40 @@ $('bGo').onclick = () => openCard();
 $('bBack').onclick = () => { if (!S.pending) { wipeOff(); show('home'); drawHome(); } };
 $('bSound').onclick = () => { S.opt.sound = !S.opt.sound; save(); drawHome(); };
 $('bComm').onclick = () => { S.opt.comm = !S.opt.comm; save(); drawHome(); };
-$('bVoice').onclick = () => {   // 9代目：声をえらぶ（点数の高い順にまわる）。ためしに一言しゃべる
-  const vs = voiceList(); if (!vs.length) return alert('この端末では日本語の声が見つかりませんでした');
-  const cur = vs.indexOf(pickVoice()), nx = vs[(cur + 1) % vs.length]; S.opt.voice = nx.voiceURI; TK.voice = nx; save(); drawHome();
-  if (!MUTE && S.opt.sound) { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance('さあ、最後の直線、先頭はこの馬、うしろから一気にせまってきた'); u.lang = 'ja-JP'; u.voice = nx; u.rate = 1.12; speechSynthesis.speak(u); }
-  if (!/premium|enhanced|拡張|プレミアム|siri|natural|google/i.test(nx.name + nx.voiceURI) && !S.voiceTip) { S.voiceTip = 1; save(); alert('もっと人っぽい声にするには：iPhone なら「設定 → アクセシビリティ → 読み上げコンテンツ → 声 → 日本語」で「拡張」や「プレミアム」の声をダウンロードしてね（無料）'); }
-};
+$('bVoice').onclick = () => voicePicker();
+// 2026-12-28 11代目：声を一覧からえらぶ。iPhone の Safari では、ダウンロードした声（Hattori 拡張など）が
+//  名前どおりに出てこないことがある → 端末の日本語の声を全部（名前・lang・localService・voiceURI）見せて、自分でえらべるようにする。
+//  えらんだ声は S.opt.voice（voiceURI）と S.opt.voiceName（名前）で保存。「おまかせ」は点数の高い順のいちばん上
+function allJaVoices() {
+  if (!window.speechSynthesis) return [];
+  const all = speechSynthesis.getVoices();
+  const ja = all.filter(v => /^ja/i.test(v.lang || '') || /ja[-_]jp|japan|日本語|hattori|otoya|o-ren|kyoko/i.test((v.voiceURI || '') + ' ' + (v.name || '')));   // lang がへんでも、名前・voiceURI に日本の声の名前があれば入れる
+  return TALK.rankVoices(ja.map(v => /^ja/i.test(v.lang || '') ? v : { name: v.name, lang: 'ja', voiceURI: v.voiceURI, localService: v.localService, _v: v })).map(v => v._v || v);
+}
+function voiceTry(v) {
+  if (MUTE || !S.opt.sound || !window.speechSynthesis) return;
+  speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(TALK.yomi('さあ、最後の直線、先頭はこの馬、前の方から一気にせまってきた')); u.lang = 'ja-JP'; if (v) u.voice = v; u.rate = 1.12; speechSynthesis.speak(u);
+}
+function voicePicker() {
+  const vs = allJaVoices(), cv = pickVoice(), auto = !S.opt.voice, cvi = cv ? vs.findIndex(x => x.voiceURI === cv.voiceURI && x.name === cv.name) : -1, isCur = v => !auto && cvi >= 0 && v === vs[cvi];
+  const hat = vs.filter(v => /hattori/i.test((v.name || '') + (v.voiceURI || '')));
+  const row = (v, k) => `<button class="vRow${isCur(v) ? ' on' : ''}" data-k="${k}" style="display:block;width:100%;text-align:left;margin:4px 0;padding:8px 10px;${isCur(v) ? 'outline:3px solid var(--hit);' : ''}">
+    <b>${esc(v.name || '(名前なし)')}</b>${/hattori/i.test((v.name || '') + (v.voiceURI || '')) ? ' ⭐' : ''}<br><span style="font-size:11px;opacity:.75">lang: ${esc(v.lang || '-')}　localService: ${v.localService ? 'はい（端末の中）' : 'いいえ（ネット）'}${v.default ? '　default' : ''}<br>voiceURI: ${esc(v.voiceURI || '-')}</span></button>`;
+  $('mIn').innerHTML = `<h3 style="margin:4px 0 6px">🗣 実況の声をえらぶ</h3>
+    <div style="font-size:12px;line-height:1.5;margin-bottom:6px">この端末で見つかった日本語の声は <b>${vs.length}</b> こ。押すと ためしにしゃべって、その声にきまります（保存されます）。${hat.length ? '⭐＝Hattori' : '<br><b>Hattori は見つかりませんでした。</b>この一覧にない声は、Safari がゲームにわたしてくれていない声なので、ゲームからは使えません（端末に入っていても）。ここに出ている名前を教えてね'}</div>
+    <button class="vRow${auto ? ' on' : ''}" data-k="auto" style="display:block;width:100%;text-align:left;margin:4px 0;padding:8px 10px;${auto ? 'outline:3px solid var(--hit);' : ''}"><b>✨ おまかせ</b>（いちばん人っぽい声を自動で：いまは ${esc(vs[0] ? vs[0].name : 'なし')}）</button>
+    ${vs.map(row).join('')}
+    <div style="font-size:11px;line-height:1.5;margin:8px 0;opacity:.8">もっと人っぽい声にするには：iPhone なら「設定 → アクセシビリティ → 読み上げコンテンツ → 声 → 日本語」で「拡張」や「プレミアム」の声をダウンロード（無料）。入れたあと、ページを開きなおすと一覧に出ることがあります</div>
+    <button id="vClose" style="width:100%">とじる</button>`;
+  $('modal').classList.add('on');
+  $('vClose').onclick = () => closeModal();
+  for (const b of $('mIn').querySelectorAll('.vRow')) b.onclick = () => {
+    const k = b.dataset.k;
+    if (k === 'auto') { S.opt.voice = ''; S.opt.voiceName = ''; TK.voice = null; }
+    else { const v = vs[+k]; S.opt.voice = v.voiceURI; S.opt.voiceName = v.name; TK.voice = v; }
+    save(); voiceTry(pickVoice()); drawHome(); voicePicker();
+  };
+}
 $('bPre').onclick = () => { S.opt.pre = S.opt.pre === false; save(); drawHome(); };
 $('bQual').onclick = () => { S.opt.q = S.opt.q === 'low' ? 'mid' : 'low'; save(); drawHome(); alert('次にページを開いたときに変わります'); };
 

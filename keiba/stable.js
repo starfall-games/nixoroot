@@ -163,7 +163,7 @@
     after(jk, pos, exp, L) {
       const room = clamp((98 - jk.skill) / 34, 0, 1);
       const dS = (0.12 + (pos <= 3 ? 0.22 : 0) + (pos === 1 ? 0.35 : 0)) * room * (1 + L * 0.08);
-      const dR = (exp - pos) * 0.7 + (pos === 1 ? 4 : 0) + (pos <= 3 ? 1.5 : 0) - 1.2;   // ふつうに乗ると少しずつ下がる・人気より上・勝つと上がる
+      const dR = (exp - pos) * 0.7 + (pos === 1 ? 5 : 0) + (pos <= 3 ? 2 : 0) - 0.6;   // 11代目：レースの運がふえたので、少し上がりやすく（−1.2→−0.6・勝ち 4→5・3着内 1.5→2）   // ふつうに乗ると少しずつ下がる・人気より上・勝つと上がる
       jk.skill = Math.min(98, +(jk.skill + dS).toFixed(2)); jk.rep = clamp(+(jk.rep + dR).toFixed(1), 0, 100);
       jk.rides++; if (pos === 1) jk.wins++; if (pos <= 3) jk.top3++;
       return { dS, dR };
@@ -171,6 +171,54 @@
     pay: (L, pos) => JK.fee(L) + Math.round(O.prize(L, pos) * JK.CUT / 10) * 10,
   };
   ST.JK = JK;
+
+  // ===============================================================
+  //  🎰 騎手のガチャ（2026-12-28 11代目）
+  //   ・チケットは、騎手モードで「自分の馬主モードの馬」に乗って1着になったときだけ もらえる（2枚・G1 は 3枚）。コインでは買えない。本物のお金・広告はなし
+  //   ・1日 5回まで（日付で数える）・天井：SR が出ないまま 10回 → 次は SR が確定
+  //   ・何が出るかは、これまで回した回数（jk.pulls）で決まる（時計を変えても、やり直しても同じ）
+  //   ・中身はゲームの中で役に立つものだけ。強さは小さく（うで +1 くらいまで）。表の % は、下の GACHA.items の p をそのまま出す
+  // ===============================================================
+  const GACHA = {
+    DAY_MAX: 5, PITY: 10,
+    items: [
+      { id: 'feed',  r: 'N',  p: 35, icon: '🌾', name: '飼い葉',            say: '馬主モードの馬の疲れ −30（いちばん疲れている馬に）' },
+      { id: 'farm',  r: 'N',  p: 25, icon: '💌', name: '牧場の仲よし券',      say: '仲よしがいちばん高い牧場と、もっと仲よく（+10）' },
+      { id: 'note',  r: 'R',  p: 15, icon: '📒', name: '騎乗の研究ノート',    say: '騎手のうで +0.3（98まで）' },
+      { id: 'boot',  r: 'R',  p: 15, icon: '🥾', name: 'あぶみ「しずか」',    say: '装備：スタートのおくれ（出遅れ）が半分に' },
+      { id: 'whip',  r: 'SR', p: 6,  icon: '🧤', name: 'ムチ「はやて」',      say: '装備：ムチが 7回 使える・使っても効きが落ちにくい' },
+      { id: 'spurt', r: 'SR', p: 4,  icon: '⚡', name: '技「ロングスパート」', say: '装備：仕掛けたあとの伸び 少しアップ' },
+    ],
+    GEAR: ['boot', 'whip', 'spurt'],
+    // 1着のときのチケット（自分の馬に乗ったときだけ）
+    ticketsFor: (pos, grade) => pos === 1 ? (grade === 'G1' ? 3 : 2) : 0,
+    // n 回目（0 から）の結果。pity＝SR なしで続いた回数
+    roll(n, pity) {
+      const R = rng(hs('gacha', n)), u = R() * 100;
+      let list = GACHA.items; if (pity >= GACHA.PITY - 1) list = list.filter(x => x.r === 'SR');   // 天井
+      const tot = list.reduce((a, x) => a + x.p, 0); let c = 0, w = u / 100 * tot;
+      for (const x of list) { c += x.p; if (w < c) return x; } return list[list.length - 1];
+    },
+    init: jk => Object.assign(jk, Object.assign({ tickets: 0, pulls: 0, pity: 0, gDay: '', gToday: 0, gear: {}, gLog: [] }, jk)),
+    left(jk, today) { GACHA.init(jk); return jk.gDay === today ? Math.max(0, GACHA.DAY_MAX - jk.gToday) : GACHA.DAY_MAX; },
+    // 1回まわす。ゲームのセーブ（S）を直接書きかえる。apply＝馬主の馬や牧場に効くもの（index.html がわたす）
+    pull(jk, today, apply) {
+      GACHA.init(jk);
+      if (jk.tickets <= 0 || GACHA.left(jk, today) <= 0) return null;
+      if (jk.gDay !== today) { jk.gDay = today; jk.gToday = 0; }
+      const it = GACHA.roll(jk.pulls, jk.pity);
+      jk.pulls++; jk.gToday++; jk.tickets--; jk.pity = it.r === 'SR' ? 0 : jk.pity + 1;
+      let note = '';
+      if (GACHA.GEAR.includes(it.id)) { if (jk.gear[it.id]) { note = 'もう持っているので、かわりに 🌾 飼い葉 2こ'; if (apply) { apply('feed'); apply('feed'); } } else jk.gear[it.id] = 1; }
+      else if (it.id === 'note') jk.skill = Math.min(98, +(jk.skill + 0.3).toFixed(2));
+      else if (apply) note = apply(it.id) || '';
+      jk.gLog.unshift({ n: jk.pulls, id: it.id, note }); jk.gLog = jk.gLog.slice(0, 20);
+      return { it, note };
+    },
+    // レースにわたす装備の効き（engine.js の opts.ctl.gear）。出走したときに pending にしまう（とちゅうで変わらない）
+    gearOf: jk => { const g = (jk && jk.gear) || {}; return { whip: g.whip ? 7 : 6, start: g.boot ? 0.5 : 1, spurt: g.spurt ? 0.004 : 0 }; },
+  };
+  ST.GACHA = GACHA;
 
   if (typeof module !== 'undefined') module.exports = ST; else root.ST = ST;
 })(this);

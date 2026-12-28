@@ -51,7 +51,7 @@
   const STYLE_FRAC = { '逃げ': 0, '先行': 0.22, '差し': 0.58, '追込': 0.9 };
   const STYLE_SPURT = { '逃げ': 560, '先行': 600, '差し': 650, '追込': 700 };
   const STYLE_KICK = { '逃げ': 0, '先行': 0.006, '差し': 0.016, '追込': 0.022 };   // 後ろの馬は最後の伸びが少し上
-  const TUNE = { cond: 0.021, top: 0.05, kick: 1.3, draft: 0.88, wind: 1.04, apt: 1, spreadMax: 30, catchUp: 0.045, bate: 0.93, squeeze: 0.55, cls: 0.055, minBirth: 1980, fracK: 1, kick2: 1.5, windNige: 0.96, nigeRush: 1.012, jock: 0.03, jsp: 1, jnoise: 1.6, jduel: 0.012, jmis: 0.5, jblock: 250, jpos: 1, scat: 1, scatF: 1, scatS: 0.5, scatD: 0.8, scatL: 0.6, laneCurve: 0.35 };   // scatF＝位置のゆらぎ・scatS＝仕掛けのタイミング・scatD＝道中の上げ下げ・scatL＝内外   // scat＝同じ脚質でも馬ごとにバラバラに走る強さ（2026-12-24 7代目。0 にすると前と同じ）   // 2026-12-24 7代目：cls 0.04→0.055（バラバラに走るぶん運がふえたので、名馬の強さをもどす）   // jock＝騎手のうでが速さにきく強さ（2026-12-22 5代目）   // 2026-12-22 5代目：脚質の不公平を直す（tools/style-test.js）。fracK＝道中の位置の倍率（0.8 も試したが隊列が 7.7馬身に縮みすぎたので 1 のまま）・kick2＝差し/追込の最後の伸びを squeeze のあとにも足す（1.5）・windNige＝逃げ馬が先頭で受ける風（1.04→0.96：自分のペースで行ける）・nigeRush＝逃げ馬がハナをとりに行く速さ（1.022→1.012）   // 2026-12-21 4代目：cls＝強さ（重賞の実績）がレースの速さにきく強さ・minBirth＝レースに出られる生まれ年   // 2026-12-19 隊列：道中の長さの上限30m・おくれた馬がもどる力・バテたときの速さ 0.86→0.93・速さの差を0.55倍（その分 調子のぶれ cond 0.017→0.021）   // apt＝コース・馬場の適性の強さ（0 にすると前と同じ）
+  const TUNE = { cond: 0.021, top: 0.05, kick: 1.3, draft: 0.88, wind: 1.04, apt: 1, spreadMax: 30, catchUp: 0.045, bate: 0.93, squeeze: 0.55, cls: 0.07, minBirth: 1980, fracK: 1, kick2: 1.5, windNige: 0.96, nigeRush: 1.012, jock: 0.03, jsp: 1, jnoise: 1.6, jduel: 0.012, jmis: 0.5, jblock: 250, jpos: 1, scat: 1, scatF: 1, scatS: 0.5, scatD: 0.8, scatL: 0.6, laneCurve: 0.35, chaos: 0.7, chStr: 0.035, chK: 0.005, chK2: 0.075, chFade: 0.1, chSurge: 0.12, chYore: 0.07, chBox: 0.12, chRes: 0.02 };   // 11代目：chaos＝レースを予想しにくくする強さ（0 で前と同じ）。chK＝最後の伸びのばらつき・chFade＝急にばてる・chSurge＝急に伸びる・chYore＝直線でよれる・chBox＝前がふさがって出られない・chRes＝見えないスタミナの残り   // scatF＝位置のゆらぎ・scatS＝仕掛けのタイミング・scatD＝道中の上げ下げ・scatL＝内外   // scat＝同じ脚質でも馬ごとにバラバラに走る強さ（2026-12-24 7代目。0 にすると前と同じ）   // 2026-12-24 7代目：cls 0.04→0.055（バラバラに走るぶん運がふえたので、名馬の強さをもどす）   // jock＝騎手のうでが速さにきく強さ（2026-12-22 5代目）   // 2026-12-22 5代目：脚質の不公平を直す（tools/style-test.js）。fracK＝道中の位置の倍率（0.8 も試したが隊列が 7.7馬身に縮みすぎたので 1 のまま）・kick2＝差し/追込の最後の伸びを squeeze のあとにも足す（1.5）・windNige＝逃げ馬が先頭で受ける風（1.04→0.96：自分のペースで行ける）・nigeRush＝逃げ馬がハナをとりに行く速さ（1.022→1.012）   // 2026-12-21 4代目：cls＝強さ（重賞の実績）がレースの速さにきく強さ・minBirth＝レースに出られる生まれ年   // 2026-12-19 隊列：道中の長さの上限30m・おくれた馬がもどる力・バテたときの速さ 0.86→0.93・速さの差を0.55倍（その分 調子のぶれ cond 0.017→0.021）   // apt＝コース・馬場の適性の強さ（0 にすると前と同じ）
   // 9代目：騎手のうでの「上手さ」0〜1（64→0・98→1）
   const jq = sk => clamp((sk - 0.64) / 0.34, 0, 1);
   // 9代目：その馬にいちばん合う仕掛けの場所（残り m）。脚質・スタミナ・距離の合いかたから（spurt-sweep で見た山に合わせた目安）
@@ -146,6 +146,25 @@
     if (TUNE.squeeze !== 1) { const mT = H.reduce((a, o) => a + o.vTop, 0) / n, mE = H.reduce((a, o) => a + o.vE, 0) / n;
       H.forEach(o => { o.vTop = mT + (o.vTop - mT) * TUNE.squeeze; o.vE = mE + (o.vE - mE) * TUNE.squeeze; }); }
     if (TUNE.kick2) H.forEach(o => { o.vTop *= 1 + STYLE_KICK[o.h.style] * TUNE.kick2; });
+    // 2026-12-28 11代目：レースを見ていて「どの馬が来るか」がわかりやすすぎた → あとになってから出る運を足す。
+    //   乱数は べつの流れ R2（前からの R の数の出方は変わらない）。ここで全部決めて、下のループの中では乱数を使わない（騎手モードの opts.ctl のため）
+    //   ・kL＝最後の400m の伸びのばらつき（道中では見えない）・res＝見えないスタミナの残り（道中の手ごたえが見た目どおりとはかぎらない）
+    //   ・fade＝急にばてる（残り 120〜450m のどこか）・surge＝急に伸びる（残り 150〜380m）・yore＝直線でよれる・box＝前がふさがって、しばらく外へ出られない
+    if (TUNE.chaos > 0) {
+      const R2 = rng(((opts.seed || 1) ^ 0x5bd1e995) >>> 0), cz = TUNE.chaos;
+      H.forEach(o => { const a = o.h.ab;
+        o.kS = TUNE.chStr * (rating(o.h) - 80) / 20;   // 強い馬は、最後にやっぱり強い（ゴール前の逆転は強い馬にも起きる）
+        o.kL = R2.n() * TUNE.chK * cz; o.kL2 = R2.n() * TUNE.chK2 * cz;   // kL2＝最後の200m だけのばらつき（ゴール前の逆転）
+        o.res = clamp(R2.n(), -2, 2) * TUNE.chRes * cz;   // 残り350m で足す（それまでは見えない）
+        const pf = TUNE.chFade * cz * (1 + (75 - a.sta) * 0.02 + (o.kakaru ? 0.8 : 0)) * clamp(1 - (rating(o.h) - 80) / 40, 0.4, 1.6), u1 = R2(), u2 = R2(), u3 = R2();
+        o.fadeAt = u1 < pf ? 80 + u2 * 300 : -1; o.fadeK = 0.93 + u3 * 0.04;   // ばてると 速さ × 0.93〜0.97
+        const ps = TUNE.chSurge * cz * (1 + (a.guts - 70) * 0.015), v1 = R2(), v2 = R2(), v3 = R2();
+        o.surgeAt = v1 < ps ? 90 + v2 * 210 : -1; o.surgeK = 1.012 + v3 * 0.02;
+        const py = TUNE.chYore * cz * (1 + (65 - a.temper) * 0.02 + (0.85 - o.sk) * 2), w1 = R2(), w2 = R2(), w3 = R2();
+        o.yoreAt = w1 < py ? 60 + w2 * 260 : -1; o.yoreD = (w3 < 0.5 ? -1 : 1) * (1.2 + w3 * 1.6);
+        const b1 = R2(), b2 = R2(); o.boxP = b1 < TUNE.chBox * cz * (1.4 - o.sk) ? 0.8 + b2 * 2.2 : 0; o.boxW = 0;   // 秒
+      });
+    }
     // 2026-12-24 7代目：前は「脚質ごとの決まった場所」（0・0.22・0.58・0.9）に集まって、3つくらいの集団になっていた。
     //   → 上で決めた frac の「順番」だけ使い、馬と馬の間のあきを毎回ランダムに作りなおす（すき間の場所が脚質と関係なくなる）。
     //   逃げ馬は前のまま（ハナをとりに行く）。scat=0 なら前と同じ
@@ -166,7 +185,8 @@
     //   同じ seed と同じ inputs なら、かならず同じレース（ボタンを押すたびに最初から計算しなおして、押す前のところは同じまま）
     //   何も押さないと、残り 300m くらいで馬が自分で動きだす（おそい）。ちょうどいい所で「仕掛け」を押すと、いちばん伸びる
     const CT = opts.ctl ? H[opts.ctl.i] : null, CIN = CT ? (opts.ctl.inputs || []).slice().sort((a, b) => a.s - b.s) : [];
-    if (CT) { CT.spurtAt = 300; CT.ctl = { whipT: 0, whipN: 0, go: false }; }
+    const GR = CT ? Object.assign({ whip: 6, start: 1, spurt: 0 }, opts.ctl.gear || {}) : null;   // 11代目：ガチャの装備（ムチの回数・出遅れ・仕掛けの伸び）
+    if (CT) { CT.spurtAt = 300; CT.ctl = { whipT: 0, whipN: 0, go: false }; CT.late *= GR.start; }
     let step = 0, ci = 0;
     const order = H.slice();
     while (finished < n && t < 600) {
@@ -176,7 +196,7 @@
         if (q.k === 'go' && !C.go && left > 60) { C.go = true; CT.spurtAt = left; }
         else if (q.k === 'pos') CT.frac = clamp(CT.frac + (q.v || 0) * 0.14, 0, 1);
         else if (q.k === 'lane') { CT.laneIn = clamp(CT.laneIn + (q.v || 0) * 1.3, 0.6, 9); CT.wantLane = clamp(CT.lane + (q.v || 0) * 1.6, 0.6, 12); CT.laneT = 12; }
-        else if (q.k === 'whip' && C.whipN < 6) { C.whipN++; C.whipT = 18; }
+        else if (q.k === 'whip' && C.whipN < GR.whip) { C.whipN++; C.whipT = 18; }
       }
       order.sort((a, b) => b.x - a.x);
       const lead = order[0];
@@ -205,7 +225,12 @@
             const d = opts.diag[o.i] || (opts.diag[o.i] = { gap: lead.x - o.x, E: o.E, capV: 0, capE: 0 }); if (o.vTop <= Math.max(vs, o.vE * TUNE.bate)) d.capV += DT; else d.capE += DT; }
           target = Math.min(o.vTop, Math.max(vs, o.vE * TUNE.bate));   // スタミナが切れても、バテた速さでは走る
           if (left < 200) target *= 1 + (COURSES[race.course] ? COURSES[race.course].hill : 0) * (o.h.ab.power - 70) * 0.00025;
+          if (o.res && left < 350) { o.E += o.res; o.res = 0; }   // 11代目：見えないスタミナの残り（手ごたえが見た目どおりとはかぎらない）
+          if (o.kL != null && left < 400) target *= 1 + (o.kL + o.kS) * Math.min(1, (400 - left) / 200);   // 11代目：最後の伸びのばらつき（残り400m からだんだん）
+          if (o.kL2 && left < 200) target *= 1 + o.kL2 * Math.min(1, (200 - left) / 80);
+          if (o.surgeAt > 0 && left < o.surgeAt) target *= o.surgeK;                      // 11代目：急に伸びる
         }
+        if (o.fadeAt > 0 && left < o.fadeAt) target = Math.min(target, o.v * (left > o.fadeAt - 30 ? 0.995 : 1), o.vE * o.fadeK);   // 11代目：急にばてる（速さの上限が下がる）
         if (o.E <= 0) target = Math.min(target, o.vE * (TUNE.bate + 0.02));    // バテた
         // ---- 前がふさがっているか（前の馬の真後ろ） ----
         let block = null, draft = false;
@@ -217,12 +242,14 @@
         // 勝負根性：最後の 300m で、ならんだ馬がいると少しがんばる
         if (left < 300) for (let j = Math.max(0, k - 2); j < Math.min(n, k + 3); j++) { const p = order[j]; if (p !== o && !p.done && Math.abs(p.x - o.x) < 1.6 && Math.abs(p.lane - o.lane) < 3) { target *= 1 + (o.guts - 0.6) * 0.008 + (o.sk - 0.8) * TUNE.jduel; break; } }
         let whip = false;
-        if (o.ctl && o.ctl.whipT > 0) { o.ctl.whipT--; if (left < o.spurtAt) { whip = true; target *= 1 + 0.016 * (1 - 0.32 * (o.ctl.whipN - 1)) * (0.6 + 0.4 * o.sk) * (left < 450 ? 1 : 0.4); } }   // ムチ：追い出してから使うと少し伸びる（使うほど効かない・スタミナを使う）
+        if (o.ctl && o.ctl.go && GR.spurt && left < o.spurtAt) target *= 1 + GR.spurt;   // 11代目：技「ロングスパート」
+        if (o.ctl && o.ctl.whipT > 0) { o.ctl.whipT--; if (left < o.spurtAt) { whip = true; target *= 1 + 0.016 * Math.max(GR.whip > 6 ? 0.15 : 0, 1 - (GR.whip > 6 ? 0.24 : 0.32) * (o.ctl.whipN - 1)) * (0.6 + 0.4 * o.sk) * (left < 450 ? 1 : 0.4); } }   // ムチ：追い出してから使うと少し伸びる（使うほど効かない・スタミナを使う）
         if (block) { target = Math.min(target, block.v); o.blocked += DT; }
         // ---- 内・外の動き ----
         if (o.laneT > 0) o.laneT--;   // 自分で内外を動かした直後は、そのまま
-        else if (block && left < o.spurtAt + 150 + TUNE.jblock * (o.ctl ? 0 : jq(o.sk))) o.wantLane = block.lane + 1.5;   // 9代目：うまい騎手は早めに前のあいた所へ動く   // 追い出しで前があかない → 外へ
+        else if (block && left < o.spurtAt + 150 + TUNE.jblock * (o.ctl ? 0 : jq(o.sk)) && !(o.boxP && left < 600 && (o.boxW += DT) < o.boxP)) o.wantLane = block.lane + 1.5;   // 11代目：box＝前がふさがって、しばらく外へ出られない（騎手モードの自分の馬は自分で動かせる）   // 9代目：うまい騎手は早めに前のあいた所へ動く   // 追い出しで前があかない → 外へ
         else if (!block && left > o.spurtAt + 150) o.wantLane = onCurve(T, startU + o.x + 25) ? 0.9 + (o.laneIn - 0.9) * TUNE.laneCurve : o.laneIn;   // 道中は馬ごとの内外（2026-12-24 7代目：前はみんな 0.9＝内ラチぞい）。カーブでは内へよせて、外を回る損を小さくする
+        if (o.yoreAt > 0 && left < o.yoreAt && left > o.yoreAt - 40 && !o.laneT && !o.yored) { o.yored = 1; o.wantLane = clamp(o.lane + o.yoreD, 0.6, 12); }   // 11代目：直線でよれる（1回だけ・自分で操作した直後はしない）
         const dir = Math.sign(o.wantLane - o.lane);
         if (dir && Math.abs(o.wantLane - o.lane) > 0.05) {
           const nl = o.lane + dir * Math.min(Math.abs(o.wantLane - o.lane), 0.9 * DT * (dir > 0 ? 1.6 : 1));
@@ -511,7 +538,7 @@
     LADDER, LADDER_MULT, PRIZE, MAX_HORSES: 3, RETIRE: 30, GAIN_ONE: 8, GAIN_ALL: 20,
     // 値段：強さの順位から（いちばん強い馬で約10万・500位で約2万・1000位で約5千）。owner-sim.js で「30戦でだいたいトントン〜少しマイナス」に合わせた
     // 2026-12-21 4代目：強い馬が本当に強くなったので、上位（G1 をたくさん勝った馬）は高くする（いちばん強い馬で約32万・いちばん安くて 5,000）
-    price(rank) { return Math.round((5000 + 100000 * Math.exp(-rank / 450) + 220000 * Math.exp(-rank / 30)) / 100) * 100; },   // 前：1500 + 100000×e^(−順位/300)
+    price(rank) { return Math.round((5000 + 100000 * Math.exp(-rank / 450) + 220000 * Math.exp(-rank / 30) + 90000 * Math.exp(-rank / 6)) / 100) * 100; },   // 11代目：いちばん上の馬（順位 1〜20）を少し高く（強い馬が最後に強くなったぶん）   // 前：1500 + 100000×e^(−順位/300)
     // 買ったときのクラス：その馬が「帯の上の方」になる、いちばん下のクラス（ただしオープンまで）
     startCls(rank) { for (let k = 0; k <= 3; k++) { const c = CLASSES.find(x => x.name === LADDER[k]); if (c && rank >= c.from) return k; } return 3; },
     fee(L) { return Math.round(200 * LADDER_MULT[L] / 10) * 10; },   // 2026-12-22 5代目：100→200（tools/owner-scan.js で、安い馬が30戦 +1万ほどもうかったので）
@@ -582,6 +609,6 @@
     },
   };
 
-  const KB = { VER: 7, OWN, spIdeal, jq, rating, canRace, courseFit, aptScore, unpack, CLASSES, oddsSeed, oddsFrom, TUNE, WAKU_COLORS, makeCard, silkOf, DT, BODY, rng, COURSES, track, onCurve, runRace, computeOdds, betOdds, isHit, BET_TYPES, combos, marginText, baseSpeed, RET };
+  const KB = { VER: 8, OWN, spIdeal, jq, rating, canRace, courseFit, aptScore, unpack, CLASSES, oddsSeed, oddsFrom, TUNE, WAKU_COLORS, makeCard, silkOf, DT, BODY, rng, COURSES, track, onCurve, runRace, computeOdds, betOdds, isHit, BET_TYPES, combos, marginText, baseSpeed, RET };
   if (typeof module !== 'undefined') module.exports = KB; else root.KB = KB;
 })(this);

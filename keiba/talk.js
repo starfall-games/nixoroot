@@ -94,6 +94,9 @@
     '枠入り': 'わくいり', 
     '大差': 'たいさ', '母の父': 'ははのちち',
     '1000メートル': 'せんめーとる', 
+    // 2026-12-28 11代目：iPhone で「前の方」を「まえのかた」と読んだ → 「〜の方」は「のほう」。後方・最後方も念のため（ほかのふつうのことばは、アクセントを残すため漢字のまま）
+    '前の方': 'まえのほう', '後ろの方': 'うしろのほう', 'うしろの方': 'うしろのほう', '外の方': 'そとのほう', '内の方': 'うちのほう', 'の方': 'のほう',
+    '最後方': 'さいこうほう', '後方': 'こうほう',
   };
   const WORD_KEYS = Object.keys(WORDS).sort((a, b) => b.length - a.length);
   // 着差（1 1/2馬身・3/4馬身・1/2馬身）
@@ -205,7 +208,7 @@
     M.fillK++;
     const mineI = c.mine.filter(i => i !== lead);
     if (M.fillK % 4 === 0 && mineI.length) { const i = mineI[(M.fillK / 4) % mineI.length | 0], r = S.indexOf(i) + 1;
-      return fill(pick(M, 'mine', ['{X}は{R}番手あたり、{P}', '{X}はいま{R}番手、{P}', '気になる{X}、位置は{R}番手']), { X: nb(i), R: r, P: r <= 3 ? '前の方につけています' : r <= n / 2 ? '中団の前' : r < n - 2 ? '中団のうしろ' : 'うしろから行きます' }); }
+      return fill(pick(M, 'mine', ['{X}は{R}番手あたり、{P}', '{X}はいま{R}番手、{P}', '気になる{X}、位置は{R}番手']), { X: nb(i), R: r, P: r <= 3 ? '前のほうにつけています' : r <= n / 2 ? '中団の前' : r < n - 2 ? '中団のうしろ' : 'うしろから行きます' }); }
     if (M.fillK % 6 === 3) { const len = (st[lead].x - st[S[n - 1]].x) / BODYM;
       return fill(pick(M, 'shape', len > 16 ? ['先頭から最後方まで、およそ{N}馬身。たて長の流れ', '馬群はたてに長くなりました、{N}馬身ほど'] : len < 9 ? ['馬群はひとかたまり。先頭から最後方まで{N}馬身ほど', '一団となって進んでいます'] : ['先頭から最後方まで、{N}馬身くらい', 'ほどよい長さの隊列です']), { N: Math.max(2, Math.round(len)) }); }
     if (M.fillK % 6 === 5 && c.pace && !M.said['pace' + sg]) { M.said['pace' + sg] = 1; return pick(M, 'pace', c.pace > 0.995 ? ['ペースは速め、うしろの馬にも出番がありそう', '速い流れ、前の馬はがまんできるか', 'かなり速い流れになっています'] : c.pace < 0.975 ? ['ゆったりとした流れ、前の馬に楽な展開', 'ペースは落ちついています', 'スローな流れ、うしろの馬はどこで動くか'] : ['平均的なペースで進んでいます', 'ペースはふつう、ここからどう動くか', 'よどみのない、平均的な流れ']); }
@@ -259,6 +262,15 @@
     return p;
   };
   TALK.rankVoices = vs => vs.filter(v => /^ja/i.test(v.lang || '')).map(v => ({ v, p: TALK.voiceScore(v) })).sort((a, b) => b.p - a.p).map(x => x.v);
+  // ---------- 歓声の大きさ（2026-12-28 11代目）：d＝カメラから観客までのきょり(m)・cheer＝もりあがり 0〜1（直線・ゴール前で大きい）・phase＝レース前の中継の場面
+  //  近いほど大きく、遠いと小さく（0 にはしない：遠くのスタンドもかすかに聞こえる）。実況より小さく（いちばん大きくて CROWD_MAX）
+  TALK.CROWD_MAX = 0.5;   // 11代目：OfflineAudioContext で はかった：0.5 で約 −22dB（ファンファーレ −20dB・実況より小さい）
+  TALK.crowdGain = function (d, cheer, phase) {
+    if (d == null || !isFinite(d)) return 0;
+    const near = 1 / (1 + Math.pow(Math.max(0, d - 15) / 55, 2));
+    const ex = phase === 'paddock' ? 0.05 : phase === 'warm' ? 0.12 : phase === 'gate' ? 0.18 : Math.max(0, Math.min(1, cheer || 0));
+    return TALK.CROWD_MAX * (0.12 + 0.88 * ex) * (0.1 + 0.9 * near);
+  };
   root.TALK = TALK;
   if (typeof module !== 'undefined') module.exports = TALK;
 })(typeof window !== 'undefined' ? window : globalThis);
