@@ -172,19 +172,20 @@
   #tiltCal { display:none; position:absolute; left:50%; top:calc(env(safe-area-inset-top) + 64px); transform:translateX(-50%); z-index:30; background:#103a8ccc; color:#fff; border:3px solid #ffd21a; border-radius:16px; padding:12px 18px; text-align:center; max-width:86vw; cursor:pointer; touch-action:manipulation; }
   #tiltCal b { display:block; font-size:18px; } #tiltCal span { display:block; font-size:12px; opacity:.85; margin-top:4px; }
   #race.jk.tiltc #tiltCal { display:block; }
-  #tiltInd { display:none; position:absolute; right:calc(env(safe-area-inset-right) + 31px); bottom:calc(env(safe-area-inset-bottom) + 122px); z-index:7; width:54px; height:54px; border-radius:50%; border:2px solid #ffffff90; background:#0007; pointer-events:none; }
+  #tiltInd { display:none; position:absolute; right:calc(var(--sr) + 25px); bottom:calc(var(--sb) + 112px); z-index:7; width:54px; height:54px; border-radius:50%; border:2px solid #ffffff90; background:#0007; pointer-events:none; }
   #tiltInd i { position:absolute; left:50%; top:50%; width:14px; height:14px; margin:-7px; border-radius:50%; background:#ffd21a; }
   #race.jk.tilt:not(.pre):not(.photo):not(.tiltc) #tiltInd { display:block; }
   #race.jk:not(.pre):not(.photo) #jkPad { display:block; } #race.jk #mini { display:none; }
-  #race.jk #pbar { left:calc(env(safe-area-inset-left) + 196px); width:calc(100% - 320px); bottom:calc(env(safe-area-inset-bottom) + 84px); height:48px; z-index:6; }
-  #race.jk #hBtns { right:auto; left:calc(env(safe-area-inset-left) + 8px); bottom:calc(env(safe-area-inset-bottom) + 122px); z-index:7; } #race.jk #bSkip, #race.jk #bSpd, #race.jk #bBetsT, #race.jk #hShot { display:none; }
-  /* 12代目：騎手モードの操作（字なし・マークだけ・大きく）。左手＝ムチ・控える、右手＝手綱。画面の左右をタップ＝左へ・右へ。まん中の下＝見る向き（おしているあいだ） */
-  #jkPad .jz { position:absolute; top:calc(env(safe-area-inset-top) + 70px); bottom:0; width:50%; z-index:5; touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
-  #jkPad .jz.L { left:0; } #jkPad .jz.R { right:0; }
-  #jkPad .jz b { position:absolute; top:42%; font-size:34px; opacity:.28; color:#fff; text-shadow:0 2px 6px #000; pointer-events:none; } #jkPad .jz.L b { left:14px; } #jkPad .jz.R b { right:14px; }
-  #jkPad .jz.flash b { opacity:.85; }
-  #jkPad .jl, #jkPad .jr, #jkPad .je { position:absolute; bottom:calc(env(safe-area-inset-bottom) + 12px); display:flex; gap:10px; align-items:flex-end; z-index:6; touch-action:manipulation; user-select:none; -webkit-user-select:none; }
-  #jkPad .jl { left:calc(env(safe-area-inset-left) + 10px); } #jkPad .jr { right:calc(env(safe-area-inset-right) + 10px); }
+  #race.jk #pbar { left:calc(var(--sl) + 196px); width:calc(100% - 320px - var(--sl) - var(--sr)); bottom:calc(var(--sb) + 104px); height:48px; z-index:6; }
+  #race.jk #hBtns { right:auto; left:calc(var(--sl) + 8px); bottom:calc(var(--sb) + 156px); z-index:7; } #race.jk #bSkip, #race.jk #bSpd, #race.jk #bBetsT, #race.jk #hShot { display:none; }
+  /* 12代目：騎手モードの操作（字なし・マークだけ・大きく）。左手＝◀左へ・ムチ・控える、右手＝手綱・右へ▶（14代目：いちばん下のはしの丸ボタン）。まん中の下＝見る向き（おしているあいだ） */
+  /* 14代目：左へ・右へは いちばん下のはしの丸ボタン（前は画面の左右半分のタップ。◀ の字が横向きのノッチ（カメラ）にかぶっていた）。ノッチ・ホームバーは --sl/--sr/--sb（safe-area）でよける */
+  #race { --sl:env(safe-area-inset-left,0px); --sr:env(safe-area-inset-right,0px); --sb:env(safe-area-inset-bottom,0px); }
+  #jkPad .jl, #jkPad .jr, #jkPad .je { position:absolute; bottom:calc(var(--sb) + 10px); display:flex; gap:10px; align-items:flex-end; z-index:6; touch-action:manipulation; user-select:none; -webkit-user-select:none; }
+  #jkPad .jl { left:calc(var(--sl) + 10px); } #jkPad .jr { right:calc(var(--sr) + 10px); }
+  #race.jk:not(.pre):not(.photo) #hCap { bottom:calc(var(--sb) + 188px); max-width:min(72%, 560px); }   /* 14代目：騎手モードの字幕は 隊列バー・おまかせボタンの上 */
+  #race.jk #hInfo { left:calc(var(--sl) + 6px); } #race.jk #hBets { right:calc(var(--sr) + 6px); width:160px; } #race.jk #hPerf { right:calc(var(--sr) + 6px); }   /* 14代目：騎手モードの上の箱もノッチをよける */
+  #jkPad button.sd { width:84px; height:84px; background:radial-gradient(circle at 40% 35%,#4a4f58,#16181d); border-color:#ffffffa0; } #jkPad button.sd svg { width:52%; height:52%; }
   #jkPad .je { left:50%; transform:translateX(-50%); gap:8px; }
   #jkPad button { width:96px; height:96px; padding:0; border-radius:50%; background:#000a; color:#fff; border:3px solid #ffffff70; display:flex; align-items:center; justify-content:center; position:relative; }
   #jkPad button svg { width:62%; height:62%; pointer-events:none; } #jkPad button.s { width:70px; height:70px; } #jkPad .je button { width:60px; height:60px; border-radius:16px; }
@@ -196,7 +197,8 @@
   #jkG .st i { background:linear-gradient(90deg,#e0322e,#ffd21a 40%,#29a35a); } #jkG .sp i { background:linear-gradient(90deg,#36b6e0,#e94b8a); }
   #jkG .wp { display:flex; gap:2px; } #jkG .wp s { width:7px; height:16px; border-radius:3px; background:#ff7a3a; text-decoration:none; } #jkG .wp s.u { background:#ffffff30; }
   #jkG .n { font-size:12px; font-weight:800; color:#fff; min-width:44px; } #jkMood { font-size:22px; min-width:26px; text-align:center; }
-  @media (max-height:430px) { #jkPad button { width:80px; height:80px; } #jkPad button.s { width:60px; height:60px; } #jkPad .je button { width:50px; height:50px; } #jkG .b { width:60px; } }
+  @media (max-height:430px) { #jkPad button { width:80px; height:80px; } #jkPad button.sd { width:76px; height:76px; } #race.jk #pbar { bottom:calc(var(--sb) + 96px); } #race.jk #hBtns { bottom:calc(var(--sb) + 140px); } #tiltInd { right:calc(var(--sr) + 21px); bottom:calc(var(--sb) + 98px); } #jkPad button.s { width:60px; height:60px; } #jkPad .je button { width:50px; height:50px; } #jkG .b { width:60px; } }
+  @media (orientation:portrait) { #jkPad .jl, #jkPad .jr { bottom:calc(var(--sb) + 106px); } #jkPad .jl button.sd, #jkPad .jr button.sd { position:fixed; bottom:calc(var(--sb) + 10px); } #jkPad .jl button.sd { left:calc(var(--sl) + 12px); } #jkPad .jr button.sd { right:calc(var(--sr) + 12px); } #jkPad .je { bottom:calc(var(--sb) + 22px); } #jkPad .je button { width:52px; height:52px; } #race.jk #pbar { left:calc(var(--sl) + 8px); width:calc(100% - 16px - var(--sl) - var(--sr)); bottom:calc(var(--sb) + 276px); } #race.jk #hBtns { bottom:calc(var(--sb) + 332px); } #tiltInd { right:calc(var(--sr) + 31px); bottom:calc(var(--sb) + 212px); } #jkG { top:calc(env(safe-area-inset-top) + 134px); gap:6px; padding:5px 9px; } #jkG .b { width:52px; } #race.jk:not(.pre):not(.photo) #hCap { bottom:calc(var(--sb) + 380px); max-width:94%; } }
   .entry { background:#3a1f5c; border-radius:8px; padding:4px 6px; margin-top:5px; }
   .opt { display:block; width:100%; text-align:left; margin-top:5px; font-size:12px; }
   tr.own td { background:#2b2410; } .ownb { background:#ff7a00; color:#fff; font-size:10px; font-weight:800; border-radius:4px; padding:0 4px; margin-left:4px; }
@@ -519,7 +521,7 @@
 <!-- ============ ⑤ 騎手モード（10代目） ============ -->
 <div id="jockey" class="scr">
   <div class="ohead"><button id="bJBack">← もどる</button><span class="coinb">コイン <span class="coins" id="jCoins">0</span>・騎手の第<b id="jWeek"></b>週</span></div>
-  <p class="note" style="margin:0">自分が騎手になって、たのまれた馬に乗ります。レースは騎手の目線。右の青いボタン＝手綱をしごく（道中は少し前へ・ゴールが近いと追い出す）、左のオレンジ＝ムチ（6回）、✋＝控える、画面の右がわ・左がわをタップ＝右へ・左へ、まん中の下＝おしているあいだ横・うしろを見る。上のゲージは ❤️スタミナ・💨スピード・ムチののこり。その馬のいつもの位置から大きくずらすと、スタミナが多く減って馬がいやがります（😣💢）。何も押さないと、残り300mで馬が自分で動きだします（おそい）。「📱 ふる・かたむける」にすると、スマホを左右にかたむける＝左へ・右へ、前にたおす＝手綱、うしろにおこす＝控える、ふる＝ムチ（ボタンもそのまま使えます）。人気より上の着順に来ると評判が上がって、いい馬・大きいレースの依頼が来ます。騎乗料はゲームの中のコインです。</p>
+  <p class="note" style="margin:0">自分が騎手になって、たのまれた馬に乗ります。レースは騎手の目線。右の青いボタン＝手綱をしごく（道中は少し前へ・ゴールが近いと追い出す）、左のオレンジ＝ムチ（6回）、✋＝控える、いちばん下のはしの ◀ ▶ ＝左へ・右へ、まん中の下＝おしているあいだ横・うしろを見る。上のゲージは ❤️スタミナ・💨スピード・ムチののこり。スタミナは、その馬の得意な距離なら長くもち、得意より長い距離だと早く減ります。その馬のいつもの位置から大きくずらすと、スタミナが多く減って馬がいやがります（😣💢）。何も押さないと、残り300mで馬が自分で動きだします（おそい）。「📱 ふる・かたむける」にすると、スマホを左右にかたむける＝左へ・右へ、前にたおす＝手綱、うしろにおこす＝控える、ふる＝ムチ（ボタンもそのまま使えます）。人気より上の着順に来ると評判が上がって、いい馬・大きいレースの依頼が来ます。騎乗料はゲームの中のコインです。</p>
   <div id="jRoom" class="scene"></div>
   <div class="ogrid"><div id="jMe" class="ocard"></div></div>
   <div class="row" id="jCtl" style="margin:6px 0;gap:8px;align-items:center;flex-wrap:wrap"></div>
@@ -545,11 +547,11 @@
   <div id="preBox"><div id="preTag"></div><div id="preTick"><div id="preTickIn"></div></div><div id="preTel"></div><div id="gateBar"></div><div id="preBtns"><button id="preMin">↙ 小さく</button><button id="preNext">次へ ⏭</button><button id="preRace" class="go">レースへ ⏩</button></div><div id="wipeHint">⤢ タップで大きく</div></div>
   <div id="tiltCal" role="button"><b>📱 スマホをまっすぐ持って、ここをタップ</b><span>0点合わせ（ふる・かたむける操作）。合わせるまでは、ボタンだけで操作します</span></div>
   <div id="tiltInd"></div>
-  <div id="jkPad"><div class="jz L" data-c="side:-1"><b>◀</b></div><div class="jz R" data-c="side:1"><b>▶</b></div>
+  <div id="jkPad">
     <div id="jkG"><div class="g" title="スタミナ">❤️<div class="b st"><i></i></div></div><div class="g" title="スピード">💨<div class="b sp"><i></i></div><span class="n" id="jkSpd"></span></div><div class="g" title="ムチののこり"><svg width="18" height="22" viewBox="0 0 24 30"><path d="M5 28 L19 3" stroke="#ff7a3a" stroke-width="3.4" stroke-linecap="round"/><path d="M19 3 q4 6 -1 11" stroke="#fff" stroke-width="2" fill="none"/></svg><span class="wp" id="jkWp"></span></div><span id="jkMood"></span></div>
-    <div class="jl"><button data-c="whip:0" id="jkWhip" aria-label="ムチ"><svg viewBox="0 0 64 64"><path d="M12 56 L46 10" stroke="#fff" stroke-width="7" stroke-linecap="round"/><path d="M46 10 q14 12 2 26" stroke="#ffd21a" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M50 40 l6 4 M54 32 l7 1" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg></button><button class="s" data-c="pos:1" id="jkHold" aria-label="控える"><svg viewBox="0 0 64 64"><path d="M20 34 V16 a4 4 0 0 1 8 0 V30 M28 30 V12 a4 4 0 0 1 8 0 V30 M36 30 V14 a4 4 0 0 1 8 0 V32 M44 32 V22 a4 4 0 0 1 8 0 V40 c0 12 -8 18 -18 18 c-8 0 -12 -4 -16 -10 L10 38 a4 4 0 0 1 7 -4 L20 38" stroke="#fff" stroke-width="4" fill="none" stroke-linejoin="round" stroke-linecap="round"/></svg></button></div>
+    <div class="jl"><button class="sd" data-c="side:-1" id="jkSL" aria-label="左へ"><svg viewBox="0 0 64 64"><path d="M42 12 L16 32 L42 52 Z" fill="#fff" stroke="#fff" stroke-width="4" stroke-linejoin="round"/></svg></button><button data-c="whip:0" id="jkWhip" aria-label="ムチ"><svg viewBox="0 0 64 64"><path d="M12 56 L46 10" stroke="#fff" stroke-width="7" stroke-linecap="round"/><path d="M46 10 q14 12 2 26" stroke="#ffd21a" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M50 40 l6 4 M54 32 l7 1" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg></button><button class="s" data-c="pos:1" id="jkHold" aria-label="控える"><svg viewBox="0 0 64 64"><path d="M20 34 V16 a4 4 0 0 1 8 0 V30 M28 30 V12 a4 4 0 0 1 8 0 V30 M36 30 V14 a4 4 0 0 1 8 0 V32 M44 32 V22 a4 4 0 0 1 8 0 V40 c0 12 -8 18 -18 18 c-8 0 -12 -4 -16 -10 L10 38 a4 4 0 0 1 7 -4 L20 38" stroke="#fff" stroke-width="4" fill="none" stroke-linejoin="round" stroke-linecap="round"/></svg></button></div>
     <div class="je"><button data-look="l" aria-label="左を見る"><svg viewBox="0 0 64 64"><path d="M40 14 L20 32 L40 50" stroke="#fff" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="48" cy="32" r="5" fill="#ffd21a"/></svg></button><button data-look="b" aria-label="うしろを見る"><svg viewBox="0 0 64 64"><path d="M14 24 L32 44 L50 24" stroke="#fff" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="32" cy="14" r="5" fill="#ffd21a"/></svg></button><button data-look="r" aria-label="右を見る"><svg viewBox="0 0 64 64"><path d="M24 14 L44 32 L24 50" stroke="#fff" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="16" cy="32" r="5" fill="#ffd21a"/></svg></button></div>
-    <div class="jr"><button data-c="push:0" id="jkRein" aria-label="手綱をしごく"><svg viewBox="0 0 64 64"><path d="M10 50 C20 30 26 22 32 12 C38 22 44 30 54 50" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M6 50 h12 M46 50 h12" stroke="#ffd21a" stroke-width="7" stroke-linecap="round"/><path d="M26 40 l6 -6 l6 6" stroke="#ffd21a" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div></div>
+    <div class="jr"><button data-c="push:0" id="jkRein" aria-label="手綱をしごく"><svg viewBox="0 0 64 64"><path d="M10 50 C20 30 26 22 32 12 C38 22 44 30 54 50" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M6 50 h12 M46 50 h12" stroke="#ffd21a" stroke-width="7" stroke-linecap="round"/><path d="M26 40 l6 -6 l6 6" stroke="#ffd21a" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="sd" data-c="side:1" id="jkSR" aria-label="右へ"><svg viewBox="0 0 64 64"><path d="M22 12 L48 32 L22 52 Z" fill="#fff" stroke="#fff" stroke-width="4" stroke-linejoin="round"/></svg></button></div></div>
   <div id="hBtns"><button id="bBetsT">🎫 馬券</button><button id="bCam">🎥 おまかせ</button><button id="bSpd">×1</button><button id="bSkip">結果へ ⏭</button></div>
 </div>
 
@@ -1014,6 +1016,7 @@ $('pbar').addEventListener('click', e => {
 // 画面の馬を押す：馬の体のまん中（地面から 1.4m）が、押した所から 44px 以内でいちばん近い馬
 $('cv').addEventListener('click', e => {
   if (!CARD || !RESULT || (V3D.preActive && V3D.preActive()) || $('race').classList.contains('photo') || !V3D.horseAt) return;
+  if (getComputedStyle($('jkPad')).display !== 'none') return;   // 14代目：騎手モードで乗っているあいだは開かない（前は画面の左右のタップ帯がふさいでいた。まちがえて押してもカードが出ない）
   const rc = $('cv').getBoundingClientRect(), i = V3D.horseAt(e.clientX - rc.left, e.clientY - rc.top, 44);
   if (i >= 0) raceCard(i); else if (RC.i >= 0) raceCard(-1);
 });
@@ -1625,7 +1628,7 @@ function jkRun() {
   $('rHead').innerHTML = `<h2><span class="gchip">${r.grade || r.cls || ''}</span>${r.name}</h2><div class="c">🏇 騎手モード 第${P.w}週・${r.course} ${r.surface}${r.dist}m（${distCat(r.dist)}）・${cc.turn === 'R' ? '右' : '左'}回り・${r.weather}・馬場 ${r.going}・${CARD.field.length}頭・${esc(o.field[o.i].name)}に騎乗</div>`;
   startRace();
 }
-// 操作ボタン（12代目：字なし・マークだけ）。ムチ・手綱・控える・画面の左右＝左へ/右へ・見る向き（おしているあいだだけ）
+// 操作ボタン（12代目：字なし・マークだけ）。ムチ・手綱・控える・◀▶＝左へ/右へ（14代目：丸ボタン）・見る向き（おしているあいだだけ）
 function jkPad() { const n = JKR ? JKR.inputs.filter(x => x.k === 'whip').length : 0, lock = !JKR || !JKR.live;
   const wm = JKR ? JKR.wmax : 6; $('jkWhip').disabled = lock || n >= wm; $('jkRein').disabled = lock; $('jkHold').disabled = lock;
   $('jkWp').innerHTML = Array.from({ length: wm }, (_, k) => `<s class="${k < wm - n ? '' : 'u'}"></s>`).join('');
@@ -1638,7 +1641,7 @@ $('jkPad').addEventListener('pointerdown', e => {
   const b = e.target.closest('[data-c]'); e.preventDefault(); if (!b || b.disabled) return;
   const [k, v] = b.dataset.c.split(':'); jkInput(k, +v);
 }, { passive: false });
-// 13代目：操作の入り口を1つにまとめた（ボタン・画面の左右タップ・ふる/かたむける のどれもここを通る）
+// 13代目：操作の入り口を1つにまとめた（ボタン・ふる/かたむける のどれもここを通る）
 //   入力は「いま見ているコマ＋3」に足して、最初から計算しなおす（opts.ctl。同じ seed＋同じ入力なら同じ結果＝tools/ctl-test.js）
 //   ムチの回数・ゴール前・落馬は、ボタンの disabled にたよらず、ここで調べる（センサーからも来るため）
 function jkInput(k, v) {
@@ -1651,7 +1654,7 @@ function jkInput(k, v) {
   if (k === 'whip' && JKR.inputs.filter(x => x.k === 'whip').length >= JKR.wmax) return false;     // ムチは6回まで
   if (!['whip', 'push', 'pos', 'side'].includes(k)) return false;
   let kk = k, vv = v;
-  if (k === 'side') { kk = 'lane'; vv = jkSide(v); const z = document.querySelector(`#jkPad .jz.${v < 0 ? 'L' : 'R'}`); if (z) { z.classList.add('flash'); setTimeout(() => z.classList.remove('flash'), 180); } }
+  if (k === 'side') { kk = 'lane'; vv = jkSide(v); const z = $(v < 0 ? 'jkSL' : 'jkSR'); if (z) { z.classList.add('dn'); setTimeout(() => z.classList.remove('dn'), 160); } }   // 14代目：左右も丸ボタン（センサーで入れたときも光る）
   else { const bt = $({ whip: 'jkWhip', push: 'jkRein', pos: 'jkHold' }[k]); if (bt) { bt.classList.add('dn'); setTimeout(() => bt.classList.remove('dn'), 160); } }   // センサーで入れたときも、ボタンが光る
   JKR.inputs.push({ s: st, k: kk, v: vv }); S.jk.pending.inputs = JKR.inputs.slice(); save();
   RESULT = KB.runRace(CARD.race, CARD.field, { seed: JKR.o.seed, record: true, ctl: { i: me, inputs: JKR.inputs } });
@@ -1661,7 +1664,7 @@ function jkInput(k, v) {
 }
 // ---------------------------------------------------------------
 //  13代目：📱 ふる・かたむける モード（S.opt.ctl === 'tilt'）。ボタンはいつでも使える（センサーはボタンに「足す」だけ）
-//   左右にかたむける → 左へ・右へ（画面の左右タップと同じ）／前にたおす → 手綱をしごく／うしろにおこす → 控える／ふる → ムチ
+//   左右にかたむける → 左へ・右へ（◀▶ボタンと同じ）／前にたおす → 手綱をしごく／うしろにおこす → 控える／ふる → ムチ
 //   ・iPhone の許可（requestPermission）は、かならずタップ（click）の中で呼ぶ
 //   ・許可されない・センサーがない（1.5秒イベントが来ない）→ ボタンだけにもどす（説明は1回だけ）
 //   ・レースごとに「まっすぐ持ってタップ」で0点合わせ。合わせる前と、画面の向きが変わったあとは入力しない

@@ -51,7 +51,7 @@
   const STYLE_FRAC = { '逃げ': 0, '先行': 0.22, '差し': 0.58, '追込': 0.9 };
   const STYLE_SPURT = { '逃げ': 560, '先行': 600, '差し': 650, '追込': 700 };
   const STYLE_KICK = { '逃げ': 0, '先行': 0.006, '差し': 0.016, '追込': 0.022 };   // 後ろの馬は最後の伸びが少し上
-  const TUNE = { cond: 0.021, top: 0.05, kick: 1.3, draft: 0.88, wind: 1.04, apt: 1, spreadMax: 30, catchUp: 0.045, bate: 0.93, squeeze: 0.55, cls: 0.07, minBirth: 1980, fracK: 1, kick2: 1.5, windNige: 0.96, nigeRush: 1.012, jock: 0.03, jsp: 1, jnoise: 1.6, jduel: 0.012, jmis: 0.5, jblock: 250, jpos: 1, scat: 1, scatF: 1, scatS: 0.5, scatD: 0.8, scatL: 0.6, laneCurve: 0.35, chaos: 0.7, chStr: 0.035, chK: 0.005, chK2: 0.075, chFade: 0.1, chSurge: 0.12, chYore: 0.07, chBox: 0.12, chRes: 0.02, fall: 0.0011, lateT: 0.05, misD: 2.5, misK: 1.0 };   // 12代目：fall＝落馬の起きやすさ（荒い馬ほど・1レースに0頭がふつう）・lateT＝荒い馬の出遅れをふやす・misD／misK＝騎手モードで脚質に合わない位置をとったときのスタミナの減り・いやがる強さ（0 で前と同じ）   // 11代目：chaos＝レースを予想しにくくする強さ（0 で前と同じ）。chK＝最後の伸びのばらつき・chFade＝急にばてる・chSurge＝急に伸びる・chYore＝直線でよれる・chBox＝前がふさがって出られない・chRes＝見えないスタミナの残り   // scatF＝位置のゆらぎ・scatS＝仕掛けのタイミング・scatD＝道中の上げ下げ・scatL＝内外   // scat＝同じ脚質でも馬ごとにバラバラに走る強さ（2026-12-24 7代目。0 にすると前と同じ）   // 2026-12-24 7代目：cls 0.04→0.055（バラバラに走るぶん運がふえたので、名馬の強さをもどす）   // jock＝騎手のうでが速さにきく強さ（2026-12-22 5代目）   // 2026-12-22 5代目：脚質の不公平を直す（tools/style-test.js）。fracK＝道中の位置の倍率（0.8 も試したが隊列が 7.7馬身に縮みすぎたので 1 のまま）・kick2＝差し/追込の最後の伸びを squeeze のあとにも足す（1.5）・windNige＝逃げ馬が先頭で受ける風（1.04→0.96：自分のペースで行ける）・nigeRush＝逃げ馬がハナをとりに行く速さ（1.022→1.012）   // 2026-12-21 4代目：cls＝強さ（重賞の実績）がレースの速さにきく強さ・minBirth＝レースに出られる生まれ年   // 2026-12-19 隊列：道中の長さの上限30m・おくれた馬がもどる力・バテたときの速さ 0.86→0.93・速さの差を0.55倍（その分 調子のぶれ cond 0.017→0.021）   // apt＝コース・馬場の適性の強さ（0 にすると前と同じ）
+  const TUNE = { cond: 0.021, top: 0.05, kick: 1.3, draft: 0.88, wind: 1.04, apt: 1, spreadMax: 30, catchUp: 0.045, bate: 0.93, squeeze: 0.55, cls: 0.07, minBirth: 1980, fracK: 1, kick2: 1.5, windNige: 0.96, nigeRush: 1.012, jock: 0.03, jsp: 1, jnoise: 1.6, jduel: 0.012, jmis: 0.5, jblock: 250, jpos: 1, scat: 1, scatF: 1, scatS: 0.5, scatD: 0.8, scatL: 0.6, laneCurve: 0.35, chaos: 0.7, chStr: 0.035, chK: 0.005, chK2: 0.075, chFade: 0.1, chSurge: 0.12, chYore: 0.07, chBox: 0.12, chRes: 0.02, fall: 0.0011, lateT: 0.05, misD: 2.5, misK: 1.0, pushLim: 0.18, dfFit: 0.97, dfLong: 0.15, dfShort: 0.02 };   // 14代目：pushLim＝手綱で前へ行ける所まで（いつもの位置から）・dfFit/dfLong/dfShort＝騎手モードの自分の馬のスタミナの減り（ctlDF）   // 12代目：fall＝落馬の起きやすさ（荒い馬ほど・1レースに0頭がふつう）・lateT＝荒い馬の出遅れをふやす・misD／misK＝騎手モードで脚質に合わない位置をとったときのスタミナの減り・いやがる強さ（0 で前と同じ）   // 11代目：chaos＝レースを予想しにくくする強さ（0 で前と同じ）。chK＝最後の伸びのばらつき・chFade＝急にばてる・chSurge＝急に伸びる・chYore＝直線でよれる・chBox＝前がふさがって出られない・chRes＝見えないスタミナの残り   // scatF＝位置のゆらぎ・scatS＝仕掛けのタイミング・scatD＝道中の上げ下げ・scatL＝内外   // scat＝同じ脚質でも馬ごとにバラバラに走る強さ（2026-12-24 7代目。0 にすると前と同じ）   // 2026-12-24 7代目：cls 0.04→0.055（バラバラに走るぶん運がふえたので、名馬の強さをもどす）   // jock＝騎手のうでが速さにきく強さ（2026-12-22 5代目）   // 2026-12-22 5代目：脚質の不公平を直す（tools/style-test.js）。fracK＝道中の位置の倍率（0.8 も試したが隊列が 7.7馬身に縮みすぎたので 1 のまま）・kick2＝差し/追込の最後の伸びを squeeze のあとにも足す（1.5）・windNige＝逃げ馬が先頭で受ける風（1.04→0.96：自分のペースで行ける）・nigeRush＝逃げ馬がハナをとりに行く速さ（1.022→1.012）   // 2026-12-21 4代目：cls＝強さ（重賞の実績）がレースの速さにきく強さ・minBirth＝レースに出られる生まれ年   // 2026-12-19 隊列：道中の長さの上限30m・おくれた馬がもどる力・バテたときの速さ 0.86→0.93・速さの差を0.55倍（その分 調子のぶれ cond 0.017→0.021）   // apt＝コース・馬場の適性の強さ（0 にすると前と同じ）
   // 9代目：騎手のうでの「上手さ」0〜1（64→0・98→1）
   const jq = sk => clamp((sk - 0.64) / 0.34, 0, 1);
   // 12代目：気性の荒さ 0（おとなしい・temper 70 以上）〜1（とても荒い・temper 30）。データの temper は大きいほどおとなしい
@@ -59,6 +59,8 @@
   const TEMPER = [{ min: 70, name: 'おとなしい', c: '#2f9e4a' }, { min: 60, name: 'ややおとなしい', c: '#7cbf3a' }, { min: 50, name: 'ふつう', c: '#c9a400' }, { min: 40, name: 'やや荒い', c: '#f08a24' }, { min: -99, name: '荒い', c: '#e0322e' }];
   const temperLv = h => { const t = (h.ab && h.ab.temper) || 60; for (let k = 0; k < TEMPER.length; k++) if (t >= TEMPER[k].min) return { lv: k, ...TEMPER[k] }; return { lv: 4, ...TEMPER[4] }; };
   // 9代目：その馬にいちばん合う仕掛けの場所（残り m）。脚質・スタミナ・距離の合いかたから（spurt-sweep で見た山に合わせた目安）
+  // 14代目：騎手モードで自分が乗る馬のスタミナの減り方の倍率（dz＝得意な距離から何こぶんずれているか。長いほうだけ重く）
+  function ctlDF(h, D) { const dz = (D - h.dist.c) / h.dist.w; return TUNE.dfFit + TUNE.dfLong * clamp(dz - 0.3, 0, 2) - TUNE.dfShort * clamp(-dz - 0.3, 0, 1); }
   function spIdeal(h, D) { const a = h.ab, base = { '逃げ': 900, '先行': 760, '差し': 800, '追込': 860 }[h.style] || 780;
     return Math.min(D * 0.5, base + (a.sta - 75) * 3 - Math.max(0, (D - h.dist.c) / h.dist.w) * 60); }   // 10代目：短い距離では早すぎないように（1200m なら残り 600m まで）
   const GOING = { '良': 1, '稍重': 0.992, '重': 0.981, '不良': 0.968 };
@@ -202,7 +204,7 @@
     //   何も押さないと、残り 300m くらいで馬が自分で動きだす（おそい）。ちょうどいい所で「仕掛け」を押すと、いちばん伸びる
     const CT = opts.ctl ? H[opts.ctl.i] : null, CIN = CT ? (opts.ctl.inputs || []).slice().sort((a, b) => a.s - b.s) : [];
     const GR = CT ? { whip: 6, start: 1, spurt: 0 } : null;   // 12代目：ガチャの装備はなくなった（opts.ctl.gear は見ない。いつも ムチ6回）
-    if (CT) { CT.spurtAt = 300; CT.ctl = { whipT: 0, whipN: 0, go: false, pushT: 0, pushN: 0, irr: 0, dull: 0, kakT: -1 }; }
+    if (CT) { CT.spurtAt = 300; CT.ctl = { whipT: 0, whipN: 0, go: false, pushT: 0, pushN: 0, irr: 0, dull: 0, kakT: -1, dF: ctlDF(CT.h, D) }; }
     const CEV = [], mood = [];   // 12代目：騎手モードの自分の馬のようす（いやがった・かかった）
     let step = 0, ci = 0;
     const order = H.slice();
@@ -214,7 +216,7 @@
         else if (q.k === 'push') {   // 12代目：手綱をしごく。少しだけ加速（かさならない・スタミナを使う）。追い出してよい所（その馬に合う仕掛けの所＋150m より後）なら、そこで仕掛ける
           C.pushT = 12; C.pushN++;
           if (!C.go && left > 60 && left <= spIdeal(CT.h, D) + 150) { C.go = true; CT.spurtAt = left; C.goS = step; }
-          else if (!C.go) CT.frac = clamp(CT.frac - 0.03, 0, 1); }   // 道中は少しだけ前へ（3回くらいなら いやがらない）
+          else if (!C.go) CT.frac = clamp(Math.max(Math.min(CT.frac, CT.frac0 - TUNE.pushLim), CT.frac - 0.03), 0, 1); }   // 道中は少しだけ前へ（3回くらいなら いやがらない）。14代目：手綱だけでは「いつもの位置−pushLim」より前へ行かない（前は押すたびに前へずれがたまって、スタミナがすぐなくなった）。控える/前への pos でそれより前にいるときは引きもどさない
         else if (q.k === 'pos') CT.frac = clamp(CT.frac + (q.v || 0) * 0.14, 0, 1);
         else if (q.k === 'lane') { CT.laneIn = clamp(CT.laneIn + (q.v || 0) * 1.3, 0.6, 9); CT.wantLane = clamp(CT.lane + (q.v || 0) * 1.6, 0.6, 12); CT.laneT = 12; }
         else if (q.k === 'whip' && C.whipN < GR.whip) { C.whipN++; C.whipT = 18; }
@@ -298,6 +300,7 @@
         else if (o === lead) drain *= o.h.style === '逃げ' ? TUNE.windNige : TUNE.wind;      // 先頭は風を受ける
         if (kak) drain *= 1.35;
         drain *= misM;   // 12代目：脚質に合わない位置・手綱をしごく
+        if (o.ctl) drain *= o.ctl.dF;   // 14代目：騎手モードの自分の馬だけ。得意な距離なら長くもつ・苦手な長い距離は早く減る（馬券モードの馬は前と同じ）
         if (whip) drain *= 0.93;   // ムチ：馬ががんばる（そのぶんのスタミナは少なめ）
         if (t - o.late < 4) drain *= 0.5;              // スタート直後はまだ楽
         o.E -= drain;
@@ -653,7 +656,7 @@
     },
   };
 
-  const KB = { VER: 10,   // 13代目：自分の馬の年齢・せん馬で結果が変わる（前の版の登録はもどす）
-     arai, temperLv, TEMPER, OWN, spIdeal, jq, rating, canRace, courseFit, aptScore, unpack, CLASSES, oddsSeed, oddsFrom, TUNE, WAKU_COLORS, makeCard, silkOf, DT, BODY, rng, COURSES, track, onCurve, runRace, computeOdds, betOdds, isHit, BET_TYPES, combos, marginText, baseSpeed, RET };
+  const KB = { VER: 11,   // 14代目：騎手モードのスタミナ（pushLim・ctlDF）で、自分で乗るレースの結果が変わる（前の版の騎手のレースはもどす）。13代目：自分の馬の年齢・せん馬で結果が変わる（前の版の登録はもどす）
+     arai, temperLv, TEMPER, OWN, spIdeal, ctlDF, jq, rating, canRace, courseFit, aptScore, unpack, CLASSES, oddsSeed, oddsFrom, TUNE, WAKU_COLORS, makeCard, silkOf, DT, BODY, rng, COURSES, track, onCurve, runRace, computeOdds, betOdds, isHit, BET_TYPES, combos, marginText, baseSpeed, RET };
   if (typeof module !== 'undefined') module.exports = KB; else root.KB = KB;
 })(this);
