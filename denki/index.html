@@ -181,6 +181,13 @@ textarea.code{font:12px/1.3 monospace;width:100%;height:54px;border:3px solid va
     <button class="btn small" data-go="title">もどる</button>
    </div>
    <div class="lstep" id="lhost">
+    <div class="lstep" id="lhost1">
+     <div><span class="lnum">1</span>この QR を ともだちに よみとってもらってね<br><small>（読むのは ともだちだけ！ 1回で つながるよ）</small></div>
+     <div class="qrbox"><canvas id="lhostqr1"></canvas></div>
+     <div class="sub">QR が つかえないときは ばんごう：<b id="lhostnum" style="font-size:34px;letter-spacing:4px">----</b></div>
+     <button class="btn small" id="lhostold">QR を 2かい よむ方法に する</button>
+    </div>
+    <div class="lstep" id="lhost2" style="display:flex">
     <div><span class="lnum">1</span>この QR を ともだちに よみとってもらってね</div>
     <div class="qrbox"><canvas id="lhostqr"></canvas></div>
     <textarea class="code" id="lhostcode" readonly></textarea>
@@ -189,6 +196,7 @@ textarea.code{font:12px/1.3 monospace;width:100%;height:54px;border:3px solid va
     <button class="btn blue small" id="lhostscan">📷 カメラで よみとる</button>
     <textarea class="code" id="lhostin" placeholder="カメラが つかえないときは、ともだちのコードを ここに ペースト"></textarea>
     <button class="btn small" id="lhostok">コードを つかう</button>
+    </div>
    </div>
    <div class="lstep" id="lguest">
     <div id="lg1" class="lstep" style="display:flex">
@@ -197,6 +205,9 @@ textarea.code{font:12px/1.3 monospace;width:100%;height:54px;border:3px solid va
      <p class="sub" style="font-size:13px">（スマホの ふつうのカメラアプリで QR を よんでも ひらくよ）</p>
      <textarea class="code" id="lguestin" placeholder="カメラが つかえないときは、ともだちのコードを ここに ペースト"></textarea>
      <button class="btn small" id="lguestok">コードを つかう</button>
+     <div class="sub" style="font-size:13px">または、ともだちの 4けたの ばんごう：</div>
+     <input class="txt" id="lguestnum" inputmode="numeric" maxlength="4" placeholder="4けたのばんごう" style="max-width:220px">
+     <button class="btn small green" id="lguestnumok">ばんごうで はいる</button>
     </div>
     <div id="lg2" class="lstep">
      <div><span class="lnum">2</span>この QR を ともだち（へやを作った人）に よみとってもらってね</div>
@@ -693,7 +704,7 @@ const RTDB_URL = "https://starfall-ranking-default-rtdb.asia-southeast1.firebase
 const FB_CONF = { apiKey: "AIzaSyBo5h7S82Ni6_oCBrmbkQsaZp-TVDSflMY", projectId: "starfall-ranking", databaseURL: RTDB_URL };
 const LOCAL_NET = QS.get("net") === "local";
 class FBRoom {
-  constructor(code) { this.ref = firebase.database().ref("chair/" + code); this.offs = []; }
+  constructor(code, root) { this.ref = firebase.database().ref((root || "chair") + "/" + code); this.offs = []; }
   set(k, v) { return this.ref.child(k).set(v); }
   onAll(cb) { const f = s => cb(s.val() || {}); this.ref.on("value", f, () => cb(null)); this.offs.push(() => this.ref.off("value", f)); }
   async all() { const s = await this.ref.get(); return s.val() || {}; }
@@ -702,8 +713,8 @@ class FBRoom {
   close() { this.offs.forEach(f => f()); this.offs = []; }
 }
 class LocalRoom {   // テスト用
-  constructor(code) {
-    this.data = {}; this.ls = []; this.bc = new BroadcastChannel("chair-room-" + code);
+  constructor(code, root) {
+    this.data = {}; this.ls = []; this.bc = new BroadcastChannel((root || "chair") + "-room-" + code);
     this.bc.onmessage = e => { const m = e.data; if (m.hello) { this.bc.postMessage({ dump: this.data }); return; } if (m.dump) { for (const k in m.dump) if (this.data[k] === undefined) this.put(k, m.dump[k]); return; } this.put(m.k, m.v); };
     this.bc.postMessage({ hello: 1 });
   }
@@ -835,6 +846,7 @@ function lClose() {
   clearInterval(L.hb); clearTimeout(L.timer);
   if (L.dc) { L.dc.onopen = L.dc.onmessage = L.dc.onclose = null; try { L.dc.close(); } catch (e) {} }
   if (L.pc) { L.pc.onconnectionstatechange = null; try { L.pc.close(); } catch (e) {} }
+  if (L.room) { try { L.room.remove(); } catch (e) {} try { L.room.close(); } catch (e) {} L.room = null; }
   L.pc = L.dc = null; L.connected = false; L.gotHi = false; L.queue = []; L.dropping = false;
   L.waiters.forEach(f => f()); L.waiters = [];
 }
@@ -867,20 +879,53 @@ function showCode(cv, ta, url) {   // QR は「1マスが ぴったり整数ピ�
   for (let y = 0; y < q.size; y++) for (let x = 0; x < q.size; x++) if (q.get(x, y)) g.fillRect((x + 4) * m, (y + 4) * m, m, m);
   $(ta).value = url; c.dataset.v = q.version;
 }
-function armTimeout() { clearTimeout(L.timer); L.timer = setTimeout(() => { if (!L.connected) lFail("じかんぎれ"); }, 25000); }
+function armTimeout(ms) { clearTimeout(L.timer); L.timer = setTimeout(() => { if (!L.connected) lFail("じかんぎれ"); }, ms || 25000); }
 function lFail(e) {
   console.warn("link fail", e); const tok = L.role; lClose();
   $("lfailwhy").textContent = typeof e === "string" ? "（" + e + "）" : "（" + (e && e.message || e) + "）";
   lShow("fail"); lStatus(""); show("local"); G.token++;
   $("modal").classList.remove("on");
 }
+const LINK_OFF = QS.get("link") === "off";   // テスト用：RTDB を つかわない（2かい読む方法を ためす）
+const linkRoom = code => LOCAL_NET ? new LocalRoom(code, "chairlink") : new FBRoom(code, "chairlink");
+const withTimeout = (p, ms) => Promise.race([p, new Promise((_, r) => setTimeout(() => r(new Error("timeout")), ms))]);
+function lShowHost(db) { $("lhost1").style.display = db ? "flex" : "none"; $("lhost2").style.display = db ? "none" : "flex"; }
 async function lHostStart() {
-  lClose(); L.role = "host"; lShow("host"); show("local"); lStatus("じゅんびちゅう…");
+  lClose(); L.role = "host"; lShow("host"); show("local"); lStatus("じゅんびちゅう…"); lShowHost(false);
   if (!L.reconnecting) L.first = rng() < .5 ? 0 : 1;
   try {
     const pc = newPC(); await pc.setLocalDescription(await pc.createOffer()); await waitGather(pc);
-    showCode("lhostqr", "lhostcode", location.origin + location.pathname + "#j=" + LK.sdpToCode(pc.localDescription.sdp));
-    $("lhostin").value = ""; lStatus("ともだちが よみとるのを まっているよ…");
+    const offerCode = LK.sdpToCode(pc.localDescription.sdp), base = location.origin + location.pathname;
+    // ① RTDB が つかえるなら：QR を ともだちが 1回よむだけ（へんじは RTDB で自動）
+    let viaDb = false;
+    if (!LINK_OFF) {
+      try {
+        await withTimeout(netReady(), 6000);
+        let room, num;
+        for (let t = 0; t < 5; t++) {   // あいている ばんごうを さがす
+          num = String(1000 + Math.floor(Math.random() * 9000)); room = linkRoom(num);
+          const ex = await withTimeout(room.all(), 5000);
+          if (!ex || !Object.keys(ex).length) break; room.close(); room = null;
+        }
+        if (!room) throw new Error("へやが いっぱい");
+        await withTimeout(room.set("off", offerCode), 5000);     // きょかが ないと ここで しっぱい → ②へ
+        room.dropOnLeave(); L.room = room;
+        room.onAll(d => { if (d && d.ans && L.pc && !L.pc.remoteDescription) { lStatus("つないでいるよ…"); lHostApply(d.ans); } });
+        showCode("lhostqr1", "lhostcode", base + "#r=" + num); $("lhostnum").textContent = num;
+        lShowHost(true); viaDb = true; lStatus("ともだちが よみとるのを まっているよ…");
+        armTimeout(90000);
+      } catch (e) { console.info("RTDB signaling not available → QR 2回方式", e && e.message); if (L.room) { try { L.room.close(); } catch (x) {} L.room = null; } }
+    }
+    if (!viaDb) { showCode("lhostqr", "lhostcode", base + "#j=" + offerCode); $("lhostin").value = ""; lShowHost(false); lStatus("ともだちに QR を よみとってもらってね"); }
+  } catch (e) { lFail(e); }
+}
+$("lhostold").onclick = () => { const code = $("lhostcode").value; /* RTDB の QR は 2かい方式の QR に 作りなおす */ lHostStart2(); };
+async function lHostStart2() {   // RTDB を つかわず 2かい読む方式に きりかえる
+  const keepFirst = L.first; lClose(); L.role = "host"; L.first = keepFirst; lShow("host"); lShowHost(false); lStatus("じゅんびちゅう…");
+  try {
+    const pc = newPC(); await pc.setLocalDescription(await pc.createOffer()); await waitGather(pc);
+    showCode("lhostqr", "lhostcode", location.origin + location.pathname + "#j=" + LK.sdpToCode(pc.localDescription.sdp)); $("lhostin").value = "";
+    lStatus("ともだちに QR を よみとってもらってね");
   } catch (e) { lFail(e); }
 }
 async function lHostApply(text) {
@@ -891,24 +936,44 @@ async function lHostApply(text) {
     lStatus("つないでいるよ…"); armTimeout();
   } catch (e) { lFail(e); }
 }
-async function lGuestApply(text) {
+// ともだち側：番号で はいる（RTDB で 自動で へんじ）
+function waitKey(room, key, ms) {
+  return new Promise((res, rej) => { const t = setTimeout(() => rej(new Error("へやが みつからない")), ms); room.onAll(d => { if (d && d[key] != null) { clearTimeout(t); res(d[key]); } }); });
+}
+async function lGuestRoom(num) {
+  let room = null;
   try {
-    const code = extractCode(text, "j"); lClose(); L.role = "guest";
+    lClose(); L.role = "guest"; lShow("guest"); $("lg1").style.display = "none"; $("lg2").style.display = "none"; show("local"); lStatus("へやを さがしているよ…");
+    await withTimeout(netReady(), 6000);
+    room = linkRoom(num); const off = await waitKey(room, "off", 6000);
+    await lGuestApply(off, room);
+  } catch (e) { if (room) try { room.close(); } catch (x) {} lFail(e); }
+}
+async function lGuestApply(text, room) {
+  try {
+    const code = extractCode(text, "j"); if (!room) lClose(); L.role = "guest";
     lShow("guest"); $("lg1").style.display = "none"; $("lg2").style.display = "none"; show("local"); lStatus("つなぐ じゅんびちゅう…");
     const pc = newPC();
     await pc.setRemoteDescription({ type: "offer", sdp: LK.codeToSdp(code, "offer") });
     await pc.setLocalDescription(await pc.createAnswer()); await waitGather(pc);
-    showCode("lguestqr", "lguestcode", location.origin + location.pathname + "#a=" + LK.sdpToCode(pc.localDescription.sdp));
+    const ac = LK.sdpToCode(pc.localDescription.sdp);
+    if (room) { await withTimeout(room.set("ans", ac), 5000); room.close(); lStatus("つないでいるよ…"); armTimeout(); return; }   // へんじは RTDB へ（QRは いらない）
+    showCode("lguestqr", "lguestcode", location.origin + location.pathname + "#a=" + ac);
     $("lg2").style.display = "flex"; lStatus("ともだちが よみとると つながるよ…"); armTimeout();
   } catch (e) { lFail(e); }
 }
-function lGuestMenu() { lClose(); L.role = "guest"; lShow("guest"); $("lg1").style.display = "flex"; $("lg2").style.display = "none"; $("lguestin").value = ""; lStatus(""); show("local"); }
+function lGuestMenu() { lClose(); L.role = "guest"; lShow("guest"); $("lg1").style.display = "flex"; $("lg2").style.display = "none"; $("lguestin").value = ""; $("lguestnum").value = ""; lStatus(""); show("local"); }
 $("lmake").onclick = () => { SND.unlock(); L.reconnecting = false; lHostStart(); };
 $("ljoin").onclick = () => { SND.unlock(); L.reconnecting = false; lGuestMenu(); };
 $("lhostok").onclick = () => lHostApply($("lhostin").value);
-$("lguestok").onclick = () => lGuestApply($("lguestin").value);
+$("lguestok").onclick = () => lGuestAny($("lguestin").value);
+$("lguestnumok").onclick = () => lGuestAny($("lguestnum").value);
+function lGuestAny(t) {   // QR・URL・番号・コード どれでも
+  t = (t || "").trim(); let m = t.match(/#r=(\d{4})/) || t.match(/^(\d{4})$/);
+  if (m) lGuestRoom(m[1]); else lGuestApply(t);
+}
 $("lhostscan").onclick = () => scanQR(t => lHostApply(t));
-$("lguestscan").onclick = () => scanQR(t => lGuestApply(t));
+$("lguestscan").onclick = () => scanQR(t => lGuestAny(t));
 const copyTxt = id => { const t = $(id); t.select(); try { navigator.clipboard.writeText(t.value); } catch (e) { document.execCommand("copy"); } lStatus("コピーしたよ！"); };
 $("lhostcopy").onclick = () => copyTxt("lhostcode");
 $("lguestcopy").onclick = () => copyTxt("lguestcode");
@@ -943,6 +1008,7 @@ const lsend = o => { try { if (L.dc && L.dc.readyState === "open") L.dc.send(JSO
 const myName = () => save.names[0] || "ともだち";
 function onLinkOpen() {
   clearTimeout(L.timer); L.connected = true; L.dropping = false; L.lastRx = Date.now(); stopScan();
+  if (L.room) { try { L.room.remove(); L.room.close(); } catch (e) {} L.room = null; }   // 受けわたし場所を かたづける
   clearInterval(L.hb);
   L.hb = setInterval(() => { lsend({ t: "ping" }); if (Date.now() - L.lastRx > 12000) onLinkDrop(); }, 2500);
   const resume = L.reconnecting && G.mode === "local" && G.st && !G.st.over;
@@ -1051,6 +1117,7 @@ document.addEventListener("visibilitychange", () => {});
     $("title").innerHTML = `<div class="panel"><h2>📡 わたしたよ！</h2><p>つなぐ じょうほうを、もとの画面に わたしたよ。<br><b>ゲームを ひらいていた ほうの画面に もどってね。</b><br>（この画面は とじてOK）</p></div>`;
     history.replaceState(null, "", location.pathname + location.search); return;
   }
+  if (h.startsWith("#r=")) { const num = h.slice(3, 7); history.replaceState(null, "", location.pathname + location.search); L.reconnecting = false; lGuestRoom(num); return; }
   if (h.startsWith("#j=")) { const code = h.slice(3); history.replaceState(null, "", location.pathname + location.search); L.reconnecting = false; lGuestApply(code); }
 })();
 if (QS.get("start")) { const m = QS.get("start"); if (m === "cpu") startGame("cpu", { level: +QS.get("lv") || 2 }); else if (m === "two") startGame("two", {}); }
