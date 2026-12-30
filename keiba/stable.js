@@ -173,52 +173,150 @@
   ST.JK = JK;
 
   // ===============================================================
-  //  🎰 騎手のガチャ（2026-12-28 11代目）
-  //   ・チケットは、騎手モードで「自分の馬主モードの馬」に乗って1着になったときだけ もらえる（2枚・G1 は 3枚）。コインでは買えない。本物のお金・広告はなし
-  //   ・1日 5回まで（日付で数える）・天井：SR が出ないまま 10回 → 次は SR が確定
-  //   ・何が出るかは、これまで回した回数（jk.pulls）で決まる（時計を変えても、やり直しても同じ）
-  //   ・中身はゲームの中で役に立つものだけ。強さは小さく（うで +1 くらいまで）。表の % は、下の GACHA.items の p をそのまま出す
+  //  🎰 ガチャ（2026-12-29 12代目：道具 → 馬に変えた）
+  //   ・出るのは「馬主モードの自分の馬」になる馬（データの馬から。名前・血統はセリ・牧場と同じ作り方＝母の名前の幼名）
+  //   ・レア度は強さの順位で：SSR（1〜30位）・SR（31〜300位）・R（301〜1500位）・N（それより下）
+  //   ・1日の上限なし・天井なし。かぶりなし：持っている馬・前にガチャで出た馬（jk.gHids）は出ない。
+  //     そのレア度の馬がいなくなったら、その分は残りのレア度に分ける（画面の % も変わる）
+  //   ・チケットは騎手モードで自分の馬に乗って1着のときだけ（2枚・G1 は3枚）。コイン・本物のお金では買えない
+  //   ・当たった馬は「とっておきリスト」に残る。入厩料（当たったときの値段の9割）をはらえば、いつでも自分の馬に（ユーザーの決め：2026-12-29）
+  //     → tools/stable-sim.js の「ガチャの馬」：自分で上手に乗っても、平均はマイナス（強い馬ほど チケットもたくさんもらえるので、ただにするとコインがふえ続ける）
+  //   ・結果はセーブごとのたね jk.gSalt と、回した回数 jk.pulls で決まる（やり直しても同じ）
   // ===============================================================
   const GACHA = {
-    DAY_MAX: 5, PITY: 10,
-    items: [
-      { id: 'feed',  r: 'N',  p: 35, icon: '🌾', name: '飼い葉',            say: '馬主モードの馬の疲れ −30（いちばん疲れている馬に）' },
-      { id: 'farm',  r: 'N',  p: 25, icon: '💌', name: '牧場の仲よし券',      say: '仲よしがいちばん高い牧場と、もっと仲よく（+10）' },
-      { id: 'note',  r: 'R',  p: 15, icon: '📒', name: '騎乗の研究ノート',    say: '騎手のうで +0.3（98まで）' },
-      { id: 'boot',  r: 'R',  p: 15, icon: '🥾', name: 'あぶみ「しずか」',    say: '装備：スタートのおくれ（出遅れ）が半分に' },
-      { id: 'whip',  r: 'SR', p: 6,  icon: '🧤', name: 'ムチ「はやて」',      say: '装備：ムチが 7回 使える・使っても効きが落ちにくい' },
-      { id: 'spurt', r: 'SR', p: 4,  icon: '⚡', name: '技「ロングスパート」', say: '装備：仕掛けたあとの伸び 少しアップ' },
-    ],
-    GEAR: ['boot', 'whip', 'spurt'],
-    // 1着のときのチケット（自分の馬に乗ったときだけ）
+    RAR: [{ r: 'SSR', from: 0, to: 30, p: 1.5 }, { r: 'SR', from: 30, to: 300, p: 8.5 }, { r: 'R', from: 300, to: 1500, p: 30 }, { r: 'N', from: 1500, to: 1e9, p: 60 }],
+    FEE: 0.9,
     ticketsFor: (pos, grade) => pos === 1 ? (grade === 'G1' ? 3 : 2) : 0,
-    // n 回目（0 から）の結果。pity＝SR なしで続いた回数
-    roll(n, pity) {
-      const R = rng(hs('gacha', n)), u = R() * 100;
-      let list = GACHA.items; if (pity >= GACHA.PITY - 1) list = list.filter(x => x.r === 'SR');   // 天井
-      const tot = list.reduce((a, x) => a + x.p, 0); let c = 0, w = u / 100 * tot;
-      for (const x of list) { c += x.p; if (w < c) return x; } return list[list.length - 1];
+    rarOf(rank) { for (const x of GACHA.RAR) if (rank < x.to) return x.r; return 'N'; },
+    fee: rank => r100(O.price(rank) * GACHA.FEE),
+    // セーブの形を今の版に（11代目の道具・天井・1日の回数は使わない。チケットはそのまま）
+    init(jk) { Object.assign(jk, Object.assign({ tickets: 0, pulls: 0, gLog: [], gHids: [], gSalt: 0, gKeep: [] }, jk));
+      if (!jk.gSalt) jk.gSalt = (hs(jk.name || '', jk.rides || 0, jk.pulls || 0, Date.now()) % 999983) + 1;
+      jk.gLog = (jk.gLog || []).filter(g => g && g.hid);   // 前の版の道具の記録は消す（中身の表が変わったため）
+      if (!Array.isArray(jk.gHids)) jk.gHids = [];
+      if (!Array.isArray(jk.gKeep)) jk.gKeep = [];
+      if (jk.gPend) { jk.gKeep.push(jk.gPend); jk.gPend = null; }   // 12代目のとちゅうの版の「保留」→ とっておきリストへ
+      return jk; },
+    // 出ない馬（持っている馬＋前に出た馬＝とっておきリストの馬もふくむ）
+    exclude(jk, own) { const ex = new Set(jk.gHids || []); for (const o of ((own && own.horses) || []).concat((own && own.stock) || [])) ex.add(o.hid); /* 13代目：引退馬・子馬（stock）も「持っている馬」 */ for (const k of jk.gKeep || []) ex.add(k.hid); return ex; },
+    // いまの %（レア度ごと・のこりの頭数）
+    rates(data, ex) {
+      KB.unpack(data); const N = data.ranked.length;
+      const L = GACHA.RAR.map(x => { const ids = []; for (let k = x.from; k < Math.min(x.to, N); k++) if (!ex.has(data.ranked[k].id)) ids.push(k); return { ...x, ids, left: ids.length }; });
+      const tot = L.reduce((a, x) => a + (x.left ? x.p : 0), 0);
+      L.forEach(x => { x.pct = x.left && tot ? 100 * x.p / tot : 0; });
+      return L;
     },
-    init: jk => Object.assign(jk, Object.assign({ tickets: 0, pulls: 0, pity: 0, gDay: '', gToday: 0, gear: {}, gLog: [] }, jk)),
-    left(jk, today) { GACHA.init(jk); return jk.gDay === today ? Math.max(0, GACHA.DAY_MAX - jk.gToday) : GACHA.DAY_MAX; },
-    // 1回まわす。ゲームのセーブ（S）を直接書きかえる。apply＝馬主の馬や牧場に効くもの（index.html がわたす）
-    pull(jk, today, apply) {
+    roll(data, jk, ex) {
+      const L = GACHA.rates(data, ex).filter(x => x.left), R = rng(hs('gacha2', jk.gSalt, jk.pulls));
+      if (!L.length) return null;
+      let u = R() * 100, x = L[L.length - 1]; for (const y of L) { if (u < y.pct) { x = y; break; } u -= y.pct; }
+      const rank = x.ids[Math.floor(R() * x.ids.length)];
+      return { rank, hid: data.ranked[rank].id, r: x.r };
+    },
+    // 1回まわす：チケット1枚 → 当たった馬は「とっておきリスト」jk.gKeep に入る（セーブに残る）。入厩料は当たったときに決めたまま（あとで高くならない）
+    pull(data, jk, own) {
       GACHA.init(jk);
-      if (jk.tickets <= 0 || GACHA.left(jk, today) <= 0) return null;
-      if (jk.gDay !== today) { jk.gDay = today; jk.gToday = 0; }
-      const it = GACHA.roll(jk.pulls, jk.pity);
-      jk.pulls++; jk.gToday++; jk.tickets--; jk.pity = it.r === 'SR' ? 0 : jk.pity + 1;
-      let note = '';
-      if (GACHA.GEAR.includes(it.id)) { if (jk.gear[it.id]) { note = 'もう持っているので、かわりに 🌾 飼い葉 2こ'; if (apply) { apply('feed'); apply('feed'); } } else jk.gear[it.id] = 1; }
-      else if (it.id === 'note') jk.skill = Math.min(98, +(jk.skill + 0.3).toFixed(2));
-      else if (apply) note = apply(it.id) || '';
-      jk.gLog.unshift({ n: jk.pulls, id: it.id, note }); jk.gLog = jk.gLog.slice(0, 20);
-      return { it, note };
+      if (jk.tickets <= 0) return null;
+      const x = GACHA.roll(data, jk, GACHA.exclude(jk, own)); if (!x) return null;
+      jk.pulls++; jk.tickets--; jk.gHids.push(x.hid);
+      const K = { hid: x.hid, rank: x.rank, r: x.r, fee: GACHA.fee(x.rank), n: jk.pulls };
+      jk.gKeep.unshift(K); jk.gLog.unshift({ n: K.n, hid: K.hid, r: K.r }); jk.gLog = jk.gLog.slice(0, 20);
+      return K;
     },
-    // レースにわたす装備の効き（engine.js の opts.ctl.gear）。出走したときに pending にしまう（とちゅうで変わらない）
-    gearOf: jk => { const g = (jk && jk.gear) || {}; return { whip: g.whip ? 7 : 6, start: g.boot ? 0.5 : 1, spurt: g.spurt ? 0.004 : 0 }; },
+    // 入厩（とっておきリストの馬に、入厩料をはらって自分の馬に）。index.html がお金と頭数を調べてから呼ぶ。いつでもOK
+    accept(data, jk, own, no, hid) {
+      GACHA.init(jk); const k = jk.gKeep.findIndex(x => x.hid === hid); if (k < 0) return null;
+      const P = jk.gKeep[k], o = ST.newHorse(data, P.hid, P.rank, P.fee, no, { gacha: P.r });
+      own.horses.push(o); jk.gKeep.splice(k, 1);
+      return o;
+    },
+    gearOf: () => ({}),   // 前の版の呼び出しのため（装備はもうない）
   };
   ST.GACHA = GACHA;
+
+  // ===============================================================
+  //  🌾 13代目：引退・生産（配合して子馬）・せん馬
+  //   ・現役は7頭まで（KB.OWN.MAX_HORSES）。引退した馬・生まれた子馬は own.stock（何頭でも）
+  //   ・引退の道：牡馬＝種牡馬（成績がよい馬だけ）・牝馬＝繁殖牝馬・みんな＝乗馬／功労馬（成績がよい馬）
+  //   ・生産：繁殖牝馬 × 種牡馬（自分の種牡馬 か 外の種牡馬）→ 子馬。強さは両親の強さ＋血統（両親の父）＋ゆらぎ。平均へ少しもどる
+  //   ・お金：配合の費用（育成費）は「生まれる子の値段の期待値」くらい（買うのと同じくらい）。外の種牡馬は種付け料も
+  //     → 種牡馬・繁殖牝馬は毎週お金をくれない（週をとばすだけでもうかる穴をふさぐ）。tools/stable-sim.js で平均マイナスを確かめる
+  //   ・同じセーブ（own.salt）・同じ両親・同じ週なら、同じ子馬（やり直しても同じ）
+  // ===============================================================
+  const BR = {
+    DEBUT_W: 24,                 // 配合してから デビューできるまでの週（生まれて、育って、2歳になるまでを ちぢめた）
+    COST_K: 0.95,                // 育成費＝子の値段の期待値 × 0.95
+    OUT_K: 0.06,                 // 外の種牡馬の種付け料＝その馬の値段 × 0.06
+    OWN_STUD: 300,               // 自分の種牡馬の種付けの手間
+    GELD_COST: 500,              // せん馬にする費用
+    REG: 0.6, SIG: 5.5,          // 子の強さ：平均 + 0.6×(両親の平均 − 平均) ＋ 血統 ＋ ゆらぎ（標準偏差 5.5）
+    ROLE: { stud: '種牡馬', mare: '繁殖牝馬', pony: '乗馬', kourou: '功労馬', young: '子馬' },
+    stats(data) { KB.unpack(data); if (data._brs) return data._brs; const rk = data.ranked, m = {}; const ks = ['spd', 'sta', 'kick', 'early', 'power', 'temper', 'guts'];
+      ks.forEach(k => m[k] = rk.reduce((a, h) => a + h.ab[k], 0) / rk.length);
+      return (data._brs = { rt: rk.reduce((a, h) => a + h.power0, 0) / rk.length, ab: m, max: rk[0].power0, ks }); },
+    // 引退したあとの道（年齢と成績で決まる）。o＝自分の馬（現役か、引退の道をえらぶ前）
+    roles(data, o, no) {
+      const h = O.base(data, o), sex = h && h.sex, age = O.age(o, no), out = [];
+      const good = (o.wins || 0) >= 3 || (o.top || o.cls || 0) >= 3, star = (o.wins || 0) >= 5 || (o.top || 0) >= 4;
+      if (sex === '牡' && !o.geld) out.push({ r: 'stud', ok: good && age <= 12, why: good ? (age > 12 ? '年をとりすぎ' : '') : '3勝以上か、オープンまで上がった馬だけ' });
+      if (sex === '牝') out.push({ r: 'mare', ok: age <= 12, why: age > 12 ? '年をとりすぎ' : '' });
+      out.push({ r: 'kourou', ok: star, why: star ? '' : '5勝以上か、G3 まで上がった馬だけ' });
+      out.push({ r: 'pony', ok: true, why: '' });
+      return out;
+    },
+    // せん馬にできるか：気性が荒い（やや荒い・荒い）牡馬だけ。登録・出走中はだめ（index.html で見る）
+    canGeld(data, o) { const h = O.base(data, o); return !!h && h.sex === '牡' && !o.geld && !o.foal_unborn && KB.temperLv(h).lv >= 3; },
+    // 自分の馬のもとの強さ（調教の上がりは子にうつらない）
+    rtOf(data, o) { const h = O.base(data, o); return h ? KB.rating(h) : 60; },
+    // 外の種牡馬（5週ごとに入れかわる）：データの牡馬から強い順に 6頭（上位 1500 の中から）
+    outStuds(data, P) {
+      KB.unpack(data); const rk = data.ranked, R = rng(hs(P, 'stud')), out = [], seen = new Set();
+      const band = [[0, 60], [60, 300], [60, 300], [300, 1500], [300, 1500], [300, 1500]];
+      for (const [a, b] of band) for (let t = 0; t < 40; t++) { const k = a + Math.floor(R() * (b - a)), h = rk[k]; if (h.sex === '牡' && !seen.has(h.id)) { seen.add(h.id); out.push({ id: h.id, rank: k, name: h.name, sireName: h.sireName, fee: r100(O.price(k) * BR.OUT_K) }); break; } }
+      return out;
+    },
+    // 両親（ふつうの馬の形 h）から子馬を作る。R＝乱数
+    _foal(data, S, D, R, ser) {
+      const st = BR.stats(data), by = n => n && (data._byName || (data._byName = new Map(data.horses.map(h => [h.name, h])))).get(n);
+      const gs = by(S.sireName), gd = by(D.sireName || D.damsireName);   // 血統：父の父・母の父
+      const blood = 0.08 * ((gs ? KB.rating(gs) : st.rt) - st.rt) + 0.06 * ((gd ? KB.rating(gd) : st.rt) - st.rt);
+      const mid = (KB.rating(S) + KB.rating(D)) / 2, z = R.n();
+      const rt = clamp(st.rt + BR.REG * (mid - st.rt) + blood + z * BR.SIG, 50, st.max);
+      const ab = {}; for (const k of st.ks) { const pm = (S.ab[k] + D.ab[k]) / 2; ab[k] = Math.round(clamp(st.ab[k] + BR.REG * (pm - st.ab[k]) + (k === 'temper' ? 0 : z * 3.5) + R.n() * 5, 25, 105)); }
+      const sex = R() < 0.5 ? '牡' : '牝';
+      const sty = ['逃げ', '先行', '差し', '追込'], pS = R() < 0.5 ? S.style : D.style, si = sty.indexOf(pS), sr = R();
+      const style = sty[clamp(si + (sr < 0.15 ? -1 : sr > 0.85 ? 1 : 0), 0, 3)] || '先行';
+      const dc = Math.round(((S.dist.c + D.dist.c) / 2 + R.n() * 200) / 100) * 100, dw = Math.round((S.dist.w + D.dist.w) / 2);
+      const dirtP = ((S.dirt > S.turf ? 1 : 0) + (D.dirt > D.turf ? 1 : 0)) / 2, dirt = R() < 0.1 + dirtP * 0.8;
+      return { id: 'f_' + ser, name: null, sex, birth: null, sireName: S.name, damName: D.name, damsireName: D.sireName || null,
+        ab, dist: { c: clamp(dc, 1000, 3600), w: clamp(dw, 300, 900) }, distSrc: '血統', style, turf: dirt ? 0.95 : 1, dirt: dirt ? 1 : 0.94, styleSrc: 0, apt: null,
+        g1: [], sl: 0, color: R() < 0.5 ? (S.color || null) : (D.color || null), est: true, rt: +rt.toFixed(1), power0: +rt.toFixed(1) };
+    },
+    // 生まれる子の値段の期待値（ゆらぎを 200回ためして値段を平均。値段は上の方で急に上がるので、平均の強さの値段では安すぎる）
+    expPrice(data, S, D) {
+      const R = rng(hs('exp', S.name, D.name)); let sum = 0; const n = 200;
+      for (let k = 0; k < n; k++) { const f = BR._foal(data, S, D, R, 'x'); sum += O.price(O.rankOf(data, f.rt)); }
+      return sum / n;
+    },
+    // 配合の費用：育成費（子の値段の期待値×0.95）＋種付け料（外の種牡馬だけ・自分の種牡馬は手間代だけ）
+    cost(data, S, D, outFee) { const raise = r100(BR.expPrice(data, S, D) * BR.COST_K); return { raise, stud: outFee != null ? outFee : BR.OWN_STUD, total: raise + (outFee != null ? outFee : BR.OWN_STUD) }; },
+    // 配合する：mare＝自分の繁殖牝馬（stock の o）・sire＝自分の種牡馬の o か、外の種牡馬 {id} 。子馬 o を返す（stock に入れるのは index.html）
+    breed(data, own, mare, sire, no, paid) {
+      if (!own.salt) own.salt = (hs(no, Date.now(), (own.stock || []).length) % 999983) + 1;
+      const D = O.horse(data, mare), S = sire.hid ? O.horse(data, sire) : data.horses.find(h => h.id === sire.id);
+      // 調教の上がり・おとろえは子にうつさない：もとの強さで
+      const Db = { ...O.base(data, mare), name: O.name(data, mare) }, Sb = sire.hid ? { ...O.base(data, sire), name: O.name(data, sire) } : S;
+      const ser = hs(own.salt, mare.hid, Sb.id, no).toString(36), R = rng(hs(own.salt, mare.hid, Sb.id, no, 'foal'));
+      const f = BR._foal(data, Sb, Db, R, ser), rank = O.rankOf(data, f.rt);
+      const due = no + BR.DEBUT_W;
+      const o = ST.newHorse(data, f.id, rank, paid, no, { foal: f, year: O.year(due) - 2, due, role: 'young', bred: 1 });
+      mare.lastBreedY = O.year(no); mare.kids = (mare.kids || 0) + 1; if (sire.hid) sire.kids = (sire.kids || 0) + 1;
+      return o;
+    },
+    canBreed(o, no) { return o.role === 'mare' && o.lastBreedY !== O.year(no); },   // 繁殖牝馬は1年に1回
+  };
+  ST.BR = BR;
 
   if (typeof module !== 'undefined') module.exports = ST; else root.ST = ST;
 })(this);

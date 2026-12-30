@@ -133,20 +133,70 @@
   .stars { color:var(--acc); letter-spacing:-1px; } .fbar { height:6px; background:#0d1a12; border-radius:3px; overflow:hidden; margin:3px 0; } .fbar i { display:block; height:100%; background:#ff7ab0; }
   /* 10代目：騎手モードの操作ボタン（横のスマホで親指がとどく所） */
   #jkPad { display:none; }
+  /* 13代目：場所の絵（SVG と CSS だけ・外の画像なし）。ボタンは絵の下のカードに残す */
+  .scene { position:relative; border-radius:16px; overflow:hidden; margin:6px auto 8px; box-shadow:0 3px 0 #0002; max-width:760px; } #oBarn.scene { max-width:none; }
+  .scene svg.bg { display:block; width:100%; height:auto; }
+  .scene .lbl { position:absolute; left:10px; top:8px; background:#000a; color:#fff; font-weight:800; font-size:13px; padding:3px 10px; border-radius:999px; pointer-events:none; }
+  .scene .lbl small { font-weight:400; opacity:.85; margin-left:6px; }
+  .barn { display:flex; gap:0; padding:44px 6px 0; background:linear-gradient(#5a3a22, #3e2714 60%, #8b6a45 60%, #a7865c); min-height:170px; overflow-x:auto; }
+  .stall { flex:1 0 96px; max-width:150px; position:relative; height:150px; border-left:6px solid #2c1a0c; background:radial-gradient(ellipse at 50% 12%, #ffe3a866, transparent 60%), linear-gradient(#7a5634, #a07a4e); cursor:pointer; touch-action:manipulation; }
+  .stall:last-child { border-right:6px solid #2c1a0c; }
+  .stall .door { position:absolute; left:0; right:0; bottom:0; height:62px; background:repeating-linear-gradient(90deg,#9a6b3c 0 14px,#875a30 14px 16px); border-top:6px solid #5b3a1c; z-index:2; }
+  .stall .door::after { content:''; position:absolute; left:8%; right:8%; top:22px; height:5px; background:#5b3a1c; transform:rotate(-12deg); }
+  .stall .plate { position:absolute; left:50%; bottom:20px; transform:translateX(-50%); z-index:3; background:#fff8e6; color:#3a2410; font-size:10px; font-weight:800; padding:1px 6px; border-radius:4px; white-space:nowrap; max-width:92%; overflow:hidden; text-overflow:ellipsis; border:1px solid #5b3a1c; }
+  .stall .hz { position:absolute; left:2%; width:96%; bottom:26px; z-index:1; filter:drop-shadow(0 2px 2px #0006); }
+  .stall.empty .hz { display:none; } .stall.empty::before { content:'空き'; position:absolute; left:0; right:0; top:46px; text-align:center; color:#ffffff55; font-size:12px; }
+  .stall .lamp { position:absolute; top:6px; left:50%; width:22px; height:10px; margin-left:-11px; border-radius:0 0 12px 12px; background:#ffd27a; box-shadow:0 6px 22px 10px #ffcf6a55; }
+  .stall.ent { outline:3px solid #ffd21a; outline-offset:-3px; }
+  .hsv .tl { transform-origin:24px 34px; } .hsv .hd { transform-origin:84px 36px; } .hsv .bd { transform-origin:60px 70px; }
+  @keyframes tlSway { 0%,100% { transform:rotate(-6deg); } 50% { transform:rotate(8deg); } }
+  @keyframes hdNod { 0%,100% { transform:rotate(0); } 50% { transform:rotate(5deg); } }
+  @keyframes hdToss { 0%,100% { transform:rotate(0); } 20% { transform:rotate(-16deg); } 35% { transform:rotate(6deg); } 50% { transform:rotate(-10deg); } }
+  @keyframes bdJig { 0%,100% { transform:translateY(0); } 25% { transform:translateY(-3px); } 50% { transform:translateY(0); } 75% { transform:translateY(-2px) translateX(1px); } }
+  @keyframes hdLow { 0%,100% { transform:rotate(16deg); } 50% { transform:rotate(19deg); } }
+  @keyframes hdGraze { 0%,100% { transform:rotate(30deg); } 45% { transform:rotate(34deg); } 60% { transform:rotate(8deg); } 75% { transform:rotate(30deg); } }
+  @keyframes bdBob { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-1.5px); } }
+  @keyframes walkX { from { transform:translateX(-30%); } to { transform:translateX(130%); } }
+  .m-calm .tl { animation:tlSway 3.2s ease-in-out infinite; } .m-calm .hd { animation:hdNod 5s ease-in-out infinite; }
+  .m-good .tl { animation:tlSway 1.4s ease-in-out infinite; } .m-good .hd { animation:hdNod 2.2s ease-in-out infinite; } .m-good .bd { animation:bdBob 1.1s ease-in-out infinite; }
+  .m-arai .tl { animation:tlSway .7s ease-in-out infinite; } .m-arai .hd { animation:hdToss 1.3s ease-in-out infinite; } .m-arai .bd { animation:bdJig .6s linear infinite; }
+  .m-tired .tl { animation:tlSway 6s ease-in-out infinite; } .m-tired .hd { animation:hdLow 4s ease-in-out infinite; }
+  .m-graze .tl { animation:tlSway 2.6s ease-in-out infinite; } .m-graze .hd { animation:hdGraze 7s ease-in-out infinite; }
+  .walker { position:absolute; left:0; bottom:10%; width:18%; animation:walkX 16s linear infinite; }
+  @keyframes hlFlash { 0%,60% { box-shadow:0 0 0 4px #ffd21a; } 100% { box-shadow:0 3px 0 #b9d6c2; } } .ocard.hl { animation:hlFlash 1.6s ease-out; }
+  .fscene { margin:-9px -10px 6px; border-radius:12px 12px 0 0; overflow:hidden; } .fscene svg { display:block; width:100%; height:auto; }
+  #jockey { background:linear-gradient(#efe6d8, #eaf8ff 260px); }
+  @media (prefers-reduced-motion: reduce) { .scene *, .fscene * { animation:none !important; } }
+  @media (max-height:430px) { .barn { padding-top:36px; min-height:0; } .stall { height:118px; } .stall .door { height:48px; } .scene:not(#oBarn) { max-width:560px; } }
+  /* 13代目：ふる・かたむける の0点合わせ */
+  #tiltCal { display:none; position:absolute; left:50%; top:calc(env(safe-area-inset-top) + 64px); transform:translateX(-50%); z-index:30; background:#103a8ccc; color:#fff; border:3px solid #ffd21a; border-radius:16px; padding:12px 18px; text-align:center; max-width:86vw; cursor:pointer; touch-action:manipulation; }
+  #tiltCal b { display:block; font-size:18px; } #tiltCal span { display:block; font-size:12px; opacity:.85; margin-top:4px; }
+  #race.jk.tiltc #tiltCal { display:block; }
+  #tiltInd { display:none; position:absolute; right:calc(env(safe-area-inset-right) + 31px); bottom:calc(env(safe-area-inset-bottom) + 122px); z-index:7; width:54px; height:54px; border-radius:50%; border:2px solid #ffffff90; background:#0007; pointer-events:none; }
+  #tiltInd i { position:absolute; left:50%; top:50%; width:14px; height:14px; margin:-7px; border-radius:50%; background:#ffd21a; }
+  #race.jk.tilt:not(.pre):not(.photo):not(.tiltc) #tiltInd { display:block; }
   #race.jk:not(.pre):not(.photo) #jkPad { display:block; } #race.jk #mini { display:none; }
-  #race.jk #pbar { left:calc(env(safe-area-inset-left) + 170px); width:calc(100% - 390px); bottom:calc(env(safe-area-inset-bottom) + 8px); height:56px; }
-  #race.jk #hBtns { right:auto; left:calc(env(safe-area-inset-left) + 8px); bottom:calc(env(safe-area-inset-bottom) + 122px); } #race.jk #bSkip, #race.jk #bSpd, #race.jk #bBetsT { display:none; }
-  #jkPad .jl, #jkPad .jr { position:absolute; bottom:calc(env(safe-area-inset-bottom) + 10px); display:grid; gap:6px; z-index:6; touch-action:manipulation; user-select:none; -webkit-user-select:none; }
-  #jkPad .jl { left:calc(env(safe-area-inset-left) + 8px); grid-template-columns:repeat(2, 74px); }
-  #jkPad .jr { right:calc(env(safe-area-inset-right) + 8px); grid-template-columns:86px 110px; align-items:end; }
-  #jkPad button { padding:12px 4px; font-size:14px; font-weight:800; border-radius:14px; background:#000b; color:#fff; border:2px solid #ffffff55; }
-  #jkPad button:active { transform:scale(.94); } #jkPad button:disabled { opacity:.35; }
-  #jkGo { grid-row:span 2; height:110px; font-size:18px !important; background:linear-gradient(160deg,#ff6a2a,#d0251a) !important; }
-  #jkGo.on { background:#5a2a1a !important; } #jkWhip { height:52px; }
-  #jkGauge { grid-column:1; height:52px; border-radius:12px; background:#000b; position:relative; overflow:hidden; border:2px solid #ffffff55; }
-  #jkGauge i { position:absolute; left:0; bottom:0; top:0; width:100%; background:linear-gradient(90deg,#29a35a,#ffd21a); transform-origin:left; }
-  #jkGauge span { position:relative; display:block; text-align:center; font-size:11px; line-height:14px; padding-top:9px; white-space:pre-line; font-weight:800; text-shadow:0 1px 2px #000; }
-  @media (max-height:430px) { #jkPad .jl { grid-template-columns:repeat(2, 64px); } #jkPad button { padding:9px 3px; font-size:12px; } #jkGo { height:92px; } #jkWhip, #jkGauge { height:43px; } }
+  #race.jk #pbar { left:calc(env(safe-area-inset-left) + 196px); width:calc(100% - 320px); bottom:calc(env(safe-area-inset-bottom) + 84px); height:48px; z-index:6; }
+  #race.jk #hBtns { right:auto; left:calc(env(safe-area-inset-left) + 8px); bottom:calc(env(safe-area-inset-bottom) + 122px); z-index:7; } #race.jk #bSkip, #race.jk #bSpd, #race.jk #bBetsT, #race.jk #hShot { display:none; }
+  /* 12代目：騎手モードの操作（字なし・マークだけ・大きく）。左手＝ムチ・控える、右手＝手綱。画面の左右をタップ＝左へ・右へ。まん中の下＝見る向き（おしているあいだ） */
+  #jkPad .jz { position:absolute; top:calc(env(safe-area-inset-top) + 70px); bottom:0; width:50%; z-index:5; touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
+  #jkPad .jz.L { left:0; } #jkPad .jz.R { right:0; }
+  #jkPad .jz b { position:absolute; top:42%; font-size:34px; opacity:.28; color:#fff; text-shadow:0 2px 6px #000; pointer-events:none; } #jkPad .jz.L b { left:14px; } #jkPad .jz.R b { right:14px; }
+  #jkPad .jz.flash b { opacity:.85; }
+  #jkPad .jl, #jkPad .jr, #jkPad .je { position:absolute; bottom:calc(env(safe-area-inset-bottom) + 12px); display:flex; gap:10px; align-items:flex-end; z-index:6; touch-action:manipulation; user-select:none; -webkit-user-select:none; }
+  #jkPad .jl { left:calc(env(safe-area-inset-left) + 10px); } #jkPad .jr { right:calc(env(safe-area-inset-right) + 10px); }
+  #jkPad .je { left:50%; transform:translateX(-50%); gap:8px; }
+  #jkPad button { width:96px; height:96px; padding:0; border-radius:50%; background:#000a; color:#fff; border:3px solid #ffffff70; display:flex; align-items:center; justify-content:center; position:relative; }
+  #jkPad button svg { width:62%; height:62%; pointer-events:none; } #jkPad button.s { width:70px; height:70px; } #jkPad .je button { width:60px; height:60px; border-radius:16px; }
+  #jkPad button:active, #jkPad button.dn { transform:scale(.92); background:#ffffff40; } #jkPad button:disabled { opacity:.3; }
+  #jkWhip { background:radial-gradient(circle at 40% 35%,#ff7a3a,#b8240f) !important; } #jkRein { background:radial-gradient(circle at 40% 35%,#3a9bff,#1446b8) !important; }
+  #jkWhip.on, #jkRein.on { box-shadow:0 0 0 4px #ffd21a; }
+  #jkG { position:absolute; top:calc(env(safe-area-inset-top) + 40px); left:50%; transform:translateX(-50%); z-index:6; display:flex; gap:10px; background:#000a; border-radius:14px; padding:6px 12px; pointer-events:none; align-items:center; }
+  #jkG .g { display:flex; align-items:center; gap:5px; font-size:18px; } #jkG .b { width:84px; height:12px; border-radius:6px; background:#ffffff30; overflow:hidden; } #jkG .b i { display:block; height:100%; width:100%; transform-origin:left; }
+  #jkG .st i { background:linear-gradient(90deg,#e0322e,#ffd21a 40%,#29a35a); } #jkG .sp i { background:linear-gradient(90deg,#36b6e0,#e94b8a); }
+  #jkG .wp { display:flex; gap:2px; } #jkG .wp s { width:7px; height:16px; border-radius:3px; background:#ff7a3a; text-decoration:none; } #jkG .wp s.u { background:#ffffff30; }
+  #jkG .n { font-size:12px; font-weight:800; color:#fff; min-width:44px; } #jkMood { font-size:22px; min-width:26px; text-align:center; }
+  @media (max-height:430px) { #jkPad button { width:80px; height:80px; } #jkPad button.s { width:60px; height:60px; } #jkPad .je button { width:50px; height:50px; } #jkG .b { width:60px; } }
   .entry { background:#3a1f5c; border-radius:8px; padding:4px 6px; margin-top:5px; }
   .opt { display:block; width:100%; text-align:left; margin-top:5px; font-size:12px; }
   tr.own td { background:#2b2410; } .ownb { background:#ff7a00; color:#fff; font-size:10px; font-weight:800; border-radius:4px; padding:0 4px; margin-left:4px; }
@@ -456,10 +506,12 @@
 <!-- ============ ④ 馬主モード ============ -->
 <div id="owner" class="scr">
   <div class="ohead"><button id="bOBack">← もどる</button><span class="coinb">コイン <span class="coins" id="oCoins">0</span>・馬主の第<b id="oNo"></b>週（ゲームの中は <b id="oYear"></b>年）</span></div>
-  <p class="note" style="margin:0">馬はゲームの中のコインで買います（本物のお金は使えません）。能力はゲームの推定です。馬主モードのレースは、馬券の「今週のレース」とは別です：登録 →「🏁 出走する！」→ 結果と賞金、で1週すすみます。調教は1週に1頭1回。</p>
+  <p class="note" style="margin:0">馬はゲームの中のコインで買います（本物のお金は使えません）。能力はゲームの推定です。馬主モードのレースは、馬券の「今週のレース」とは別です：登録 →「🏁 出走する！」→ 結果と賞金、で1週すすみます。調教は1週に1頭1回。現役は7頭まで。6歳からおとろえて、30戦か8歳で引退します。引退した馬は自分の牧場で種牡馬・繁殖牝馬などになり、配合すると子馬が生まれます。</p>
   <div class="row" id="oRun" style="margin:6px 0;gap:8px;align-items:center;flex-wrap:wrap"></div>
-  <h3>🐴 自分の馬（3頭まで）</h3><div class="ogrid" id="oMine"></div>
-  <h3>🔨 セリ（5週ごとに新しい馬。入札して、ほかの買い手と競る）</h3><p class="note" style="margin:0 0 4px">A〜E は見た目の評価（当たらないこともあります）。強さの順位は買うまでわかりません。一度おりた馬は、その回はもう買えません。</p><div class="ogrid" id="oMarket"></div>
+  <div id="oBarn" class="scene"></div>
+  <h3>🐴 現役の馬（7頭まで）</h3><div class="ogrid" id="oMine"></div><div id="oKeep" class="ocard" style="margin-top:8px"></div>
+  <h3>🌾 自分の牧場（引退した馬・子馬。何頭でも）</h3><p class="note" style="margin:0 0 4px">引退した馬は、ここで道をえらびます（種牡馬・繁殖牝馬・功労馬・乗馬）。繁殖牝馬と種牡馬で配合すると子馬が生まれ、24週でデビューできます。子の強さは両親の強さと血統で決まり、ゆらぎもあります。</p><div id="oPast" class="scene"></div><div class="ogrid" id="oStock"></div>
+  <h3>🔨 セリ（5週ごとに新しい馬。入札して、ほかの買い手と競る）</h3><p class="note" style="margin:0 0 4px">A〜E は見た目の評価（当たらないこともあります）。強さの順位は買うまでわかりません。一度おりた馬は、その回はもう買えません。</p><div id="oAucS" class="scene"></div><div class="ogrid" id="oMarket"></div>
   <h3>🏡 牧場へ行く（庭先取引・牧場の名前は架空です）</h3><p class="note" style="margin:0 0 4px">大きくて環境・財力のある牧場ほど、強い馬が出やすい（でも高い）。何度も買う・行く・そこの馬が勝つと仲よくなって、いい馬を見せて・売ってくれる。値引きもしてくれます。</p><div class="ogrid" id="oFarm"></div>
   <h3>🏆 殿堂（引退した馬）</h3><div id="oHall" class="note"></div>
 </div>
@@ -467,11 +519,13 @@
 <!-- ============ ⑤ 騎手モード（10代目） ============ -->
 <div id="jockey" class="scr">
   <div class="ohead"><button id="bJBack">← もどる</button><span class="coinb">コイン <span class="coins" id="jCoins">0</span>・騎手の第<b id="jWeek"></b>週</span></div>
-  <p class="note" style="margin:0">自分が騎手になって、たのまれた馬に乗ります。レース中は 右下の「🔥 仕掛け」「ムチ」、左下の「内・外・前へ・控える」で操作。何も押さないと、残り300mで馬が自分で動きだします（おそい）。人気より上の着順に来ると評判が上がって、いい馬・大きいレースの依頼が来ます。騎乗料はゲームの中のコインです。</p>
+  <p class="note" style="margin:0">自分が騎手になって、たのまれた馬に乗ります。レースは騎手の目線。右の青いボタン＝手綱をしごく（道中は少し前へ・ゴールが近いと追い出す）、左のオレンジ＝ムチ（6回）、✋＝控える、画面の右がわ・左がわをタップ＝右へ・左へ、まん中の下＝おしているあいだ横・うしろを見る。上のゲージは ❤️スタミナ・💨スピード・ムチののこり。その馬のいつもの位置から大きくずらすと、スタミナが多く減って馬がいやがります（😣💢）。何も押さないと、残り300mで馬が自分で動きだします（おそい）。「📱 ふる・かたむける」にすると、スマホを左右にかたむける＝左へ・右へ、前にたおす＝手綱、うしろにおこす＝控える、ふる＝ムチ（ボタンもそのまま使えます）。人気より上の着順に来ると評判が上がって、いい馬・大きいレースの依頼が来ます。騎乗料はゲームの中のコインです。</p>
+  <div id="jRoom" class="scene"></div>
   <div class="ogrid"><div id="jMe" class="ocard"></div></div>
+  <div class="row" id="jCtl" style="margin:6px 0;gap:8px;align-items:center;flex-wrap:wrap"></div>
   <div class="row" id="jRun" style="margin:6px 0;gap:8px;align-items:center;flex-wrap:wrap"></div>
   <h3>📨 今週の依頼</h3><div class="ogrid" id="jOffers"></div>
-  <h3>🎰 騎手のガチャ</h3><div id="jGacha" class="ocard"></div>
+  <h3>🎰 馬のガチャ</h3><div id="jGacha" class="ocard"></div>
   <h3>📜 これまでのレース</h3><div id="jLog" class="note"></div>
 </div>
 
@@ -489,8 +543,13 @@
   <div id="hBets"></div>
   <div id="phBox"><div id="phLine"></div><div id="phTags"></div><div id="phTitle">📸 写真判定</div><div id="phRes"></div><button id="phSkip">スキップ ⏭</button></div>
   <div id="preBox"><div id="preTag"></div><div id="preTick"><div id="preTickIn"></div></div><div id="preTel"></div><div id="gateBar"></div><div id="preBtns"><button id="preMin">↙ 小さく</button><button id="preNext">次へ ⏭</button><button id="preRace" class="go">レースへ ⏩</button></div><div id="wipeHint">⤢ タップで大きく</div></div>
-  <div id="jkPad"><div class="jl"><button data-c="lane:-1">⬆ 内へ</button><button data-c="pos:-1">⏩ 前へ</button><button data-c="lane:1">⬇ 外へ</button><button data-c="pos:1">⏪ 控える</button></div>
-    <div class="jr"><div id="jkGauge"><i></i><span>手ごたえ</span></div><button data-c="whip:0" id="jkWhip">ムチ</button><button data-c="go:0" id="jkGo">🔥 仕掛け</button></div></div>
+  <div id="tiltCal" role="button"><b>📱 スマホをまっすぐ持って、ここをタップ</b><span>0点合わせ（ふる・かたむける操作）。合わせるまでは、ボタンだけで操作します</span></div>
+  <div id="tiltInd"></div>
+  <div id="jkPad"><div class="jz L" data-c="side:-1"><b>◀</b></div><div class="jz R" data-c="side:1"><b>▶</b></div>
+    <div id="jkG"><div class="g" title="スタミナ">❤️<div class="b st"><i></i></div></div><div class="g" title="スピード">💨<div class="b sp"><i></i></div><span class="n" id="jkSpd"></span></div><div class="g" title="ムチののこり"><svg width="18" height="22" viewBox="0 0 24 30"><path d="M5 28 L19 3" stroke="#ff7a3a" stroke-width="3.4" stroke-linecap="round"/><path d="M19 3 q4 6 -1 11" stroke="#fff" stroke-width="2" fill="none"/></svg><span class="wp" id="jkWp"></span></div><span id="jkMood"></span></div>
+    <div class="jl"><button data-c="whip:0" id="jkWhip" aria-label="ムチ"><svg viewBox="0 0 64 64"><path d="M12 56 L46 10" stroke="#fff" stroke-width="7" stroke-linecap="round"/><path d="M46 10 q14 12 2 26" stroke="#ffd21a" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M50 40 l6 4 M54 32 l7 1" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg></button><button class="s" data-c="pos:1" id="jkHold" aria-label="控える"><svg viewBox="0 0 64 64"><path d="M20 34 V16 a4 4 0 0 1 8 0 V30 M28 30 V12 a4 4 0 0 1 8 0 V30 M36 30 V14 a4 4 0 0 1 8 0 V32 M44 32 V22 a4 4 0 0 1 8 0 V40 c0 12 -8 18 -18 18 c-8 0 -12 -4 -16 -10 L10 38 a4 4 0 0 1 7 -4 L20 38" stroke="#fff" stroke-width="4" fill="none" stroke-linejoin="round" stroke-linecap="round"/></svg></button></div>
+    <div class="je"><button data-look="l" aria-label="左を見る"><svg viewBox="0 0 64 64"><path d="M40 14 L20 32 L40 50" stroke="#fff" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="48" cy="32" r="5" fill="#ffd21a"/></svg></button><button data-look="b" aria-label="うしろを見る"><svg viewBox="0 0 64 64"><path d="M14 24 L32 44 L50 24" stroke="#fff" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="32" cy="14" r="5" fill="#ffd21a"/></svg></button><button data-look="r" aria-label="右を見る"><svg viewBox="0 0 64 64"><path d="M24 14 L44 32 L24 50" stroke="#fff" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="16" cy="32" r="5" fill="#ffd21a"/></svg></button></div>
+    <div class="jr"><button data-c="push:0" id="jkRein" aria-label="手綱をしごく"><svg viewBox="0 0 64 64"><path d="M10 50 C20 30 26 22 32 12 C38 22 44 30 54 50" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M6 50 h12 M46 50 h12" stroke="#ffd21a" stroke-width="7" stroke-linecap="round"/><path d="M26 40 l6 -6 l6 6" stroke="#ffd21a" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div></div>
   <div id="hBtns"><button id="bBetsT">🎫 馬券</button><button id="bCam">🎥 おまかせ</button><button id="bSpd">×1</button><button id="bSkip">結果へ ⏭</button></div>
 </div>
 
@@ -533,6 +592,10 @@ function load() {
   s.opt = Object.assign({ sound: true, comm: true, q: 'mid', betPanel: true }, s.opt || {});   // 新しい設定は、古いセーブにも足す
   s.own = Object.assign({ horses: [], entry: null, hall: [], log: [], bought: [], silk: { base: '#ff7a00', sub: '#1a3fa0', pat: 1, sleeve: 0 } }, s.own || {});   // ④ 馬主モード
   s.own = Object.assign({ farms: {}, aucDone: [], auc: null }, s.own);   // 10代目：牧場の仲よし・セリの記録
+  s.own = Object.assign({ stock: [] }, s.own); if (!Array.isArray(s.own.stock)) s.own.stock = [];   // 13代目：引退した馬・子馬（何頭でも）
+  // 13代目：年をとる決まりができた。前の版の馬が、読みこんだとたんに年をとりすぎて走れなくならないように、
+  //  はじめて読むときに「いま5歳より上」の馬は5歳あつかいにする（年齢だけに使う bornX。幼名の year は変えない）
+  if (!s.own.v13) { s.own.v13 = 1; const Y = KB.OWN.year(s.own.no || 1); s.own.horses.forEach(o => { if (KB.OWN.age(o, s.own.no || 1) > 5) o.bornX = Y - 5; }); }
   s.jk = Object.assign({ name: '', skill: 66, rep: 0, rides: 0, wins: 0, top3: 0, week: 1, earn: 0, log: [], pending: null }, s.jk || {});   // 10代目：⑤ 騎手モード
   if (s.opt.voice && !s.opt.voiceName) s.opt.voice = '';   // 11代目：前の「🗣 声」ボタンは押すたびに次の声を保存していた（Kyoko が残っていると Hattori がえらばれない）→ 1回だけ おまかせ にもどす
   s.own.horses.forEach(o => { if (o.year == null && o.name == null && !o.legacy) o.legacy = 1; });   // 2026-12-19 名前つけより前に買った馬は、前の名前のまま
@@ -702,7 +765,7 @@ function toast(text) { const c = $('toast'); c.textContent = text; c.style.opaci
 function cap(text, hold) { const c = $('hCap'); c.textContent = text; c.style.opacity = 1; clearTimeout(capTimer); capTimer = setTimeout(() => c.style.opacity = 0, hold || Math.max(3200, TALK.estSec(text, 1.15) * 1000 + 1200)); }
 
 // ---------- 画面の切りかえ ----------
-function show(id) { document.querySelectorAll('.scr').forEach(e => e.classList.toggle('on', e.id === id)); }
+function show(id) { document.querySelectorAll('.scr').forEach(e => e.classList.toggle('on', e.id === id)); if (id !== 'race' && typeof TILT !== 'undefined' && TILT.on) tiltStop(); }   // 13代目：レースが終わったらセンサーを外す
 const fmtT = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
 const wakuSpan = (h) => `<span class="wk" style="background:${KB.WAKU_COLORS[h.waku - 1]};color:${[1, 5].includes(h.waku) ? '#111' : '#fff'}">${h.no}</span>`;
 
@@ -780,8 +843,10 @@ function makeLook(key0) { LOOK = CARD.field.map((h, i) => { const row = RESULT.r
 let btab = 'wp', cols = [[], [], []], INFOV = 0;
 const TABS = [{ id: 'wp', name: '単・複', c: '#ff4f9a' }, { id: 'quinella', name: '馬連', c: '#ff8a1f' }, { id: 'exacta', name: '馬単', c: '#ef4a3a' },
   { id: 'wide', name: 'ワイド', c: '#12b5a5' }, { id: 'trio', name: '三連複', c: '#8b5cf6' }, { id: 'trifecta', name: '三連単', c: '#2f7cf6' }];
-const INFOS = ['騎手', '性齢', '脚質・適性', '父'];
-const INFOH = ['騎手', '性齢', '脚質', '父'];   // 見出し用の短い名前（●○○○ で今どれかを見せる）
+const INFOS = ['騎手', '性齢', '脚質・適性', '父', '気性'];
+// 12代目：気性（5段階）。おとなしい〜荒い。荒い馬は出遅れやすく、ごくまれに落馬する
+const tchip = h => { const t = KB.temperLv(h); return `<span style="color:${t.c};font-weight:800">気性 ${t.name}</span>`; };
+const INFOH = ['騎手', '性齢', '脚質', '父', '気性'];   // 見出し用の短い名前（●○○○ で今どれかを見せる）
 const BT = () => KB.BET_TYPES.find(b => b.id === btype);
 // 調子の矢印（2026-12-21 3代目）：文字の矢印は向きによって絵文字（色つきの四角）になる → 1つの SVG の矢印を回して使う。[回す角度, 色]
 const COND = { '◎': [-90, '#ff5a3c'], '○': [-45, '#ff9f1c'], '△': [0, '#3fae5a'], '−': [45, '#5b7bd6'] };
@@ -794,7 +859,7 @@ function betCols() {
   return [{ h: bt.ordered ? '軸（' + (k === 2 ? '1着' : '1・2着') + '）' : '軸' }, { h: '相手' }];
 }
 function infoText(h, i) {
-  return [h.jockey.name, `${h.sex || ''}${h.birth ? ' ' + h.birth + '年' : ''}`, `${h.style} ${aptChip(APT[i] || 'C')}`, h.sireName || '?'][INFOV];
+  return [h.jockey.name, `${h.sex || ''}${h.birth ? ' ' + h.birth + '年' : ''}`, `${h.style} ${aptChip(APT[i] || 'C')}`, h.sireName || '?', tchip(h)][INFOV];
 }
 function cellAmt(type, i) { return bets.filter(b => b.type === type && b.sel[0] === i).reduce((a, b) => a + b.amt, 0); }
 function drawCard() {
@@ -897,11 +962,11 @@ function showHorse(i) {
   $('mIn').innerHTML = `<div class="hc-top"><div class="hc-pics">${photoFig(ph, h.name)}<div class="hc-ic" title="毛色">${coatIcon(h)}${coat.name}${coat.est ? '<small>（推定）</small>' : ''}</div></div>
     <div style="flex:1;min-width:0"><div class="row" style="margin:0">${wakuSpan(h)}<b style="font-size:18px">${esc(h.name)}</b>${h.own ? '<span class="ownb">自分</span>' : ''}</div>
     <div class="note">${h.nameEn || ''} ${h.sex || ''} ${h.birth ? h.birth + '年生' : ''}・騎手 ${esc(h.jockey.name)}</div>
-    <div class="hc-chips"><span>${h.style}${h.styleSrc ? '' : '（推定）'}</span>${g1n ? `<span class="g">G1 ${g1n}勝</span>` : ''}<span>騎手のうで ${h.jockey.skill}</span></div>
+    <div class="hc-chips"><span>${h.style}${h.styleSrc ? '' : '（推定）'}</span>${g1n ? `<span class="g">G1 ${g1n}勝</span>` : ''}<span>騎手のうで ${h.jockey.skill}</span>${tchip(h)}</div>
     ${wins.length ? `<div class="hc-wins">主な勝ち：${wins.slice().sort((a, b) => (/ G1 /.test(b) - / G1 /.test(a))).slice(0, 3).map(w => '<b>' + esc(w.replace(/^\d+ /, '')) + '</b>').join('・')}${wins.length > 3 ? ` ほか${wins.length - 3}` : ''}</div>` : ''}
     ${horseQ(h.id) && !h.own ? infoLink('horse', horseQ(h.id)) : ''}</div></div>
     <h4 style="margin:10px 0 4px">能力 <span class="badge">ゲームの推定（成績・血統から）</span></h4>
-    ${bar('スピード', a.spd)}${bar('スタミナ', a.sta)}${bar('末脚', a.kick)}${bar('先行力', a.early)}${bar('パワー', a.power)}${bar('気性', a.temper)}${bar('根性', a.guts)}
+    ${bar('スピード', a.spd)}${bar('スタミナ', a.sta)}${bar('末脚', a.kick)}${bar('先行力', a.early)}${bar('パワー', a.power)}${bar('気性（大きいほどおとなしい）', a.temper)}${bar('根性', a.guts)}
     <div class="note">脚質 ${h.style}${h.styleSrc ? '（Wikipedia の記事から）' : '（推定）'}・得意な距離 だいたい ${h.dist.c}m（±${h.dist.w}m）・騎手のうで ${h.jockey.skill}（G1 などの成績からの推定）</div>
     ${aptBox(h)}
     <h4 style="margin:10px 0 4px">血統</h4>
@@ -930,7 +995,7 @@ function raceCard(i) {
   const el = $('rCard'); el.style.setProperty('--wc', wc === '#f4f4f4' ? '#ccd' : wc);
   el.innerHTML = `<div class="t"><div class="pic">${pic}</div><div style="min-width:0;flex:1"><div class="nm"><span class="no" style="background:${wc};color:${[1, 5].includes(h.waku) ? '#111' : '#fff'}">${h.no}</span>${esc(h.name)}${h.own ? ' <span class="ownb">自分</span>' : ''}</div>
     <div>騎手 ${esc(h.jockey.name)}（うで ${h.jockey.skill}）</div></div><div class="rk">いま<b id="rcRank">−</b>番手</div></div>
-    <div class="rch">${od}<span>${h.style}${h.styleSrc ? '' : '（推定）'}</span>${g1n ? `<span>G1 ${g1n}勝</span>` : ''}<span>${W.w}kg（${W.diff > 0 ? '+' : W.diff < 0 ? '−' : '±'}${Math.abs(W.diff)}）</span></div>
+    <div class="rch">${od}<span>${h.style}${h.styleSrc ? '' : '（推定）'}</span>${g1n ? `<span>G1 ${g1n}勝</span>` : ''}<span>${W.w}kg（${W.diff > 0 ? '+' : W.diff < 0 ? '−' : '±'}${Math.abs(W.diff)}）</span>${tchip(h)}</div>
     <div class="bt"><button id="rcMore">📋 くわしく（止める）</button><button id="rcX">✕ とじる</button></div>`;
   el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
   $('rcX').onclick = e => { e.stopPropagation(); raceCard(-1); };
@@ -1083,13 +1148,14 @@ function startRace() {
   if (!prepRace()) { V3D.restart(); photoInit(); }
   $('bSpd').textContent = '×1'; if (URLQ.has('fast')) { V3D.setSpeed(4); $('bSpd').textContent = '×4'; }
   // 8代目：馬券を買ったら → ファンファーレ → 枠入り → スタート。馬主モード（馬券の画面がない）は パドック → 返し馬 → ファンファーレ → 枠入り
-  $('race').classList.toggle('jk', MODE === 'jk'); if (MODE === 'jk') { V3D.setSpeed(1); jkPad(); }
+  $('race').classList.toggle('jk', MODE === 'jk'); if (MODE === 'jk') { V3D.setSpeed(1); jkPad(); V3D.setPov(JKR.o.i); } else V3D.setPov(-1);   // 12代目：騎手モードは騎手の目線
   if (preOK()) preShow({ seq: MODE === 'own' || MODE === 'jk' ? ['paddock', 'warm', 'gate'] : ['gate'] });
   else talkStart();
   runLoop();
 }
 function onTick(o) {
   const f = CARD.field, D = RESULT.D;
+  const FALL = RESULT.rows.find(r => r.dnf); if (FALL && o.t >= FALL.fellT && o.sorted) o.sorted = o.sorted.filter(i => i !== FALL.i).concat(FALL.i);   // 12代目：落馬した馬は順位の外（いちばん後ろ）
   // 順位の帯
   drawPosBar(o); raceCardTick(o);
   $('hPerf').innerHTML = `${frameMs.toFixed(1)}ms<br>${o.calls}回`;
@@ -1106,7 +1172,8 @@ function onTick(o) {
     const spd = +($('bSpd').textContent.replace('×', '')) || 1;
     const mine = []; RACEBETS.forEach(b => b.sel.forEach(i => { if (!mine.includes(i)) mine.push(i); })); f.forEach((h, i) => { if (h.own && !mine.includes(i)) mine.push(i); });
     const c = { st: o.st, sorted: o.sorted, t: o.t, D, T, startU: RESULT.startU, names: f.map(h => h.name), nos: f.map(h => h.no), mine, late: RESULT.rows.filter(r => r.late).map(r => r.i),
-      split1000: RESULT.splits[4], pace: RESULT.pace, real: tnow() / 1000, speed: spd, rate: TK.rate };
+      split1000: RESULT.splits[4], pace: RESULT.pace, real: tnow() / 1000, speed: spd, rate: TK.rate, fall: FALL || null };
+    if (FALL && o.t >= FALL.fellT) c.sorted = o.sorted.slice(0, -1);   // 実況では、落馬した馬は数えない
     TALK.watch(TK.M, c);
     if (o.left <= 0) once('goal', () => { const w = RESULT.rows[0], s2 = RESULT.rows[1];
       // 写真判定になるときは、着順を言わない（2着争いだけのときは、1着だけ言う）
@@ -1115,6 +1182,7 @@ function onTick(o) {
     else if (o.left > 0 && S.opt.comm && talkFree()) { const tx = TALK.next(TK.M, c); if (tx) { const home = o.left < T.L + 20; talkNow(tx, { pitch: home ? 1.06 : 1, rate: home ? 1.22 : 1.15 }); } }
     if (said.goal && !said.after && talkFree() && !(PH.need && !PH.done)) once('after', () => { const R = RESULT.rows; talkNow(`2着に${nm(R[1].i)}、3着は${nm(R[2].i)}`, { pitch: 1.04, rate: 1.15 }); });
   }
+  if (FALL && o.t >= FALL.fellT + 0.1) once('fall', () => toast(`🚨 ${f[FALL.i].no}番 ${f[FALL.i].name}、落馬・競走中止`));
   if (MODE === 'jk') jkTick(o);
   photoTick(o);
 }
@@ -1157,7 +1225,7 @@ function preTel(i) {
   $('preTel').innerHTML = `<div class="no" style="background:${wc};color:${[1, 5].includes(h.waku) ? '#111' : '#fff'}">${h.no}</div><div><div class="nm">${esc(h.name)}${h.own ? '<span class="ownb">自分</span>' : ''}</div>
     <div class="l2">${pop}<b class="wt">${W.w}kg <span class="${W.diff > 0 ? 'up' : W.diff < 0 ? 'dn' : ''}">（${W.diff > 0 ? '+' : W.diff < 0 ? '−' : '±'}${Math.abs(W.diff)}）</span></b>・${h.sex || ''}${h.birth ? '・' + h.birth + '年生' : ''}</div>
     <div class="l3 ped2">父 <b>${esc(h.sireName || '?')}</b>　母 <b>${esc(h.damName || '?')}</b>${h.damsireName ? `<small>（母の父 ${esc(h.damsireName)}）</small>` : ''}</div>
-    <div class="l3">騎手 ${esc(h.jockey.name)}（うで ${h.jockey.skill}）・${h.style} <small>馬体重はゲームの推定・調子は馬の動きを見て</small></div></div>`;
+    <div class="l3">騎手 ${esc(h.jockey.name)}（うで ${h.jockey.skill}）・${h.style}・${tchip(h)} <small>馬体重はゲームの推定・調子は馬の動きを見て</small></div></div>`;
   const t = $('preTel'); t.classList.remove('on'); void t.offsetWidth; t.classList.add('on');
 }
 const preTalkOK = () => !WIPE || $('race').classList.contains('full');   // ワイプが小さいときは、しゃべらない（馬券をえらぶじゃまをしない）
@@ -1177,7 +1245,7 @@ function preTick(o) {
     PRE.last = o.focus; if (o.focus == null) $('preTel').classList.remove('on'); else preTel(o.focus);
     // テロップの馬を、実況でもしょうかい（調子のことは言わない：動きを見て自分で決める）
     if (o.focus != null && preTalkOK() && talkFree()) { const h = f[o.focus], W = horseWeight(h), df = W.diff > 0 ? 'プラス' + W.diff : W.diff < 0 ? 'マイナス' + (-W.diff) : '増減なし';
-      talkNow(o.phase === 'paddock' ? fill2(pickT(['{X}。馬体重は{W}キロ、{D}', '{X}。父は{F}', ...(ODDS && MODE !== 'own' ? ['{X}、{P}番人気。馬体重{W}キロ'] : []), '{X}、{D}の{W}キロです']), { X: nb(o.focus), W: W.w, D: df, F: h.sireName || '不明', P: ODDS ? ODDS.popRank[o.focus] : '' })
+      talkNow(o.phase === 'paddock' ? fill2(pickT(['{X}。馬体重は{W}キロ、{D}', '{X}。父は{F}', ...(ODDS && MODE !== 'own' ? ['{X}、{P}番人気。馬体重{W}キロ'] : []), '{X}、{D}の{W}キロです']), { X: nb(o.focus) + (h.sex === 'せん' ? '、せん馬' : ''), W: W.w, D: df, F: h.sireName || '不明', P: ODDS ? ODDS.popRank[o.focus] : '' })
         : fill2(pickT(['{X}、返し馬に入ります', '{X}が、かけていきます', '{X}、軽くキャンターで']), { X: nb(o.focus) })); }
   }
   const wide = o.focus == null; $('preTick').classList.toggle('on', wide && o.phase === 'paddock');
@@ -1377,7 +1445,7 @@ function drawMini(st) {
   g.restore();
 }
 $('bSpd').onclick = () => { const s = { '×1': 2, '×2': 4, '×4': 1 }[$('bSpd').textContent]; V3D.setSpeed(s); $('bSpd').textContent = '×' + s; };
-$('bCam').onclick = () => { $('bCam').textContent = '🎥 ' + V3D.cam(); };
+$('bCam').onclick = () => { const c = V3D.cam(); $('bCam').textContent = '🎥 ' + (MODE === 'jk' && c === 'おまかせ' ? '騎手の目線' : c); };
 $('bSkip').onclick = () => V3D.skip();
 addEventListener('resize', () => { placeWipe(); V3D.resize(); });
 $('card').addEventListener('scroll', () => placeWipe(), { passive: true });   // 縦のとき：ワイプは画面といっしょに動く
@@ -1418,10 +1486,11 @@ function showResult() {
   $('sPay').innerHTML = W.map(w => `<span>${w[0]}</span><span>${w[1]}</span><span class="y">${w[2]}</span>`).join('');
   $('sTable').innerHTML = '<tr><th>着</th><th></th><th>馬名・騎手</th><th>タイム</th><th>着差</th><th>上がり</th><th>通過</th><th>人気</th></tr>' + RESULT.rows.map(x => {
     const h = f[x.i];
-    return `<tr><td>${x.pos}</td><td>${wakuSpan(h)}</td><td><b data-info="${x.i}">${h.name}</b><div class="hs">${h.jockey.name}${x.late ? '・出遅れ' : ''}${x.kakaru ? '・かかった' : ''}</div></td><td>${fmtT(x.time)}</td><td>${x.margin}</td><td>${x.last3f.toFixed(1)}</td><td style="font-size:10px">${x.pass.join('-')}</td><td>${O ? O.popRank[x.i] : ''}</td></tr>`;
+    return `<tr><td>${x.dnf ? '<b style="color:#e0322e">中止</b>' : x.pos}</td><td>${wakuSpan(h)}</td><td><b data-info="${x.i}">${h.name}</b><div class="hs">${h.jockey.name}${x.late ? '・出遅れ' : ''}${x.kakaru ? '・かかった' : ''}</div></td><td>${x.dnf ? '—' : fmtT(x.time)}</td><td>${x.dnf ? '落馬' : x.margin}</td><td>${x.dnf ? '—' : x.last3f.toFixed(1)}</td><td style="font-size:10px">${x.pass.join('-')}</td><td>${O ? O.popRank[x.i] : ''}</td></tr>`;
   }).join('');
   const sp = RESULT.splits; const lap = sp.map((t, k) => (t - (sp[k - 1] || 0)).toFixed(1));
-  $('sNote').innerHTML = `ラップ（200mごと）：${lap.join(' - ')}<br>ペース：${RESULT.pace > 1.0 ? 'ハイペース' : RESULT.pace < 0.985 ? 'スローペース' : 'ふつう'}・能力はゲームの推定です`;
+  const FR = RESULT.rows.find(x => x.dnf);
+  $('sNote').innerHTML = `${FR ? `🚨 ${f[FR.i].no}番 ${esc(f[FR.i].name)} は落馬（競走中止）。この馬をふくむ馬券は、はずれです<br>` : ''}ラップ（200mごと）：${lap.join(' - ')}<br>ペース：${RESULT.pace > 1.0 ? 'ハイペース' : RESULT.pace < 0.985 ? 'スローペース' : 'ふつう'}・能力はゲームの推定です`;
   show('result');
   if (URLQ.has('auto')) setTimeout(() => { if (URLQ.get('auto') === 'loop') $('bNext').onclick(); }, 2500);
 }
@@ -1462,12 +1531,13 @@ function ownerSettle() {   // 賞金をはらう（1回だけ）
     o.runs++; o.earn += prize; o.fat = Math.min(100, (o.fat || 0) + 35);
     if (pos === 1) { o.wins++; if (o.cls < OWN().LADDER.length - 1 && L === o.top) { o.cls++; up = OWN().LADDER[o.cls]; } }
     o.top = Math.max(o.top || 0, o.cls);
-    o.hist.unshift(`第${P.no}週 ${CARD.race.name} ${pos}着${prize ? ' +' + prize : ''}`); o.hist = o.hist.slice(0, 12);
+    o.hist.unshift(`第${P.no}週 ${CARD.race.name} ${(RESULT.rows.find(r => r.i === i) || {}).dnf ? '落馬・中止' : pos + '着'}${prize ? ' +' + prize : ''}`); o.hist = o.hist.slice(0, 12);
   }
-  LASTOWN = { no: P.no, name: CARD.field[i].name, pos, prize, up };
+  const dnf = !!(RESULT.rows.find(r => r.i === i) || {}).dnf;
+  LASTOWN = { no: P.no, name: CARD.field[i].name, pos, prize, up, dnf };
   S.own.log.unshift(LASTOWN); S.own.log = S.own.log.slice(0, 30);
   ownerNextWeek();
-  if (o && o.runs >= OWN().RETIRE) retire(o, '30戦を走りきって引退');
+  if (o && o.runs >= OWN().RETIRE) retireTo(o, '30戦を走りきって引退');   // 13代目：消さずに自分の牧場へ（道をえらぶ）
   S.own.pending = null; save();
   return LASTOWN;
 }
@@ -1477,12 +1547,12 @@ function showOwnResult() {
   const f = CARD.field, r = CARD.race;
   $('sHead').innerHTML = $('rHead').innerHTML;
   $('sBig').classList.toggle('win', !!(L && L.pos === 1)); if (L && L.pos === 1) setTimeout(() => confetti(70), 250);
-  $('sBig').innerHTML = L ? `🐴 ${esc(L.name)}：<b>${L.pos}着</b>${L.prize ? `　賞金 <span style="color:var(--hit)">+${L.prize.toLocaleString()}</span>` : ''}${L.up ? '<br>🎉 ' + L.up + ' に上がった！' : ''}` : '';
+  $('sBig').innerHTML = L ? `🐴 ${esc(L.name)}：<b>${L.dnf ? '落馬・競走中止' : L.pos + '着'}</b>${L.prize ? `　賞金 <span style="color:var(--hit)">+${L.prize.toLocaleString()}</span>` : ''}${L.up ? '<br>🎉 ' + L.up + ' に上がった！' : ''}` : '';
   $('sMine').innerHTML = `<div style="justify-content:center" class="note">コイン ${S.coins.toLocaleString()}・馬主モードのレース（馬券はありません）</div>`;
   $('sPay').innerHTML = ''; $('sPay').style.display = 'none'; $('sPayH').style.display = 'none';
   $('sTable').innerHTML = '<tr><th>着</th><th></th><th>馬名・騎手</th><th>タイム</th><th>着差</th><th>上がり</th><th>通過</th><th></th></tr>' + RESULT.rows.map(x => {
     const h = f[x.i];
-    return `<tr class="${h.own ? 'own' : ''}"><td>${x.pos}</td><td>${wakuSpan(h)}</td><td><b>${esc(h.name)}</b>${h.own ? '<span class="ownb">自分</span>' : ''}<div class="hs">${h.jockey.name}${x.late ? '・出遅れ' : ''}${x.kakaru ? '・かかった' : ''}</div></td><td>${fmtT(x.time)}</td><td>${x.margin}</td><td>${x.last3f.toFixed(1)}</td><td style="font-size:10px">${x.pass.join('-')}</td><td></td></tr>`;
+    return `<tr class="${h.own ? 'own' : ''}"><td>${x.dnf ? '<b style="color:#e0322e">中止</b>' : x.pos}</td><td>${wakuSpan(h)}</td><td><b>${esc(h.name)}</b>${h.own ? '<span class="ownb">自分</span>' : ''}<div class="hs">${h.jockey.name}${x.late ? '・出遅れ' : ''}${x.kakaru ? '・かかった' : ''}</div></td><td>${x.dnf ? '—' : fmtT(x.time)}</td><td>${x.dnf ? '落馬' : x.margin}</td><td>${x.dnf ? '—' : x.last3f.toFixed(1)}</td><td style="font-size:10px">${x.pass.join('-')}</td><td></td></tr>`;
   }).join('');
   const sp = RESULT.splits; const lap = sp.map((t, k) => (t - (sp[k - 1] || 0)).toFixed(1));
   $('sNote').innerHTML = `ラップ（200mごと）：${lap.join(' - ')}<br>能力はゲームの推定です`;
@@ -1490,10 +1560,16 @@ function showOwnResult() {
   show('result');
 }
 function retire(o, why) {
-  const h = DATA.horses.find(x => x.id === o.hid);
+  const h = OWN().base(DATA, o);
   S.own.hall.unshift({ name: h ? OWN().name(DATA, o) : o.hid, runs: o.runs, wins: o.wins, earn: o.earn, top: OWN().LADDER[o.top || o.cls], why, no: S.own.no });
-  S.own.horses = S.own.horses.filter(x => x !== o);
+  S.own.horses = S.own.horses.filter(x => x !== o); S.own.stock = S.own.stock.filter(x => x !== o);
 }
+// 13代目：引退して自分の牧場へ（殿堂にも名前をのこす）。道（種牡馬など）は牧場の画面でえらぶ
+function retireTo(o, why) {
+  S.own.hall.unshift({ name: OWN().name(DATA, o), runs: o.runs, wins: o.wins, earn: o.earn, top: OWN().LADDER[o.top || o.cls], why, no: S.own.no });
+  S.own.horses = S.own.horses.filter(x => x !== o); o.role = null; o.retNo = S.own.no; o.why = why; S.own.stock.unshift(o);
+}
+const ownedHid = hid => S.own.horses.some(o => o.hid === hid) || S.own.stock.some(o => o.hid === hid);   // 13代目：持っている馬（現役＋牧場）
 // ===============================================================
 //  ⑤ 騎手モード（2026-12-28 10代目）：計算は stable.js の ST.JK。レース中の操作は engine.js の opts.ctl
 //   ・ボタンを押したら「いま見ているコマ＋3」に入力を足して、最初から計算しなおす（押す前の所は同じまま・tools/ctl-test.js）
@@ -1503,18 +1579,21 @@ let JKR = null, LASTJK = null;
 const JKname = () => S.jk.name || 'あなた';
 function jkDraw() {
   const J = S.jk, K = ST.JK, w = J.week;
+  if (J.rep < 0) J.rep = 0;   // 12代目：前の版で評判がマイナスになることがあったので 0 にもどす
   $('jCoins').textContent = S.coins.toLocaleString(); $('jWeek').textContent = w;
   $('jMe').innerHTML = `<div class="nm">🏇 ${esc(JKname())} 騎手</div>
     <div class="sub">うで <b>${J.skill.toFixed(1)}</b>（98まで）<div class="fat"><i style="width:${(J.skill - 50) * 2}%;background:#2f7cf6"></i></div>評判 <b>${Math.round(J.rep)}</b>（100まで）<div class="fat"><i style="width:${J.rep}%;background:#ff7ab0"></i></div></div>
     <div class="sub">${J.rides}戦${J.wins}勝・3着以内 ${J.top3}回・もらった騎乗料 ${J.earn.toLocaleString()}・いまの依頼は ${OWN().LADDER[K.maxCls(J.rep)]} まで</div>
     <div class="nmform"><input id="jName" maxlength="8" placeholder="騎手の名前（8文字まで）" value="${esc(J.name)}" autocomplete="off"><button data-jname="1">名前を決める</button></div>`;
+  { const tl = S.opt.ctl === 'tilt';   // 13代目：操作のえらび（ボタンはどちらでも使える）
+    $('jCtl').innerHTML = `<span class="sub">🎮 操作：</span><button data-ctl="btn" class="${tl ? '' : 'main'}">🔘 ボタン</button><button data-ctl="tilt" class="${tl ? 'main' : ''}">📱 ふる・かたむける</button><span class="sub" style="flex-basis:100%">${tl ? '左右にかたむける＝左へ・右へ／前にたおす＝手綱／うしろにおこす＝控える／ふる＝ムチ。レースの前に「まっすぐ持ってタップ」で0点合わせ。ボタンもそのまま使えます' : 'スマホを左右・前後にかたむけたり、ふったりして操作することもできます（センサーのある端末だけ）'}</span>`; }
   const P = J.pending;
   $('jRun').innerHTML = P ? `<button class="main" data-jgo="1">🏁 第${P.w}週のレースのつづき（結果まで見る）</button>` : '';
   $('jOffers').innerHTML = K.offers(DATA, J, w).map((o, k) => {
     const h = o.field[o.i], r = o.race;
     return `<div class="ocard" style="--k:${k}"><span class="price">${OWN().LADDER[o.L]}</span><div class="nm" style="padding-right:90px">${esc(r.name)}</div>
       <div class="sub">${r.course} ${r.surface}${r.dist}m・馬場 ${r.going}・16頭</div>
-      <div class="sub">乗る馬：<b>${esc(h.name)}</b>（${h.style}・得意 ${h.dist.c}m）・強さは16頭中 <b>${o.exp}</b>番目くらい</div>
+      <div class="sub">乗る馬：<b>${esc(h.name)}</b>（${h.style}・得意 ${h.dist.c}m・${tchip(h)}）・強さは16頭中 <b>${o.exp}</b>番目くらい</div>
       <div class="sub">騎乗料 ${o.fee}＋賞金の${Math.round(K.CUT * 100)}%</div>
       <div class="btns"><button class="main" data-ride="${k}" ${P ? 'disabled' : ''}>🏇 この依頼を受けて乗る</button></div></div>`;
   }).join('');
@@ -1523,8 +1602,8 @@ function jkDraw() {
       <div class="sub">馬主モードで登録した「${esc(E.name)}」（第${E.no}週）に、自分が乗る。騎乗料はなし・賞金は馬主のあなたへ（騎手の取り分なし）${E.jfee ? `・たのんだ騎手の依頼料 ${E.jfee} はもどります` : ''}</div>
       <div class="sub">🎫 <b>1着でガチャのチケット 2枚</b>（G1 は 3枚）</div>
       <div class="btns"><button class="main" data-self="1" ${P ? 'disabled' : ''}>🏇 自分の馬に乗る</button></div></div>` : `<div class="ocard" style="--k:3;opacity:.75"><div class="nm">🐴 自分の馬に乗る</div><div class="sub">馬主モードで自分の馬をレースに登録すると、ここで自分が乗れます。1着でガチャのチケット 🎫</div></div>`) + $('jOffers').innerHTML; }
-  gachaDraw();
-  $('jLog').innerHTML = J.log.length ? J.log.map(x => `第${x.w}週 ${esc(x.race)}・${x.own ? '🐴' : ''}${esc(x.horse)} ${x.pos}着（強さ${x.exp}番目）${x.own ? '賞金 +' + (x.prize || 0) + (x.tk ? ' 🎫+' + x.tk : '') : '+' + x.pay}　うで ${x.dS >= 0 ? '+' : ''}${x.dS.toFixed(2)}・評判 ${x.dR >= 0 ? '+' : ''}${x.dR.toFixed(1)}`).join('<br>') : 'まだ乗っていません';
+  gachaDraw(); drawJkRoom();   // 13代目：控室の絵
+  $('jLog').innerHTML = J.log.length ? J.log.map(x => `第${x.w}週 ${esc(x.race)}・${x.own ? '🐴' : ''}${esc(x.horse)} ${x.dnf ? '落馬・中止' : x.pos + '着'}（強さ${x.exp}番目）${x.own ? '賞金 +' + (x.prize || 0) + (x.tk ? ' 🎫+' + x.tk : '') : '+' + x.pay}　うで ${x.dS >= 0 ? '+' : ''}${x.dS.toFixed(2)}・評判 ${x.dR >= 0 ? '+' : ''}${x.dR.toFixed(1)}`).join('<br>') : 'まだ乗っていません';
 }
 function jkRun() {
   const P = S.jk.pending; if (!P) return;
@@ -1537,37 +1616,167 @@ function jkRun() {
     o = { v: -1, L: E.cls, race: c.race, field: c.field, i, exp: byR.indexOf(i) + 1, seed: c.seed, fee: 0, own: true };
   } else o = ST.JK.offer(DATA, { ...S.jk, ...P.snap }, P.w, P.v);
   MODE = 'jk'; CARD = { race: o.race, field: o.field }; ODDS = null; bets = [];
-  JKR = { o, live: !P.started, inputs: P.inputs.slice(), wmax: (P.gear && P.gear.whip) || 6 };
+  JKR = { o, live: !P.started, inputs: P.inputs.slice(), wmax: 6 };
+  tiltStart();   // 13代目：ふる・かたむける（設定でえらんだとき）
   if (!P.started) { P.started = true; save(); }
-  RESULT = KB.runRace(CARD.race, CARD.field, { seed: o.seed, record: true, ctl: { i: o.i, inputs: JKR.inputs, gear: P.gear } });
+  RESULT = KB.runRace(CARD.race, CARD.field, { seed: o.seed, record: true, ctl: { i: o.i, inputs: JKR.inputs } });
   makeLook(o.seed); APT = aptRanks();
   const r = CARD.race, cc = KB.COURSES[r.course] || {};
   $('rHead').innerHTML = `<h2><span class="gchip">${r.grade || r.cls || ''}</span>${r.name}</h2><div class="c">🏇 騎手モード 第${P.w}週・${r.course} ${r.surface}${r.dist}m（${distCat(r.dist)}）・${cc.turn === 'R' ? '右' : '左'}回り・${r.weather}・馬場 ${r.going}・${CARD.field.length}頭・${esc(o.field[o.i].name)}に騎乗</div>`;
   startRace();
 }
-// 操作ボタン
-function jkPad() { const n = JKR ? JKR.inputs.filter(x => x.k === 'whip').length : 0, go = JKR && JKR.inputs.some(x => x.k === 'go'), lock = !JKR || !JKR.live;
-  const wm = JKR ? JKR.wmax : 6; $('jkWhip').textContent = `ムチ（のこり${wm - n}）`; $('jkWhip').disabled = lock || n >= wm; $('jkGo').classList.toggle('on', go); $('jkGo').textContent = go ? '🔥 追っている' : '🔥 仕掛け'; $('jkGo').disabled = lock || go;
-  document.querySelectorAll('#jkPad .jl button').forEach(b => b.disabled = lock); }
+// 操作ボタン（12代目：字なし・マークだけ）。ムチ・手綱・控える・画面の左右＝左へ/右へ・見る向き（おしているあいだだけ）
+function jkPad() { const n = JKR ? JKR.inputs.filter(x => x.k === 'whip').length : 0, lock = !JKR || !JKR.live;
+  const wm = JKR ? JKR.wmax : 6; $('jkWhip').disabled = lock || n >= wm; $('jkRein').disabled = lock; $('jkHold').disabled = lock;
+  $('jkWp').innerHTML = Array.from({ length: wm }, (_, k) => `<s class="${k < wm - n ? '' : 'u'}"></s>`).join('');
+  const go = RESULT && RESULT.goS != null && V3D.clock() / RESULT.dt >= RESULT.goS - 1; $('jkRein').classList.toggle('on', !!go); }   // 本当に追い出したときだけ光る
+// 画面の右・左 → 内・外（右回りのコースでは内ラチが右・左回りでは左。馬から見た左右なので、うしろを見ているときも同じ）
+const jkSide = v => (KB.COURSES[CARD.race.course] || {}).turn === 'R' ? -v : v;
 $('jkPad').addEventListener('pointerdown', e => {
-  const b = e.target.closest('button'); e.stopPropagation(); e.preventDefault(); if (!b || b.disabled || !JKR || !JKR.live || MODE !== 'jk') return;
-  const t = V3D.clock(); if (t < 0) return;
-  if (PH.active || PH.done || t >= RESULT.rows[0].time - 0.6) { JKR.live = false; jkPad(); return; }   // 先頭がゴールする前（写真判定の前）でおしまい
-  const [k, v] = b.dataset.c.split(':'), st = Math.floor(t / RESULT.dt) + 3, me = JKR.o.i;
-  if (RESULT.frames[Math.min(st, RESULT.frames.length - 1)][me * 3] >= RESULT.D) return;   // もうゴールした
-  JKR.inputs.push({ s: st, k, v: +v }); S.jk.pending.inputs = JKR.inputs.slice(); save();
-  RESULT = KB.runRace(CARD.race, CARD.field, { seed: JKR.o.seed, record: true, ctl: { i: me, inputs: JKR.inputs, gear: S.jk.pending.gear } });
+  e.stopPropagation(); const lb = e.target.closest('[data-look]');
+  if (lb) { e.preventDefault(); V3D.povLook(lb.dataset.look); lb.classList.add('dn'); try { lb.setPointerCapture(e.pointerId); } catch (er) { } return; }
+  const b = e.target.closest('[data-c]'); e.preventDefault(); if (!b || b.disabled) return;
+  const [k, v] = b.dataset.c.split(':'); jkInput(k, +v);
+}, { passive: false });
+// 13代目：操作の入り口を1つにまとめた（ボタン・画面の左右タップ・ふる/かたむける のどれもここを通る）
+//   入力は「いま見ているコマ＋3」に足して、最初から計算しなおす（opts.ctl。同じ seed＋同じ入力なら同じ結果＝tools/ctl-test.js）
+//   ムチの回数・ゴール前・落馬は、ボタンの disabled にたよらず、ここで調べる（センサーからも来るため）
+function jkInput(k, v) {
+  if (!JKR || !JKR.live || MODE !== 'jk' || !S.jk.pending) return false;
+  const t = V3D.clock(); if (t < 0) return false;
+  if (PH.active || PH.done || t >= RESULT.rows[0].time - 0.6) { JKR.live = false; jkPad(); return false; }   // 先頭がゴールする前（写真判定の前）でおしまい
+  const st = Math.floor(t / RESULT.dt) + 3, me = JKR.o.i;
+  const fr = RESULT.rows.find(r => r.i === me); if (fr && fr.dnf && t >= fr.fellT) { JKR.live = false; jkPad(); return false; }   // 落馬したら操作できない
+  if (RESULT.frames[Math.min(st, RESULT.frames.length - 1)][me * 3] >= RESULT.D) return false;   // もうゴールした
+  if (k === 'whip' && JKR.inputs.filter(x => x.k === 'whip').length >= JKR.wmax) return false;     // ムチは6回まで
+  if (!['whip', 'push', 'pos', 'side'].includes(k)) return false;
+  let kk = k, vv = v;
+  if (k === 'side') { kk = 'lane'; vv = jkSide(v); const z = document.querySelector(`#jkPad .jz.${v < 0 ? 'L' : 'R'}`); if (z) { z.classList.add('flash'); setTimeout(() => z.classList.remove('flash'), 180); } }
+  else { const bt = $({ whip: 'jkWhip', push: 'jkRein', pos: 'jkHold' }[k]); if (bt) { bt.classList.add('dn'); setTimeout(() => bt.classList.remove('dn'), 160); } }   // センサーで入れたときも、ボタンが光る
+  JKR.inputs.push({ s: st, k: kk, v: vv }); S.jk.pending.inputs = JKR.inputs.slice(); save();
+  RESULT = KB.runRace(CARD.race, CARD.field, { seed: JKR.o.seed, record: true, ctl: { i: me, inputs: JKR.inputs } });
   V3D.setRes(RESULT); photoInit(); jkPad();
   if (navigator.vibrate) try { navigator.vibrate(15); } catch (er) { }
-  toast({ go: '🔥 仕掛けた！', whip: '💥 ムチ！', pos: +v < 0 ? '⏩ 前へ' : '⏪ 控える', lane: +v < 0 ? '⬆ 内へ' : '⬇ 外へ' }[k]);
-}, { passive: false });
+  return true;
+}
+// ---------------------------------------------------------------
+//  13代目：📱 ふる・かたむける モード（S.opt.ctl === 'tilt'）。ボタンはいつでも使える（センサーはボタンに「足す」だけ）
+//   左右にかたむける → 左へ・右へ（画面の左右タップと同じ）／前にたおす → 手綱をしごく／うしろにおこす → 控える／ふる → ムチ
+//   ・iPhone の許可（requestPermission）は、かならずタップ（click）の中で呼ぶ
+//   ・許可されない・センサーがない（1.5秒イベントが来ない）→ ボタンだけにもどす（説明は1回だけ）
+//   ・レースごとに「まっすぐ持ってタップ」で0点合わせ。合わせる前と、画面の向きが変わったあとは入力しない
+//   ・しきい値 22°で1回 → 10°以下にもどったら次をうけつける・クールダウン 700ms。振っているあいだは傾きを見ない
+//   ・縦向き・横向き：重力の向き（上むきベクトル）を、画面の左右・前後に直してから角度にする（gamma が ±90°で飛ぶのをさける）
+// ---------------------------------------------------------------
+const TILT = { on: false, ok: false, cal: false, last: null, base: null, armLR: true, armFB: true, tLR: 0, tFB: 0, tShake: 0, shakeUntil: 0, prevG: null, seen: 0, ang: 0 };
+TILT.TH = 22; TILT.RE = 10; TILT.CD = 700; TILT.SHAKE = 14; TILT.SHAKE_CD = 900;
+const tiltAngle = () => { let a = screen.orientation && typeof screen.orientation.angle === 'number' ? screen.orientation.angle : (typeof window.orientation === 'number' ? window.orientation : 0); return ((a % 360) + 360) % 360; };
+// beta/gamma と画面の角度 → { lr：右下がりがプラス, fb：前にたおすとプラス }（度）
+function tiltRead(beta, gamma, ang) {
+  const r = Math.PI / 180, b = beta * r, g = gamma * r, a = ang * r;
+  const ux = -Math.cos(b) * Math.sin(g), uy = Math.sin(b), uz = Math.cos(b) * Math.cos(g);   // 端末から見た「上」のむき
+  const sx = ux * Math.cos(a) - uy * Math.sin(a), sy = ux * Math.sin(a) + uy * Math.cos(a);   // 画面の右・画面の上
+  return { lr: -Math.asin(Math.max(-1, Math.min(1, sx))) / r, fb: Math.atan2(uz, sy) / r };
+}
+const wrap180 = d => ((d + 540) % 360) - 180;
+function tiltOri(e) {
+  if (e.beta == null || e.gamma == null) return;
+  TILT.seen++; const ang = tiltAngle();
+  if (ang !== TILT.ang) { TILT.ang = ang; if (TILT.cal) { TILT.cal = false; tiltUI(); toast('📱 画面の向きが変わったので、もう一度0点合わせをしてね'); } }
+  TILT.last = tiltRead(e.beta, e.gamma, ang);
+  if (TILT.wantCal) { TILT.wantCal = false; tiltSetZero(); }
+  if (!TILT.cal || !TILT.base) return;
+  const now = tnow(), d = { lr: wrap180(TILT.last.lr - TILT.base.lr), fb: wrap180(TILT.last.fb - TILT.base.fb) };
+  const ind = $('tiltInd').firstChild; if (ind) ind.style.transform = `translate(${Math.max(-20, Math.min(20, d.lr * 0.6)).toFixed(1)}px,${Math.max(-20, Math.min(20, -d.fb * 0.6)).toFixed(1)}px)`;
+  if (now < TILT.shakeUntil) return;                       // 振っているあいだは、傾きを見ない（ゆれで左右が出ないように）
+  if (!TILT.armLR && Math.abs(d.lr) <= TILT.RE) TILT.armLR = true;
+  if (!TILT.armFB && Math.abs(d.fb) <= TILT.RE) TILT.armFB = true;
+  // 大きいほうの向きだけを見る（ななめにかたむけたとき、2つ出ないように）
+  if (Math.abs(d.lr) >= Math.abs(d.fb)) {
+    if (TILT.armLR && Math.abs(d.lr) >= TILT.TH && now - TILT.tLR >= TILT.CD) { TILT.armLR = false; TILT.tLR = now; jkInput('side', d.lr > 0 ? 1 : -1); }
+  } else if (TILT.armFB && Math.abs(d.fb) >= TILT.TH && now - TILT.tFB >= TILT.CD) {
+    TILT.armFB = false; TILT.tFB = now; if (d.fb > 0) jkInput('push', 0); else jkInput('pos', 1);
+  }
+}
+function tiltMot(e) {
+  const now = tnow(); let m = 0;
+  if (e.acceleration && e.acceleration.x != null) m = Math.hypot(e.acceleration.x, e.acceleration.y || 0, e.acceleration.z || 0);   // 重力をのぞいた加速度
+  else if (e.accelerationIncludingGravity && e.accelerationIncludingGravity.x != null) {   // ない端末：重力こみの値の変わり方で見る
+    const g = e.accelerationIncludingGravity, p = TILT.prevG; TILT.prevG = { x: g.x, y: g.y || 0, z: g.z || 0 };
+    if (p) m = Math.hypot(g.x - p.x, (g.y || 0) - p.y, (g.z || 0) - p.z) * 1.2;
+  }
+  if (m > 6) TILT.shakeUntil = Math.max(TILT.shakeUntil, now + 400);
+  if (TILT.cal && m >= TILT.SHAKE && now - TILT.tShake >= TILT.SHAKE_CD) { TILT.tShake = now; jkInput('whip', 0); }
+}
+// 許可をもらう（かならずタップの中で呼ぶ。2つとも await の前に呼ぶ）→ true/false の Promise
+function tiltAsk() {
+  const ps = [];
+  try { if (window.DeviceMotionEvent && typeof DeviceMotionEvent.requestPermission === 'function') ps.push(DeviceMotionEvent.requestPermission()); } catch (e) { ps.push(Promise.resolve('denied')); }
+  try { if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === 'function') ps.push(DeviceOrientationEvent.requestPermission()); } catch (e) { ps.push(Promise.resolve('denied')); }
+  if (!window.DeviceOrientationEvent) return Promise.resolve(false);
+  return Promise.all(ps.map(p => Promise.resolve(p).catch(() => 'denied'))).then(r => r.every(x => x === 'granted'));
+}
+function tiltListen(on) {
+  if (on === TILT.on) return; TILT.on = on;
+  const f = on ? 'addEventListener' : 'removeEventListener';
+  window[f]('deviceorientation', tiltOri); window[f]('devicemotion', tiltMot);
+}
+// ボタンだけにもどす（説明は1回だけ）
+function tiltFail(why) {
+  S.opt.ctl = 'btn'; save(); tiltStop();
+  if (!S.opt.tiltMsg) { S.opt.tiltMsg = 1; save(); alert(why + '\nボタンの操作にもどしました（騎手の画面の「操作」でまた試せます）'); } else toast('📱 ' + why + '（ボタンの操作にもどしました）');
+  if ($('jockey').classList.contains('on')) jkDraw();
+}
+// センサーが本当に動くか：1.5秒のあいだにイベントが来なければ「なし」
+function tiltProbe() {
+  const s0 = TILT.seen; tiltListen(true);
+  return new Promise(res => setTimeout(() => res(TILT.seen > s0 && TILT.last != null), 1500));
+}
+// 設定のボタン（click の中で呼ぶ）
+function tiltChoose(mode) {
+  if (mode === 'btn') { S.opt.ctl = 'btn'; save(); tiltStop(); jkDraw(); return; }
+  const ask = tiltAsk();   // ← タップの中ですぐ呼ぶ（iPhone）
+  ask.then(ok => {
+    if (!ok) return tiltFail('センサーを使う許可がありません（またはこの端末にセンサーがありません）');
+    return tiltProbe().then(got => { if (!got) return tiltFail('かたむきのセンサーが見つかりませんでした'); S.opt.ctl = 'tilt'; save(); if (!JKR || MODE !== 'jk' || !$('race').classList.contains('on')) tiltListen(false); jkDraw(); toast('📱 ふる・かたむける にしました。レースの前に0点合わせをしてね'); });
+  });
+}
+// 騎手モードのレースが始まるとき
+function tiltStart() {
+  TILT.cal = false; TILT.base = null; TILT.wantCal = false; TILT.armLR = TILT.armFB = true;
+  if (S.opt.ctl !== 'tilt' || URLQ.has('auto')) { tiltStop(); return; }
+  tiltListen(true); TILT.ang = tiltAngle(); tiltUI();
+  const s0 = TILT.seen; setTimeout(() => { if (TILT.on && S.opt.ctl === 'tilt' && TILT.seen === s0 && !TILT.cal) $('tiltCal').querySelector('span').textContent = 'センサーが動いていないみたい。ここをタップすると許可をたずねます（ボタンでも操作できます）'; }, 1500);
+}
+function tiltStop() { tiltListen(false); TILT.cal = false; TILT.base = null; tiltUI(); }
+function tiltSetZero() { if (!TILT.last) { TILT.wantCal = true; return; } TILT.base = { ...TILT.last }; TILT.cal = true; TILT.armLR = TILT.armFB = true; tiltUI(); toast('📱 0点合わせOK！ かたむける・ふるで操作できます'); }
+function tiltUI() { const r = $('race'), on = MODE === 'jk' && S.opt.ctl === 'tilt' && TILT.on; r.classList.toggle('tilt', on); r.classList.toggle('tiltc', on && !TILT.cal); if (!$('tiltInd').firstChild) $('tiltInd').innerHTML = '<i></i>'; }
+$('tiltCal').addEventListener('click', e => {
+  e.stopPropagation();
+  const ask = tiltAsk();   // 開きなおしたあとも、タップの中でもう一度たずねる（iPhone）
+  ask.then(ok => {
+    if (!ok) return tiltFail('センサーを使う許可がありません');
+    tiltListen(true);
+    if (TILT.last) tiltSetZero(); else { TILT.wantCal = true; setTimeout(() => { if (TILT.wantCal) { TILT.wantCal = false; tiltFail('かたむきのセンサーが見つかりませんでした'); } }, 1500); }
+  });
+});
+['pointerdown', 'pointerup'].forEach(ev => $('tiltCal').addEventListener(ev, e => e.stopPropagation()));
+if (screen.orientation && screen.orientation.addEventListener) screen.orientation.addEventListener('change', () => { if (TILT.cal) { TILT.cal = false; tiltUI(); } });
+window.addEventListener('orientationchange', () => { if (TILT.cal) { TILT.cal = false; tiltUI(); } });
+const jkLookUp = e => { const lb = e.target.closest && e.target.closest('[data-look]'); if (lb) { lb.classList.remove('dn'); V3D.povLook('f'); } };
+$('jkPad').addEventListener('pointerup', jkLookUp); $('jkPad').addEventListener('pointercancel', jkLookUp); $('jkPad').addEventListener('lostpointercapture', jkLookUp);
 $('jkPad').addEventListener('click', e => e.stopPropagation());
+$('jkPad').addEventListener('contextmenu', e => e.preventDefault());
 function jkTick(o) {
   if (!JKR) return; const me = JKR.o.i, k = Math.max(0, Math.min(RESULT.stam.length - 1, Math.floor(Math.max(0, o.t) / RESULT.dt)));
-  const left = Math.max(0, Math.round(RESULT.D - o.st[me].x)), E = RESULT.stam[k] != null ? RESULT.stam[k] : 1;
-  if ((left <= 0 || PH.active || o.t >= RESULT.rows[0].time - 0.6) && JKR.live) { JKR.live = false; jkPad(); }
-  $('jkGauge').querySelector('i').style.transform = `scaleX(${Math.max(0, Math.min(1, E)).toFixed(3)})`;
-  $('jkGauge').querySelector('span').textContent = left > 0 ? `手ごたえ\n残り${left}m` : 'ゴール';
+  const left = Math.max(0, Math.round(RESULT.D - o.st[me].x)), E = RESULT.stam[k] != null ? RESULT.stam[k] : 1, fr = RESULT.rows.find(r => r.i === me);
+  if ((left <= 0 || PH.active || o.t >= RESULT.rows[0].time - 0.6 || (fr && fr.dnf && o.t >= fr.fellT)) && JKR.live) { JKR.live = false; jkPad(); }
+  const v = o.st[me].v || 0;
+  $('jkRein').classList.toggle('on', RESULT.goS != null && o.t / RESULT.dt >= RESULT.goS - 1);
+  $('jkG').querySelector('.st i').style.transform = `scaleX(${Math.max(0, Math.min(1, E)).toFixed(3)})`;
+  $('jkG').querySelector('.sp i').style.transform = `scaleX(${Math.max(0, Math.min(1, (v - 8) / 11)).toFixed(3)})`;
+  $('jkSpd').textContent = o.t > 0 ? Math.round(v * 3.6) + 'km/h' : '';
+  const md = RESULT.mood && RESULT.mood[k] || 0; $('jkMood').textContent = fr && fr.dnf && o.t >= fr.fellT ? '🚨' : md >= 2 ? '💢' : md > 0.5 ? '😣' : '';   // いやがっている・かかっている
 }
 function showJkResult() {
   const P = S.jk.pending, o = JKR.o, f = CARD.field, pos = RESULT.order.indexOf(o.i) + 1;
@@ -1575,20 +1784,20 @@ function showJkResult() {
     let pay = 0, prize = 0, tk = 0;
     if (P.own) { const LO = ownerSettle(); prize = LO ? LO.prize : 0; tk = ST.GACHA.ticketsFor(pos, CARD.race.grade); ST.GACHA.init(S.jk); S.jk.tickets += tk; }   // 11代目：賞金は馬主へ・1着でチケット（同じ save で）
     else { pay = ST.JK.pay(o.L, pos); S.coins += pay; S.jk.earn += pay; }
-    const rep0 = S.jk.rep, d = ST.JK.after(S.jk, pos, o.exp, o.L);
-    if (P.own && d.dR < -2) { S.jk.rep = Math.min(100, +(rep0 - 2).toFixed(1)); d.dR = -2; }   // 11代目：自分の馬（強い馬が多い）では、評判は大きく下がらない
-    LASTJK = { w: P.w, race: CARD.race.name, horse: f[o.i].name, pos, exp: o.exp, pay, dS: d.dS, dR: d.dR, own: !!P.own, prize, tk };
+    const rep0 = S.jk.rep, d = ST.JK.after(S.jk, pos, o.exp, o.L), dnf = !!(RESULT.rows.find(r => r.i === o.i) || {}).dnf;
+    if ((P.own || dnf) && d.dR < -2) { S.jk.rep = Math.max(0, Math.min(100, +(rep0 - 2).toFixed(1))); d.dR = +(S.jk.rep - rep0).toFixed(1); }   // 11代目：自分の馬では評判は大きく下がらない・12代目：落馬も −2 まで   // 11代目：自分の馬（強い馬が多い）では、評判は大きく下がらない
+    LASTJK = { w: P.w, race: CARD.race.name, horse: f[o.i].name, pos, exp: o.exp, pay, dS: d.dS, dR: d.dR, own: !!P.own, prize, tk, dnf };
     S.jk.log.unshift(LASTJK); S.jk.log = S.jk.log.slice(0, 20); S.jk.week++; S.jk.pending = null; save();
   }
   const L = LASTJK; JKR.live = false;
   $('sHead').innerHTML = $('rHead').innerHTML;
   $('sBig').classList.toggle('win', pos === 1); if (pos === 1) setTimeout(() => confetti(70), 250);
-  $('sBig').innerHTML = `🏇 ${esc(L.horse)}：<b>${L.pos}着</b>（強さは${L.exp}番目）　${L.own ? `🐴 自分の馬・賞金 <span style="color:var(--hit)">+${(L.prize || 0).toLocaleString()}</span>${L.tk ? `<br>🎫 ガチャのチケット +${L.tk}！` : ''}` : `騎乗料 <span style="color:var(--hit)">+${L.pay.toLocaleString()}</span>`}<br><span style="font-size:13px">うで ${S.jk.skill.toFixed(1)}（${L.dS >= 0 ? '+' : ''}${L.dS.toFixed(2)}）・評判 ${Math.round(S.jk.rep)}（${L.dR >= 0 ? '+' : ''}${L.dR.toFixed(1)}）</span>`;
+  $('sBig').innerHTML = `🏇 ${esc(L.horse)}：<b>${L.dnf ? '落馬・競走中止' : L.pos + '着'}</b>（強さは${L.exp}番目）　${L.own ? `🐴 自分の馬・賞金 <span style="color:var(--hit)">+${(L.prize || 0).toLocaleString()}</span>${L.tk ? `<br>🎫 ガチャのチケット +${L.tk}！` : ''}` : `騎乗料 <span style="color:var(--hit)">+${L.pay.toLocaleString()}</span>`}<br><span style="font-size:13px">うで ${S.jk.skill.toFixed(1)}（${L.dS >= 0 ? '+' : ''}${L.dS.toFixed(2)}）・評判 ${Math.round(S.jk.rep)}（${L.dR >= 0 ? '+' : ''}${L.dR.toFixed(1)}）</span>`;
   $('sMine').innerHTML = `<div style="justify-content:center" class="note">コイン ${S.coins.toLocaleString()}・騎手モードのレース（馬券はありません）・押した操作 ${JKR.inputs.length}回</div>`;
   $('sPay').innerHTML = ''; $('sPay').style.display = 'none'; $('sPayH').style.display = 'none';
   $('sTable').innerHTML = '<tr><th>着</th><th></th><th>馬名・騎手</th><th>タイム</th><th>着差</th><th>上がり</th><th>通過</th><th></th></tr>' + RESULT.rows.map(x => {
     const h = f[x.i];
-    return `<tr class="${h.own ? 'own' : ''}"><td>${x.pos}</td><td>${wakuSpan(h)}</td><td><b>${esc(h.name)}</b>${h.own ? '<span class="ownb">自分</span>' : ''}<div class="hs">${esc(h.jockey.name)}${x.late ? '・出遅れ' : ''}${x.kakaru ? '・かかった' : ''}</div></td><td>${fmtT(x.time)}</td><td>${x.margin}</td><td>${x.last3f.toFixed(1)}</td><td style="font-size:10px">${x.pass.join('-')}</td><td></td></tr>`;
+    return `<tr class="${h.own ? 'own' : ''}"><td>${x.dnf ? '<b style="color:#e0322e">中止</b>' : x.pos}</td><td>${wakuSpan(h)}</td><td><b>${esc(h.name)}</b>${h.own ? '<span class="ownb">自分</span>' : ''}<div class="hs">${esc(h.jockey.name)}${x.late ? '・出遅れ' : ''}${x.kakaru ? '・かかった' : ''}</div></td><td>${x.dnf ? '—' : fmtT(x.time)}</td><td>${x.dnf ? '落馬' : x.margin}</td><td>${x.dnf ? '—' : x.last3f.toFixed(1)}</td><td style="font-size:10px">${x.pass.join('-')}</td><td></td></tr>`;
   }).join('');
   const sp = RESULT.splits; $('sNote').innerHTML = `ラップ（200mごと）：${sp.map((t, k) => (t - (sp[k - 1] || 0)).toFixed(1)).join(' - ')}<br>能力はゲームの推定です`;
   $('bNext').textContent = '騎手の画面へ ▶';
@@ -1597,47 +1806,72 @@ function showJkResult() {
 $('jockey').onclick = e => {
   const t = e.target.closest('button'); if (!t || t.disabled) return;
   if (t.dataset.jgo) { jkRun(); return; }
+  if (t.dataset.ctl) { tiltChoose(t.dataset.ctl); return; }   // 13代目：ここ（click の中）で iPhone の許可をたずねる
   if (t.dataset.jname) { const n = String($('jName').value || '').trim(); if (n && !/^[ぁ-んァ-ヶー一-龠々a-zA-Z0-9]{1,8}$/.test(n)) return alert('名前は ひらがな・カタカナ・漢字・英数字で8文字までにしてね'); S.jk.name = n; save(); jkDraw(); toast('名前を決めました'); return; }
   if (t.dataset.self) {   // 11代目：自分の馬に乗る
     const E = S.own.entry; if (!E || S.own.pending || S.jk.pending) return;
     if (!confirm(`自分の馬で「${E.name}」に乗りますか？（出走したら取り消せません）`)) return;
     S.coins += E.jfee || 0; E.jfee = 0; E.jk = { id: 'me', name: JKname(), skill: S.jk.skill }; E.self = true;
     S.own.pending = E; S.own.entry = null;
-    S.jk.pending = { own: true, w: S.jk.week, v: -1, inputs: [], dv: dataVer(), gear: ST.GACHA.gearOf(S.jk), snap: { skill: S.jk.skill, rep: S.jk.rep, name: S.jk.name }, started: false }; save(); jkRun(); return;
+    S.jk.pending = { own: true, w: S.jk.week, v: -1, inputs: [], dv: dataVer(), snap: { skill: S.jk.skill, rep: S.jk.rep, name: S.jk.name }, started: false }; save(); jkRun(); return;
   }
   if (t.dataset.gacha) { gachaPull(); return; }
   if (t.dataset.ride != null) {
     if (S.jk.pending) return;
     const v = +t.dataset.ride; if (!confirm('この依頼を受けて乗りますか？（出走したら取り消せません）')) return;
-    S.jk.pending = { w: S.jk.week, v, inputs: [], dv: dataVer(), gear: ST.GACHA.gearOf(S.jk), snap: { skill: S.jk.skill, rep: S.jk.rep, name: S.jk.name }, started: false }; save(); jkRun(); return;
+    S.jk.pending = { w: S.jk.week, v, inputs: [], dv: dataVer(), snap: { skill: S.jk.skill, rep: S.jk.rep, name: S.jk.name }, started: false }; save(); jkRun(); return;
   }
 };
 // ---------- 🎰 騎手のガチャ（11代目）：stable.js の ST.GACHA。チケットはプレイでだけ（自分の馬で1着）。コイン・本物のお金では買えない ----------
 const todayStr = () => new Date().toISOString().slice(0, 10);
-function gachaApply(id) {   // 馬主の馬・牧場に効くもの
-  if (id === 'feed') { const o = S.own.horses.slice().sort((a, b) => (b.fat || 0) - (a.fat || 0))[0]; if (!o) return '馬主モードの馬がいないので、つかえませんでした'; o.fat = Math.max(0, (o.fat || 0) - 30); return `${OWN().name(DATA, o)} の疲れ −30`; }
-  if (id === 'farm') { const ids = Object.keys(S.own.farms).sort((a, b) => (S.own.farms[b].f || 0) - (S.own.farms[a].f || 0)); const fid = ids[0] || (S.own.horses.find(o => o.farm) || {}).farm || ST.FARMS[S.jk.pulls % ST.FARMS.length].id;
-    const F = S.own.farms[fid] = S.own.farms[fid] || { f: 0, visit: -1, seenP: -1 }; F.f = Math.min(100, (F.f || 0) + 10); const f = ST.FARMS.find(x => x.id === fid); return `${f ? f.name : '牧場'} と仲よし +10（${F.f}）`; }
-  return '';
+// 12代目：ガチャで出るのは「馬」（馬主モードの自分の馬になる）。1日の上限・天井なし・かぶりなし。当たった馬は入厩料をはらうと自分の馬に（見送ってもいい）
+function gachaHorse(P) {   // 当たった馬の見せ方（セリ・牧場と同じ：幼名・父・母・脚質など。強さの順位は見せない）
+  const h = DATA.horses.find(x => x.id === P.hid); if (!h) return '';
+  const lk = ST.look(DATA, P.hid, P.rank, 0.12, 'g' + P.n), yr = OWN().year(S.own.no) - 2, tl = KB.temperLv(h);
+  return `<div class="nm">🐴 ${esc(OWN().youmei(DATA, P.hid, yr))}</div><div class="sub">${h.sex || ''}・${yr}年生まれ・父 ${esc(lk.sire)}・母 ${esc(lk.dam)}（母の父 ${esc(lk.damsire)}）</div>
+    <div class="sub">${h.style}・得意 ${h.dist.c}m・${lk.dirt ? 'ダート' : '芝'}・気性 <b style="color:${tl.c}">${tl.name}</b>・はじめのクラス ${OWN().LADDER[OWN().startCls(P.rank)]}</div>`;
+}
+// 12代目：とっておきリスト（当たった馬）。入厩料をはらえば、いつでも自分の馬に。ガチャの画面と馬主モードの両方に出す
+function keepList() {
+  const G = ST.GACHA, J = G.init(S.jk), full = S.own.horses.length >= OWN().MAX_HORSES, rc = { N: '#8a8f98', R: '#2f7cf6', SR: '#e0a100', SSR: '#e94b8a' };
+  if (!J.gKeep.length) return '<div class="sub" style="opacity:.75">🎁 とっておきリスト：まだ馬はいません（ガチャで当たった馬が入ります）</div>';
+  return `<div class="sub"><b>🎁 とっておきリスト</b>（ガチャで当たった馬・${J.gKeep.length}頭）。入厩料をはらえば、いつでも自分の馬にできます（値段は当たったときのまま）${full ? `・<b>いまは現役の馬が${OWN().MAX_HORSES}頭いっぱい</b>（引退・売ってから入厩できます）` : ''}${S.own.auc ? '・セリのとちゅうは入厩できません' : ''}</div>` +
+    J.gKeep.map(P => `<div class="ocard" style="border:2px solid ${rc[P.r]};margin-top:6px"><span class="price" style="background:${rc[P.r]}">${P.r}</span>${gachaHorse(P)}
+      <div class="sub">入厩料 <b>${P.fee.toLocaleString()}</b> コイン（いま ${S.coins.toLocaleString()}）</div>
+      <div class="btns"><button class="main" data-gok="${P.hid}" ${S.coins >= P.fee && !full && !S.own.auc && !S.own.pending ? '' : 'disabled'}>🏠 入厩させる</button></div></div>`).join('');
 }
 function gachaDraw() {
-  const G = ST.GACHA, J = G.init(S.jk), left = G.left(J, todayStr()), rc = { N: '#8a8f98', R: '#2f7cf6', SR: '#e0a100' };
-  const tot = G.items.reduce((a, x) => a + x.p, 0), byR = r => G.items.filter(x => x.r === r).reduce((a, x) => a + x.p, 0);
-  $('jGacha').innerHTML = `<div class="sub">🎫 チケット <b style="font-size:18px">${J.tickets}</b> 枚・今日あと <b>${left}</b> 回（1日 ${G.DAY_MAX}回まで）・天井まで あと <b>${G.PITY - J.pity}</b> 回（SR が出ないまま ${G.PITY}回目は SR 確定）</div>
-    <div class="sub" style="opacity:.8">チケットは、騎手モードで<b>自分の馬（馬主モードの馬）に乗って1着</b>になるともらえます（G1 は 2枚）。コインでは買えません。本物のお金はつかいません</div>
-    <div class="btns"><button class="main" data-gacha="1" ${J.tickets > 0 && left > 0 && !S.jk.pending ? '' : 'disabled'}>🎰 1回まわす（チケット1枚）</button></div>
-    <table style="width:100%;font-size:12px;border-collapse:collapse;margin-top:6px"><tr><th style="text-align:left">中身</th><th>レア</th><th>出る確率</th></tr>
-    ${G.items.map(x => `<tr><td>${x.icon} <b>${x.name}</b>${G.GEAR.includes(x.id) && J.gear[x.id] ? ' ✅持っている' : ''}<div style="font-size:11px;opacity:.75">${x.say}</div></td><td style="text-align:center;color:${rc[x.r]};font-weight:bold">${x.r}</td><td style="text-align:center">${(100 * x.p / tot).toFixed(0)}%</td></tr>`).join('')}
-    </table><div class="sub" style="font-size:11px;opacity:.75">N ${byR('N')}%・R ${byR('R')}%・SR ${byR('SR')}%（天井をふくめると SR はだいたい 15%）。装備がかぶったら 🌾 飼い葉 2こ になります。装備は騎手モードのレースで、出走したときから効きます</div>
-    ${J.gLog.length ? '<div class="sub" style="font-size:11px">これまで：' + J.gLog.slice(0, 6).map(g => { const it = G.items.find(x => x.id === g.id); return `${g.n}回目 ${it.icon}${it.name}${g.note ? '（' + esc(g.note) + '）' : ''}`; }).join('・') + '</div>' : ''}`;
+  const G = ST.GACHA, J = G.init(S.jk), rc = { N: '#8a8f98', R: '#2f7cf6', SR: '#e0a100', SSR: '#e94b8a' };
+  const L = G.rates(DATA, G.exclude(J, S.own));
+  const can = J.tickets > 0 && !S.jk.pending && L.some(x => x.left);
+  $('jGacha').innerHTML = `<div class="sub">🎫 チケット <b style="font-size:18px">${J.tickets}</b> 枚・1日の上限なし・天井なし・<b>同じ馬は出ません</b>（持っている馬・前に出た馬は出ない）</div>
+    <div class="sub" style="opacity:.85">出るのは<b>馬</b>。当たった馬は「とっておきリスト」に入って、<b>入厩料（当たったときの値段の9割）</b>をはらえば、いつでも自分の馬になります（馬主モードからも入厩できます）</div>
+    <div class="sub" style="opacity:.8">チケットは、騎手モードで<b>自分の馬（馬主モードの馬）に乗って1着</b>になるともらえます（2枚・G1 は 3枚）。コインでは買えません。本物のお金はつかいません</div>
+    <div class="btns"><button class="main" data-gacha="1" ${can ? '' : 'disabled'}>🎰 1回まわす（チケット1枚）</button></div>
+    <table style="width:100%;font-size:12px;border-collapse:collapse;margin-top:6px"><tr><th style="text-align:left">レア度</th><th>強さ</th><th>のこり</th><th>いま出る確率</th></tr>
+    ${L.map(x => `<tr style="${x.left ? '' : 'opacity:.4'}"><td style="color:${rc[x.r]};font-weight:bold">${x.r}</td><td style="text-align:center">${x.r === 'SSR' ? 'とても強い（1〜30番目）' : x.r === 'SR' ? '強い（31〜300番目）' : x.r === 'R' ? 'まあまあ（301〜1500番目）' : 'ふつう'}</td><td style="text-align:center">${x.left}頭</td><td style="text-align:center"><b>${x.pct.toFixed(x.pct < 10 ? 1 : 0)}%</b></td></tr>`).join('')}
+    </table><div class="sub" style="font-size:11px;opacity:.75">はじめの確率：${G.RAR.map(x => `${x.r} ${x.p}%`).join('・')}。出る馬がいなくなったレア度の分は、ほかのレア度に分けます（上の % はそれを入れた、いまの確率）</div>
+    ${keepList()}`;
 }
 function gachaPull() {
   if (S.jk.pending) return;
-  const r = ST.GACHA.pull(S.jk, todayStr(), gachaApply); if (!r) return;
+  const P = ST.GACHA.pull(DATA, S.jk, S.own); if (!P) return;
   save(); jkDraw();
-  const it = r.it; if (it.r === 'SR') confetti(50);
-  alert(`🎰 ${it.r}！ ${it.icon} ${it.name}\n${it.say}${r.note ? '\n' + r.note : ''}`);
+  if (P.r === 'SSR' || P.r === 'SR') confetti(P.r === 'SSR' ? 90 : 50);
+  toast(`🎰 ${P.r}！ とっておきリストに入りました`);
 }
+// 入厩ボタン（ガチャの画面・馬主モードのどちらからでも）
+function keepAccept(hid) {
+  const P = (S.jk.gKeep || []).find(x => x.hid === hid); if (!P) return;
+  if (S.coins < P.fee || S.own.auc || S.own.pending || S.own.horses.length >= OWN().MAX_HORSES) return;
+  if (!confirm(`入厩料 ${P.fee.toLocaleString()} コインをはらって、自分の馬にしますか？`)) return;
+  S.coins -= P.fee; const o = ST.GACHA.accept(DATA, S.jk, S.own, S.own.no, hid); save();
+  if ($('owner').classList.contains('on')) drawOwner(); else jkDraw();
+  toast(`🏠 ${OWN().name(DATA, o)} が入厩しました`);
+}
+const keepClick = e => { const t = e.target.closest('button[data-gok]'); if (!t || t.disabled) return; e.stopPropagation(); keepAccept(t.dataset.gok); };
+$('jGacha').addEventListener('click', keepClick);
+$('oKeep').addEventListener('click', keepClick);
 $('bJockey').onclick = () => { show('jockey'); jkDraw(); };
 $('bJBack').onclick = () => { show('home'); drawHome(); };
 const lt = L => OWN().LADDER[L];
@@ -1653,27 +1887,30 @@ function drawOwner() {
     : `<button data-skip="1" ${S.coins < (O.SKIP_FEE || 100) ? 'disabled' : ''}>⏭ レースに出ないで1週すすめる（厩舎代 ${(O.SKIP_FEE || 100)}）</button><span class="sub">疲れが少しとれます</span>`;
   if (S.migMsg) { const m = S.migMsg; S.migMsg = ''; save(); setTimeout(() => alert(m), 50); }
   const abl = { spd: 'スピ', sta: 'スタ', kick: '末脚', early: '先行', power: 'パワ', temper: '気性', guts: '根性' };
+  $('oKeep').innerHTML = keepList();   // 12代目：ガチャのとっておきリスト
   $('oMine').className = 'ogrid n' + S.own.horses.length;   // 頭数で、ならべ方を変える（1頭なら横に広く）
   $('oMine').innerHTML = S.own.horses.length ? S.own.horses.map((o, k) => {
-    const h = O.horse(DATA, o); if (!h) return `<div class="ocard">（データにいない馬）<div class="btns"><button data-sell="${k}">売る</button></div></div>`;
+    const h = O.horse(DATA, o, NO); if (!h) return `<div class="ocard">（データにいない馬）<div class="btns"><button data-sell="${k}">売る</button></div></div>`;
     const ent = E && E.hid === o.hid;
     const trained = o.lastTrain === NO;
+    const age = O.age(o, NO), canRun = O.canRun(o, NO), geldOK = ST.BR.canGeld(DATA, o);   // 13代目：年齢・せん馬
     return `<div class="ocard" style="--k:${k}"><div class="nm">${esc(h.name)}</div>
       <div class="sub">${o.name ? (o.legacy ? '' : `幼名 ${esc(O.youmei(DATA, o.hid, o.year))}・`) : o.legacy ? '' : 'まだ名前がありません（いまは幼名）・'}<button data-name="${k}" style="padding:3px 8px;font-size:11px" ${lock ? 'disabled' : ''}>✏️ ${o.name ? '名前を変える' : '名前をつける'}</button></div>
       <div id="oNm${k}"></div>
-      <div class="sub">${h.sex || ''} 父 ${h.sireName || '?'}・${h.style}・得意 ${h.dist.c}m・<b>${lt(o.cls)}</b>・${o.runs}戦${o.wins}勝・賞金 ${o.earn.toLocaleString()}</div>
+      <div class="sub">${h.sex || ''} 父 ${h.sireName || '?'}・${h.style}・得意 ${h.dist.c}m・${tchip(h)}・<b>${lt(o.cls)}</b>${o.gacha ? `・🎰${o.gacha}` : ''}・${o.runs}戦${o.wins}勝・賞金 ${o.earn.toLocaleString()}</div>
       <div class="abl" style="display:grid;grid-template-columns:repeat(4,1fr);gap:2px;margin-top:4px">${Object.keys(abl).map(a => `<span>${abl[a]} <b>${Math.round(h.ab[a])}</b>${o.gain[a] ? `<span class="gain">+${o.gain[a]}</span>` : ''}</span>`).join('')}</div>
-      <div class="sub">疲れ ${Math.round(o.fat)}<div class="fat"><i style="width:${o.fat}%"></i></div>成長 ${Object.values(o.gain).reduce((a, b) => a + b, 0)}/${O.GAIN_ALL}・${o.runs > 16 ? '少しおとろえてきた' : 'まだ若い'}（${O.RETIRE}戦で引退）</div>
+      <div class="sub">疲れ ${Math.round(o.fat)}<div class="fat"><i style="width:${o.fat}%"></i></div>成長 ${Object.values(o.gain).reduce((a, b) => a + b, 0)}/${O.GAIN_ALL}・<b>${age}歳</b>・${!canRun ? '<b style="color:#e0322e">🎂 もうレースに出られません（引退させてね）</b>' : age >= O.AGE_OLD ? '年でおとろえてきた' : o.runs > 16 ? '少しおとろえてきた' : 'まだ若い'}（${O.RETIRE}戦か${O.AGE_MAX}歳で引退）${o.geld ? '・✂️ せん馬（気性がおだやか）' : ''}</div>
       <div class="sub">🏇 主戦 ${o.main ? `<b>${esc((ST.jById(DATA, o.main) || {}).name || '?')}</b>（相性 ${Math.round(o.bond || 0)}）` : 'まだいない'}${o.lastJ && o.lastJ !== o.main && ST.jById(DATA, o.lastJ) ? ` <button data-main="${k}" style="padding:3px 8px;font-size:11px" ${lock ? 'disabled' : ''}>🤝 ${esc(ST.jById(DATA, o.lastJ).name)} を主戦にする</button>` : ''}</div>
       ${ent ? `<div class="entry">📝 第${E.no}週「${E.name}」に登録ずみ${E.jk ? `・騎手 ${esc(E.jk.name)}` : ''}（上の「🏁 出走する！」でレースへ） <button data-unent="1" style="padding:3px 8px;font-size:11px">取り消す</button></div>` : ''}
       <div class="btns">${Object.entries(O.TRAIN).map(([kk, T]) => `<button data-train="${k}:${kk}" ${trained || ent || lock || S.coins < T.cost ? 'disabled' : ''}>${{ hanro: '⛰', wood: '🌲', awase: '🐎', rest: '🌾' }[kk]} ${T.name} ${T.cost}</button>`).join('')}
-        <button class="main" data-ent="${k}" ${E || lock ? 'disabled' : ''}>📝 今週のレースに登録</button><button data-sell="${k}" ${ent || lock ? 'disabled' : ''}>売る</button></div>
+        <button class="main" data-ent="${k}" ${E || lock || !canRun ? 'disabled' : ''}>📝 今週のレースに登録</button><button data-sell="${k}" ${ent || lock ? 'disabled' : ''}>売る</button>
+        <button data-ret="${k}" ${ent || lock ? 'disabled' : ''}>🌾 引退させる</button>${geldOK ? `<button data-geld="${k}" ${ent || lock || S.coins < ST.BR.GELD_COST ? 'disabled' : ''}>✂️ せん馬にする ${ST.BR.GELD_COST}</button>` : ''}</div>
       ${trained ? '<div class="sub tdone">今週の調教はおわり</div>' : ''}
       <div id="oOpt${k}"></div>
       <div class="sub ohist">${o.hist.slice(0, 3).join('<br>')}</div></div>`;
   }).join('') : '<div class="note">まだ馬がいません。下のセリで買ってみよう。</div>';
   // 10代目：セリ（入札）と牧場（庭先取引）。同じ回（5週）のあいだは同じ馬（stable.js の ST.board）
-  const P = ST.period(NO), B = ST.board(DATA, P), mineH = new Set(S.own.horses.map(o => o.hid)), full = S.own.horses.length >= O.MAX_HORSES;
+  const P = ST.period(NO), B = ST.board(DATA, P), mineH = new Set(S.own.horses.concat(S.own.stock).map(o => o.hid)), full = S.own.horses.length >= O.MAX_HORSES;
   const A = S.own.auc && S.own.auc.key.startsWith('a' + P + '-') ? S.own.auc : null;
   const gc = g => `<b class="gr g${g}">${g}</b>`, by = O.year(NO) - 2;
   const lookRow = lk => `<div class="sub">${lk.sex || ''} ${by}年生・父 ${esc(lk.sire)} ${gc(lk.g.sire)}・母 ${esc(lk.dam)} ${gc(lk.g.dam)}・母の父 ${esc(lk.damsire)} ${gc(lk.g.damsire)}</div><div class="sub">馬体 ${gc(lk.g.body)}・歩様 ${gc(lk.g.gait)}・気性 ${gc(lk.g.mind)}・${lk.style}・得意 ${lk.distC}m・${lk.dirt ? 'ダート' : '芝'}</div>`;
@@ -1695,17 +1932,191 @@ function drawOwner() {
       return `<div class="auc" style="color:var(--ink,#fff)">${l.sp ? '🌟 とっておき・' : ''}<b>${esc(O.youmei(DATA, l.hid, by))}</b>　<b style="color:var(--acc)">${pr.toLocaleString()}</b>${ST.disc(fr) ? `<span class="sub">（${Math.round(ST.disc(fr) * 100)}%引き）</span>` : ''}${lookRow(lk)}
         <div class="btns"><button class="main" data-fbuy="${f.id}:${j}" ${mine || gone || lock || full || A || fr < l.need || S.coins < pr ? 'disabled' : ''}>${mine || gone ? '売れた' : fr < l.need ? `まだ売れない（仲よし ${l.need} から）` : '🤝 買う'}</button></div></div>`;
     }).join('');
-    return `<div class="ocard" style="--k:${k}"><div class="nm">${f.name}</div><div class="sub">${f.area}・${esc(f.txt)}</div>
+    return `<div class="ocard" style="--k:${k}">${farmScene(f, fr)}<div class="nm">${f.name}</div><div class="sub">${f.area}・${esc(f.txt)}</div>
       <div class="sub">大きさ <span class="stars">${star(f.size)}</span> 環境 <span class="stars">${star(f.env)}</span> 財力 <span class="stars">${star(f.money)}</span></div>
       <div class="sub">仲よし ${Math.round(fr)}<div class="fbar"><i style="width:${fr}%"></i></div></div>
       <div class="btns"><button data-visit="${f.id}" ${F.visit === NO || lock || S.coins < f.trip ? 'disabled' : ''}>🚗 ${F.visit === NO ? '今週は行った' : `行く（交通費 ${f.trip}）`}</button></div>
       ${here ? lots : '<div class="sub">行くと、いまいる馬を見せてくれます（5週ごとに入れかわる）</div>'}</div>`;
   }).join('');
+  drawStock(NO, lock); drawBarn(NO); drawAucScene(NO); drawPasture(NO);   // 13代目：場所の絵
   $('oHall').innerHTML = S.own.hall.length ? S.own.hall.map(x => `🏆 <b>${x.name}</b> ${x.runs}戦${x.wins}勝・賞金 ${x.earn.toLocaleString()}・最高 ${x.top}（${x.why}）`).join('<br>') : 'まだいません';
+}
+// ---------------------------------------------------------------
+//  13代目：🌾 自分の牧場（引退した馬・子馬）。計算は stable.js の ST.BR
+// ---------------------------------------------------------------
+// ---------------------------------------------------------------
+//  13代目：場所の絵（厩舎・セリ会場・牧場の風景・自分の牧場・騎手の控室）。SVG と CSS だけ（外の画像・3D は使わない）
+//   馬の絵は horseSvg 1つ。気性・疲れ・調子で動き（CSS のクラス m-calm/m-good/m-arai/m-tired/m-graze）を変える
+// ---------------------------------------------------------------
+function horseSvg(hex, cls, flip, foal) {
+  const dk = '#1b120b', mane = ['#d8d2c6', '#eee9df', '#e3d27a'].includes(hex) ? '#8a837a' : dk;
+  return `<svg class="hsv ${cls || ''}" viewBox="0 0 120 92" aria-hidden="true" style="${flip ? 'transform:scaleX(-1);' : ''}${foal ? 'width:70%;margin:0 15%;' : ''}"><g class="bd">
+    <g class="tl"><path d="M26 34 C12 40 10 58 14 70 C18 60 20 50 28 42Z" fill="${mane}"/></g>
+    <path d="M36 66 L34 88 h5 l3-20 M48 68 L48 88 h5 l1-20 M76 68 L78 88 h5 l-1-21 M88 64 L92 88 h5 l-3-24" stroke="${hex}" stroke-width="7" stroke-linecap="round" fill="none"/>
+    <path d="M34 88 h6 M48 88 h6 M78 88 h6 M92 88 h6" stroke="${dk}" stroke-width="4"/>
+    <ellipse cx="60" cy="52" rx="34" ry="18" fill="${hex}"/>
+    <g class="hd"><path d="M78 44 C84 30 88 18 96 12 L104 10 C112 14 116 22 116 26 C114 30 108 30 104 28 L98 30 C94 40 92 50 88 56Z" fill="${hex}"/>
+      <path d="M96 12 L94 4 L100 10Z" fill="${hex}"/><circle cx="105" cy="18" r="1.8" fill="${dk}"/><path d="M80 40 C84 28 88 18 95 12" stroke="${mane}" stroke-width="5" fill="none" stroke-linecap="round"/></g>
+    <ellipse cx="54" cy="46" rx="22" ry="7" fill="#ffffff18"/></g></svg>`;
+}
+// 自分の馬の動き：疲れている＞荒い＞前のレースがよかった・元気＞ふつう
+function horseMood(o, h) {
+  if ((o.fat || 0) >= 60) return 'm-tired';
+  if (h && KB.temperLv(h).lv >= 3) return 'm-arai';
+  const last = (o.hist && o.hist[0]) || ''; if (/ [123]着/.test(last) || (o.fat || 0) < 15) return 'm-good';
+  return 'm-calm';
+}
+const coatHex = h => { try { return V3D.coat(h).hex; } catch (e) { return '#7a4a26'; } };
+// 厩舎：馬房が7つ。自分の馬がならぶ。タップでその馬のカードへ
+function drawBarn(NO) {
+  const O = OWN(), E = S.own.entry, M = O.MAX_HORSES;
+  let html = '<div class="barn">';
+  for (let k = 0; k < M; k++) {
+    const o = S.own.horses[k], h = o && O.horse(DATA, o, NO);
+    if (!o || !h) { html += '<div class="stall empty"><i class="lamp"></i><div class="door"></div></div>'; continue; }
+    html += `<div class="stall${E && E.hid === o.hid ? ' ent' : ''}" data-stall="${k}" title="${esc(h.name)}"><i class="lamp"></i><div class="hz">${horseSvg(coatHex(h), horseMood(o, h), k % 2 === 1)}</div><div class="door"></div><div class="plate">${esc(h.name)}</div></div>`;
+  }
+  $('oBarn').innerHTML = html + `</div><div class="lbl">🏠 厩舎<small>${S.own.horses.length}/${M}頭・馬房をタップでその馬へ</small></div>`;
+}
+$('oBarn').addEventListener('click', e => { const st = e.target.closest('[data-stall]'); if (!st) return; const c = $('oMine').children[+st.dataset.stall]; if (c) { c.scrollIntoView({ behavior: 'smooth', block: 'center' }); c.classList.remove('hl'); void c.offsetWidth; c.classList.add('hl'); } });
+// セリ会場：まるい展示場・観客席・せり台と値段の板。セリ中はその馬が歩く
+function drawAucScene(NO) {
+  const A = S.own.auc, P = ST.period(NO), B = ST.board(DATA, P), l = A ? B.auc.find(x => x.key === A.key) : B.auc[0];
+  const h = l && DATA.horses.find(x => x.id === l.hid), hex = h ? coatHex(h) : '#7a4a26';
+  const ppl = []; for (let r = 0; r < 3; r++) for (let c = 0; c < 26; c++) { const x = 14 + c * 23 + (r % 2) * 11, y = 26 + r * 16, col = ['#e0322e', '#2f6fd6', '#f2d23a', '#2f9e4a', '#fff', '#333', '#f08a24'][(c * 7 + r * 3) % 7]; ppl.push(`<circle cx="${x}" cy="${y - 6}" r="4" fill="#f1c9a0"/><rect x="${x - 5}" y="${y - 2}" width="10" height="9" rx="3" fill="${col}"/>`); }
+  $('oAucS').innerHTML = `<svg class="bg" viewBox="0 0 620 200" aria-hidden="true">
+    <rect width="620" height="200" fill="#3b2a1e"/><rect y="0" width="620" height="78" fill="#5b4433"/>${ppl.join('')}
+    <rect x="0" y="76" width="620" height="6" fill="#2a1d14"/>
+    <ellipse cx="310" cy="150" rx="290" ry="52" fill="#c9a46a"/><ellipse cx="310" cy="150" rx="290" ry="52" fill="none" stroke="#fff" stroke-width="4"/>
+    <ellipse cx="310" cy="152" rx="200" ry="30" fill="#d8b77e"/>
+    <rect x="470" y="40" width="120" height="58" rx="6" fill="#1e3a2a" stroke="#ffd27a" stroke-width="3"/>
+    <text x="530" y="62" text-anchor="middle" font-size="13" fill="#ffd27a" font-weight="bold">${A ? 'いま' : 'セリ会場'}</text>
+    <text x="530" y="86" text-anchor="middle" font-size="18" fill="#fff" font-weight="bold">${A ? A.cur.toLocaleString() : '入札まち'}</text>
+    <rect x="40" y="70" width="70" height="40" fill="#7a4a26"/><circle cx="75" cy="58" r="9" fill="#f1c9a0"/><rect x="66" y="66" width="18" height="14" fill="#223"/>
+    <path d="M86 64 l14 -6" stroke="#5b3a1c" stroke-width="3"/></svg>
+    <div class="walker">${horseSvg(hex, 'm-calm')}</div>
+    <div class="lbl">🔨 セリ会場<small>${A ? 'セリのとちゅう' : '5週ごとに新しい馬'}</small></div>`;
+}
+// 牧場の風景：牧場ごとに 空・丘・木・海・雪・建物 をかえる
+const FARM_LOOK = { hoshimaki: { sky: ['#1d2b5a', '#6a6fb3'], hill: '#3f7a3a', star: 1, barn: 1 }, komorebi: { sky: ['#9fd6ff', '#e8f6ff'], hill: '#4f9a44', trees: 9 }, kazenooka: { sky: ['#7cc4ff', '#dff2ff'], hill: '#6db35a', big: 1, trees: 2 },
+  yukiusagi: { sky: ['#b9cde0', '#eef4fa'], hill: '#f4f8fb', snow: 1, trees: 3 }, mizunara: { sky: ['#89cbff', '#e6f5ff'], hill: '#5aa84d', barn: 3, trees: 4 }, akanegumo: { sky: ['#f08a5a', '#ffd9a8'], hill: '#5d8a3c', barn: 1, trees: 2 },
+  shirotsume: { sky: ['#6fd0ff', '#fff3c4'], hill: '#7fc35a', palm: 1, barn: 1 }, hanamori: { sky: ['#7fc4ff', '#e1f3ff'], hill: '#6aa654', sea: 1, trees: 1 } };
+function farmScene(f, fr) {
+  const L = FARM_LOOK[f.id] || FARM_LOOK.komorebi, R = KB.rng(ST.hs(f.id, 'scene')), id = 'fs' + f.id;
+  let g = `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${L.sky[0]}"/><stop offset="1" stop-color="${L.sky[1]}"/></linearGradient></defs><rect width="320" height="110" fill="url(#${id})"/>`;
+  if (L.star) for (let k = 0; k < 18; k++) g += `<circle cx="${(R() * 320).toFixed(0)}" cy="${(R() * 45).toFixed(0)}" r="${(0.6 + R()).toFixed(1)}" fill="#fff"/>`;
+  else g += `<ellipse cx="${60 + R() * 200}" cy="22" rx="30" ry="9" fill="#ffffffcc"/>`;
+  if (L.sea) g += '<rect y="58" width="320" height="16" fill="#2f86c9"/><path d="M0 62 q10 -3 20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0" stroke="#fff8" fill="none"/>';
+  g += `<path d="M0 78 Q60 ${L.big ? 44 : 58} 140 66 T320 ${L.big ? 52 : 62} V110 H0Z" fill="${L.hill}" opacity=".75"/><path d="M0 86 Q100 70 200 80 T320 76 V110 H0Z" fill="${L.hill}"/>`;
+  for (let k = 0; k < (L.trees || 0); k++) { const x = 10 + R() * 300, y = 76 + R() * 6; g += L.snow ? `<path d="M${x} ${y - 22} l9 22 h-18z" fill="#2f5a3a"/><path d="M${x} ${y - 22} l5 11 h-10z" fill="#fff"/>` : `<rect x="${x - 1.5}" y="${y - 8}" width="3" height="10" fill="#6b4423"/><circle cx="${x}" cy="${y - 14}" r="${7 + R() * 4}" fill="#2f7a34"/>`; }
+  if (L.palm) g += '<path d="M270 86 q4 -20 2 -36" stroke="#7a5a30" stroke-width="4" fill="none"/><path d="M272 50 q-14 -6 -24 4 M272 50 q14 -8 24 2 M272 50 q-4 -12 -14 -14 M272 50 q6 -12 16 -12" stroke="#2f8a3a" stroke-width="4" fill="none"/>';
+  for (let k = 0; k < (L.barn || 0); k++) { const x = 200 + k * 36; g += `<rect x="${x}" y="62" width="30" height="22" fill="#b03a2e"/><path d="M${x - 3} 63 L${x + 15} 50 L${x + 33} 63Z" fill="#5a2a22"/><rect x="${x + 11}" y="72" width="8" height="12" fill="#fff"/>`; }
+  g += '<path d="M0 94 H320 M0 100 H320" stroke="#fff" stroke-width="2"/>' + Array.from({ length: 17 }, (_, k) => `<rect x="${k * 20}" y="90" width="3" height="14" fill="#fff"/>`).join('');
+  return `<div class="fscene"><svg viewBox="0 0 320 110" aria-hidden="true">${g}</svg></div>`;
+}
+// 自分の牧場：引退した馬・子馬が草を食べている
+function drawPasture(NO) {
+  const O = OWN(), st = S.own.stock, show = st.slice(0, 10);
+  const hs = show.map((o, k) => { const h = O.base(DATA, o); if (!h) return ''; const x = 4 + (k % 5) * 19 + (k >= 5 ? 9 : 0), y = k >= 5 ? 44 : 22, sz = o.role === 'young' ? 11 : 16;
+    return `<div style="position:absolute;left:${x}%;bottom:${y}%;width:${sz}%">${horseSvg(coatHex(h), o.role === 'young' ? 'm-good' : o.role ? 'm-graze' : 'm-calm', k % 2 === 0, false)}</div>`; }).join('');
+  $('oPast').innerHTML = `<svg class="bg" viewBox="0 0 620 170" aria-hidden="true"><defs><linearGradient id="pastSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fd3ff"/><stop offset="1" stop-color="#e9f8ff"/></linearGradient></defs>
+    <rect width="620" height="170" fill="url(#pastSky)"/><ellipse cx="120" cy="26" rx="44" ry="12" fill="#fff"/><ellipse cx="430" cy="36" rx="60" ry="13" fill="#fff"/>
+    <path d="M0 80 Q150 40 300 70 T620 60 V170 H0Z" fill="#7cc35e"/><path d="M0 100 Q200 80 400 96 T620 90 V170 H0Z" fill="#5fae48"/>
+    <rect x="500" y="56" width="60" height="38" fill="#b03a2e"/><path d="M494 58 L530 34 L566 58Z" fill="#5a2a22"/><rect x="522" y="72" width="16" height="22" fill="#fff"/>
+    <path d="M0 150 H620 M0 160 H620" stroke="#fff" stroke-width="3"/>${Array.from({ length: 32 }, (_, k) => `<rect x="${k * 20}" y="144" width="4" height="22" fill="#fff"/>`).join('')}</svg>
+    ${hs}<div class="lbl">🌾 自分の牧場<small>${st.length ? st.length + '頭がくらしています' : 'まだだれもいません'}</small></div>`;
+}
+// 騎手の控室（調整ルーム）：ロッカー・勝負服・体重計・鏡・ヘルメット
+function drawJkRoom() {
+  const J = S.jk, w = (49 + (J.rides % 7) * 0.3).toFixed(1), silks = ['#ff7a00', '#2f6fd6', '#e0322e', '#2f9e4a', '#f2d23a', '#8b5cf6'];
+  const lockers = silks.map((c, k) => { const x = 20 + k * 62; return `<rect x="${x}" y="30" width="56" height="120" rx="3" fill="#8d9aa5" stroke="#6b7883" stroke-width="2"/><rect x="${x + 6}" y="40" width="44" height="6" fill="#6b7883"/><rect x="${x + 6}" y="50" width="44" height="6" fill="#6b7883"/>
+    <path d="M${x + 14} 70 l8 -4 c3 3 9 3 12 0 l8 4 l-4 10 l-3 -2 v26 h-14 v-26 l-3 2z" fill="${c}" stroke="#0004"/><circle cx="${x + 46}" cy="100" r="2" fill="#333"/>`; }).join('');
+  $('jRoom').innerHTML = `<svg class="bg" viewBox="0 0 620 190" aria-hidden="true">
+    <rect width="620" height="190" fill="#e9dcc6"/><rect y="150" width="620" height="40" fill="#a8835a"/><rect y="148" width="620" height="4" fill="#7a5a3a"/>
+    ${lockers}
+    <rect x="40" y="152" width="330" height="12" rx="3" fill="#6b4423"/><rect x="60" y="164" width="8" height="18" fill="#4a2f19"/><rect x="340" y="164" width="8" height="18" fill="#4a2f19"/>
+    <ellipse cx="120" cy="148" rx="16" ry="10" fill="#f2d23a"/><rect x="104" y="146" width="32" height="4" fill="#d9b51a"/>
+    <rect x="420" y="28" width="80" height="110" rx="6" fill="#cfe9f5" stroke="#8a7a62" stroke-width="5"/><path d="M432 40 l20 30 M446 36 l24 40" stroke="#ffffffaa" stroke-width="4"/>
+    <rect x="520" y="120" width="70" height="40" rx="4" fill="#ddd" stroke="#888" stroke-width="2"/><rect x="532" y="128" width="46" height="16" rx="2" fill="#123"/>
+    <text x="555" y="141" text-anchor="middle" font-size="12" fill="#5f5" font-family="monospace">${w}kg</text>
+    <rect x="538" y="34" width="56" height="18" rx="3" fill="#1e3a2a"/><text x="566" y="47" text-anchor="middle" font-size="10" fill="#ffd27a">調整ルーム</text>
+    <g class="jkme"><rect x="262" y="112" width="26" height="34" rx="8" fill="${(S.own.silk && S.own.silk.base) || '#ff7a00'}"/><rect x="262" y="124" width="26" height="6" fill="${(S.own.silk && S.own.silk.sub) || '#1a3fa0'}"/>
+      <circle cx="275" cy="102" r="11" fill="#f1c9a0"/><path d="M263 100 a12 12 0 0 1 24 0z" fill="${(S.own.silk && S.own.silk.sub) || '#1a3fa0'}"/><circle cx="279" cy="103" r="1.5" fill="#222"/>
+      <path d="M266 146 v6 h22 v-6" fill="#fff"/><rect x="266" y="150" width="9" height="20" fill="#fff"/><rect x="279" y="150" width="9" height="20" fill="#fff"/><rect x="264" y="168" width="12" height="6" rx="2" fill="#2a1a0d"/><rect x="278" y="168" width="12" height="6" rx="2" fill="#2a1a0d"/></g></svg>
+    <div class="lbl">🧢 騎手の控室<small>${esc(JKname())} 騎手・きょうの体重 ${w}kg</small></div>`;
+}
+const ROLE_IC = { stud: '🐎', mare: '🐴', pony: '🏇', kourou: '🌿', young: '🍼' };
+function stockLook(o) {   // 子馬の見た目（A〜E。本当の強さ＋ゆらぎ。強さの順位は見せない）
+  const R = KB.rng(ST.hs(o.hid, 'flk')), q = ST.qual(o.rank != null ? o.rank : KB.OWN.rankOf(DATA, o.foal.rt));
+  return { body: ST.grade(q * 0.7 + 0.15 + R.n() * 0.14), gait: ST.grade(q * 0.7 + 0.15 + R.n() * 0.14) };
+}
+function drawStock(NO, lock) {
+  const O = OWN(), full = S.own.horses.length >= O.MAX_HORSES, gc = g => `<b class="gr g${g}">${g}</b>`;
+  const studs = S.own.stock.filter(x => x.role === 'stud');
+  $('oStock').innerHTML = S.own.stock.length ? S.own.stock.map((o, k) => {
+    const h = O.base(DATA, o); if (!h) return '';
+    const sx = o.geld ? 'せん' : h.sex || '', age = O.age(o, NO), tl = KB.temperLv(O.horse(DATA, o, NO) || h);
+    let body = '';
+    if (o.role === 'young') {
+      const left = o.due - NO, lk = stockLook(o);
+      body = `<div class="sub">父 ${esc(h.sireName || '?')}・母 ${esc(h.damName || '?')}（母の父 ${esc(h.damsireName || '?')}）</div>
+        <div class="sub">${h.style}・得意 ${h.dist.c}m・${h.dirt > h.turf ? 'ダート' : '芝'}・馬体 ${gc(lk.body)}・歩様 ${gc(lk.gait)}・気性 <b style="color:${tl.c}">${tl.name}</b></div>
+        <div class="btns">${left > 0 ? `<span class="sub">🍼 育てています…デビューまで あと <b>${left}</b>週</span>` : `<button class="main" data-debut="${k}" ${full || lock || S.own.auc ? 'disabled' : ''}>🏇 デビュー（現役へ）</button>${full ? `<span class="sub">現役が${O.MAX_HORSES}頭いっぱい</span>` : ''}`}</div>`;
+    } else if (!o.role) {
+      body = `<div class="sub">引退しました（${esc(o.why || '')}）。これからの道をえらんでね：</div><div class="btns">` + ST.BR.roles(DATA, o, NO).map(x => `<button data-role="${k}:${x.r}" ${x.ok && !lock ? '' : 'disabled'} title="${esc(x.why)}">${ROLE_IC[x.r]} ${ST.BR.ROLE[x.r]}</button>`).join('') + '</div>' +
+        ST.BR.roles(DATA, o, NO).filter(x => !x.ok && x.why).map(x => `<div class="sub" style="opacity:.7">${ST.BR.ROLE[x.r]}：${x.why}</div>`).join('');
+    } else if (o.role === 'mare') {
+      const can = ST.BR.canBreed(o, NO);
+      body = `<div class="sub">💞 生んだ子 ${o.kids || 0}頭</div><div class="btns"><button class="main" data-mate="${k}" ${can && !lock && !S.own.auc ? '' : 'disabled'}>💞 配合する</button>${can ? '' : `<span class="sub">今年はもう配合しました（${O.year(NO) + 1}年からまたできます）</span>`}</div><div id="oMate${k}"></div>`;
+    } else if (o.role === 'stud') body = `<div class="sub">🐎 種付けした子 ${o.kids || 0}頭。自分の繁殖牝馬の配合に使えます（種付け料は手間代 ${ST.BR.OWN_STUD} だけ）</div>`;
+    else body = `<div class="sub">🌿 ${o.role === 'kourou' ? '功労馬として、牧場でのんびりくらしています' : '乗馬になって、人を乗せて歩いています'}</div>`;
+    return `<div class="ocard stk r-${o.role || 'none'}" style="--k:${k}"><span class="price">${ROLE_IC[o.role] || '🌾'} ${o.role ? ST.BR.ROLE[o.role] : '道をえらぶ'}</span><div class="nm" style="padding-right:110px">${esc(O.name(DATA, o))}</div>
+      <div id="oSNm${k}"></div><div class="sub">${sx}・${o.role === 'young' ? (o.due > NO ? 'デビュー前' : age + '歳') : age + '歳'}${o.role !== 'young' && !o.name ? ` <button data-sname="${k}" style="padding:3px 8px;font-size:11px">✏️ 名前をつける</button>` : ''}${o.role === 'young' ? '' : `・${o.runs}戦${o.wins}勝・最高 ${O.LADDER[o.top || o.cls]}・賞金 ${(o.earn || 0).toLocaleString()}`}</div>${body}</div>`;
+  }).join('') : '<div class="note">まだいません。現役の馬を引退させると、ここに来ます。</div>';
+}
+// 配合の候補：自分の種牡馬＋外の種牡馬（5週ごとに入れかわる）
+function mateOptions(k) {
+  const O = OWN(), mare = S.own.stock[k], NO = S.own.no, D = { ...O.base(DATA, mare), name: O.name(DATA, mare) };
+  const own = S.own.stock.map((x, j) => ({ x, j })).filter(y => y.x.role === 'stud').map(y => { const Sb = { ...O.base(DATA, y.x), name: O.name(DATA, y.x) }; return { key: 'own:' + y.j, name: Sb.name, mine: true, c: ST.BR.cost(DATA, Sb, D, null) }; });
+  const out = ST.BR.outStuds(DATA, ST.period(NO)).map(st => { const Sb = DATA.horses.find(h => h.id === st.id); return { key: 'out:' + st.id, name: st.name, mine: false, c: ST.BR.cost(DATA, Sb, D, st.fee), sire: st.sireName }; });
+  return own.concat(out);
 }
 $('owner').onclick = e => {
   const O = OWN(), t = e.target.closest('button'); if (!t || t.disabled) return;
   const NO = S.own.no;
+  // 13代目：引退・せん馬・牧場
+  if (t.dataset.ret != null) { const o = S.own.horses[+t.dataset.ret]; if (!o || S.own.pending || (S.own.entry && S.own.entry.hid === o.hid)) return;
+    if (!confirm(`${O.name(DATA, o)} を引退させますか？（自分の牧場にうつって、種牡馬・繁殖牝馬などの道をえらべます。もう現役にはもどれません）`)) return;
+    retireTo(o, '引退させた'); save(); drawOwner(); toast('🌾 引退しました。下の「自分の牧場」で道をえらんでね'); return; }
+  if (t.dataset.geld != null) { const o = S.own.horses[+t.dataset.geld]; if (!o || S.own.pending || (S.own.entry && S.own.entry.hid === o.hid) || !ST.BR.canGeld(DATA, o) || S.coins < ST.BR.GELD_COST) return;
+    if (!confirm(`${O.name(DATA, o)} を せん馬 にしますか？（${ST.BR.GELD_COST} コイン）\n気性がおだやかになって、出遅れ・落馬が減ります。そのかわり、種牡馬にはなれません。もとにはもどせません`)) return;
+    S.coins -= ST.BR.GELD_COST; o.geld = true; save(); drawOwner(); toast('✂️ せん馬になりました。気性がおだやかになります'); return; }
+  if (t.dataset.role) { const [k, r] = t.dataset.role.split(':'), o = S.own.stock[+k]; if (!o || o.role) return;
+    const x = ST.BR.roles(DATA, o, NO).find(y => y.r === r); if (!x || !x.ok) return;
+    if (!confirm(`${O.name(DATA, o)} を「${ST.BR.ROLE[r]}」にしますか？（あとで変えられません）`)) return;
+    o.role = r; save(); drawOwner(); toast(`${ROLE_IC[r]} ${ST.BR.ROLE[r]}になりました`); return; }
+  if (t.dataset.mate != null) { const k = +t.dataset.mate, mare = S.own.stock[k]; if (!mare || !ST.BR.canBreed(mare, NO)) return;
+    const ops = mateOptions(k);
+    $('oMate' + k).innerHTML = `<div class="sub" style="margin-top:6px">お相手の種牡馬をえらぶ（費用＝育成費＋種付け料。強い両親ほど、強い子が生まれやすいので高い）${mare.name ? '' : '。<b>母に名前をつけると、子馬の幼名（〇〇の年）に使われます</b>'}：</div>` + ops.map(m =>
+      `<button class="opt" data-mpick="${k}|${m.key}" ${S.coins < m.c.total ? 'disabled' : ''}>${m.mine ? '🏠 自分の種牡馬・' : ''}<b>${esc(m.name)}</b>${m.sire ? ` <span class="sub">（父 ${esc(m.sire)}）</span>` : ''}<br><span class="sub">育成費 ${m.c.raise.toLocaleString()}＋種付け料 ${m.c.stud.toLocaleString()}＝<b>${m.c.total.toLocaleString()}</b></span></button>`).join('') + `<button class="opt" data-mclose="${k}">やめる</button>`;
+    return; }
+  if (t.dataset.sname != null) { const k = +t.dataset.sname;
+    $('oSNm' + k).innerHTML = `<div class="nmform"><input id="oSNmIn${k}" maxlength="12" placeholder="カタカナ2〜9文字" autocomplete="off"><button class="main" data-ssetname="${k}">決める</button><button data-snmcancel="${k}">やめる</button><div class="nmerr" id="oSNmErr${k}">ひらがなで書いても、カタカナになります</div></div>`; $('oSNmIn' + k).focus(); return; }
+  if (t.dataset.snmcancel != null) { $('oSNm' + t.dataset.snmcancel).innerHTML = ''; return; }
+  if (t.dataset.ssetname != null) { const k = +t.dataset.ssetname, o = S.own.stock[k]; if (!o) return;
+    const r = O.checkName(DATA, $('oSNmIn' + k).value, { horses: S.own.horses.concat(S.own.stock).filter(x => x !== o), hall: S.own.hall });
+    if (r.err) { $('oSNmErr' + k).textContent = '⚠ ' + r.err; return; }
+    o.name = r.n; save(); drawOwner(); toast(`✏️ 「${r.n}」と名づけました`); return; }
+  if (t.dataset.mclose != null) { $('oMate' + t.dataset.mclose).innerHTML = ''; return; }
+  if (t.dataset.mpick) { const [ks, key] = t.dataset.mpick.split('|'), k = +ks, mare = S.own.stock[k]; if (!mare || !ST.BR.canBreed(mare, NO) || S.own.pending || S.own.auc) return;
+    const m = mateOptions(k).find(x => x.key === key); if (!m || S.coins < m.c.total) return;
+    if (!confirm(`${O.name(DATA, mare)} × ${m.name} で配合しますか？（${m.c.total.toLocaleString()} コイン・ゲームの中のコインです）\n子馬は${ST.BR.DEBUT_W}週でデビューできます`)) return;
+    const [kind, id] = key.split(':'), sire = kind === 'own' ? S.own.stock[+id] : { id };
+    if (kind === 'own' && (!sire || sire.role !== 'stud')) return;
+    S.coins -= m.c.total; const f = ST.BR.breed(DATA, S.own, mare, sire, NO, m.c.total); S.own.stock.unshift(f); save(); drawOwner(); confetti(40);
+    toast(`🍼 子馬が生まれます！（${f.foal.sex === '牡' ? '男の子' : '女の子'}）${ST.BR.DEBUT_W}週でデビューできます`); return; }
+  if (t.dataset.debut != null) { const o = S.own.stock[+t.dataset.debut]; if (!o || o.role !== 'young' || o.due > NO || S.own.horses.length >= O.MAX_HORSES || S.own.pending || S.own.auc) return;
+    delete o.role; o.buyNo = NO; S.own.stock = S.own.stock.filter(x => x !== o); S.own.horses.push(o); save(); drawOwner(); toast(`🏇 ${O.name(DATA, o)} がデビュー！「✏️ 名前をつける」で名前をつけてね`); return; }
   if (t.dataset.run) { ownerStart(); return; }
   if (t.dataset.skip) { if (S.own.pending || S.own.entry || S.coins < (O.SKIP_FEE || 100)) return; S.coins -= (O.SKIP_FEE || 100); ownerNextWeek(); save(); drawOwner(); toast('⏭ 1週すすめました'); return; }
   // 10代目：セリ
@@ -1713,6 +2124,7 @@ $('owner').onclick = e => {
   const addHorse = (l, price, extra) => { S.own.horses.push(ST.newHorse(DATA, l.hid, l.rank, price, NO, extra)); };
   if (t.dataset.auc != null) {
     const l = B.auc[+t.dataset.auc]; if (S.own.pending || S.own.aucDone.includes(l.key) || S.own.horses.length >= O.MAX_HORSES) return;
+    if (ownedHid(l.hid)) return toast('その馬はもう持っています');   // 12代目：ガチャで入厩した馬と同じ馬は、セリで買えない
     if (!confirm(`${O.youmei(DATA, l.hid, O.year(NO) - 2)} のセリに参加しますか？（最低価格 ${l.reserve.toLocaleString()}・ゲームの中のコインです。おりたら、この回はもう買えません）`)) return;
     S.own.auc = ST.aucStart(l); S.own.aucDone.push(l.key); S.own.aucDone = S.own.aucDone.slice(-60); save(); drawOwner(); return;
   }
@@ -1733,7 +2145,7 @@ $('owner').onclick = e => {
   if (t.dataset.fbuy) {
     const [fid, j] = t.dataset.fbuy.split(':'), f = ST.FARMS.find(x => x.id === fid), F = S.own.farms[fid], l = B.farms[fid][+j];
     if (S.own.auc) return alert('セリのとちゅうです。セリが終わってから買ってね');
-    if (!F || F.seenP !== P || F.f < l.need || S.own.pending || S.own.horses.length >= O.MAX_HORSES || S.own.horses.some(o => o.hid === l.hid) || (S.own.bought || []).includes(l.key)) return;
+    if (!F || F.seenP !== P || F.f < l.need || S.own.pending || S.own.horses.length >= O.MAX_HORSES || ownedHid(l.hid) || (S.own.bought || []).includes(l.key)) return;
     const pr = ST.farmPrice(l, F.f); if (S.coins < pr) return;
     if (!confirm(`${f.name} の ${O.youmei(DATA, l.hid, O.year(NO) - 2)} を ${pr.toLocaleString()} コインで買いますか？（ゲームの中のコインです）`)) return;
     S.coins -= pr; addHorse(l, pr, { farm: fid }); S.own.bought.push(l.key); S.own.bought = S.own.bought.slice(-60); F.f = Math.min(100, F.f + ST.FR_BUY);
@@ -1748,7 +2160,7 @@ $('owner').onclick = e => {
   if (t.dataset.nmcancel != null) { $('oNm' + t.dataset.nmcancel).innerHTML = ''; return; }
   if (t.dataset.setname != null) {
     const k = +t.dataset.setname, o = S.own.horses[k];
-    const own = { horses: S.own.horses.filter(x => x !== o), hall: S.own.hall };
+    const own = { horses: S.own.horses.concat(S.own.stock).filter(x => x !== o), hall: S.own.hall };
     const r = O.checkName(DATA, $('oNmIn' + k).value, own);
     if (r.err) { $('oNmErr' + k).textContent = '⚠ ' + r.err; return; }
     o.name = r.n; save(); drawOwner(); toast(`✏️ 「${r.n}」と名づけました`); return;

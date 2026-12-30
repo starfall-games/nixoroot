@@ -534,7 +534,7 @@
     g.scale.setScalar(P.scale); mesh.scale.z = P.build;
     B.head.position.multiplyScalar(P.neckLen); B.mane.position.x *= P.neckLen;
     const nose = (NOSE + 0.68 * (P.neckLen - 1)) * P.scale;   // 鼻先が胴のまん中から何 m 前か（写真判定用）
-    g.userData = { B, P, nose, jk, cloth, phase: (hx % 100) / 100, phase0: (hx % 997) / 997, mesh, tail: [0, 0, 0], tailV: [0, 0, 0], mane: 0, pitch: 0, pitchV: 0, t: 0 };
+    g.userData = { arai: KB.arai ? KB.arai(h) : 0, B, P, nose, jk, cloth, phase: (hx % 100) / 100, phase0: (hx % 997) / 997, mesh, tail: [0, 0, 0], tailV: [0, 0, 0], mane: 0, pitch: 0, pitchV: 0, t: 0 };
     return g;
   }
 
@@ -586,7 +586,7 @@
     // 8代目：調子で歩き方を変える（LK.g＝見た目の調子 −1〜1・LK.x＝入れこみ 0〜1）。地面を進む速さは同じで、歩幅とテンポ・首・はねる量だけ変える
     //  調子よい＝歩幅が大きくゆったり・首を大きく使う／元気がない＝歩幅が小さくせかせか・首が下がる／入れこみ＝首が上がる・ときどき小走りではねる・しっぽをふる
     const LK = d.look || LOOK0, gP = Math.max(0, LK.g), gN = Math.min(0, LK.g), ex = LK.x;
-    const jig = ex * Math.max(0, Math.sin(d.t * 0.8 + d.phase0 * 6.3)) ** 2;   // 入れこみの馬は、ときどき小走り（数秒ごとに強くなる）
+    const jig = Math.min(1, ex + 0.7 * Math.max(0, (d.arai || 0) - 0.3)) * Math.max(0, Math.sin(d.t * 0.8 + d.phase0 * 6.3)) ** 2;   // 12代目：荒い馬もチャカつく   // 入れこみの馬は、ときどき小走り（数秒ごとに強くなる）
     const strideW = 1.75 * P.scale * (1 + 0.1 * gP + 0.14 * gN - 0.18 * jig);   // なみ足の1完歩 約1.75m
     if (v > 0.05) d.phase = (d.phase + v * dt / strideW) % 1;
     const p = d.phase, TAU = Math.PI * 2, S = DUTYW * strideW / P.scale, k = Math.min(1, v / 1.2);
@@ -617,7 +617,28 @@
     for (let i = 0; i < 3; i++) { d.tail[i] += (0.04 - i * 0.02 - d.tail[i]) * kk; B['tail' + i].rotation.z = d.tail[i]; B['tail' + i].rotation.x = Math.sin(d.t * (1.7 + 2.5 * ex) + i) * (0.06 + 0.22 * ex); }
     d.mane += (Math.sin(TAU * 2 * p) * 0.05 * k - d.mane) * kk; B.mane.rotation.x = d.mane;
     d.jk.position.set(0, lift * 0.5, 0); d.jk.rotation.z = 0;
+    tempAct(d, B, k);
   }
+  // 12代目：気性のくせ（パドック・返し馬・ゲートの前）。荒い馬ほど よく出る。気性（temper）だけで決める（レースの結果は見ない＝落馬のヒントにはならない）
+  //  ・首をふる（頭を左右・上下に）・立ち上がる（前脚を上げる：とても荒い馬だけ・十数秒に1回）・チャカつく（小走り：animWalk の jig を強める）
+  function tempAct(d, B, k) {
+    const a = d.arai || 0; if (a < 0.2) { B.head.rotation.x = 0; B.neck.rotation.x = 0; return; }
+    const t = d.t, ph = d.phase0 * 37;
+    // 首をふる：数秒ごとに強くなる波
+    const sh = Math.max(0, Math.sin(t * 0.55 + ph)) ** 3 * a;
+    B.neck.rotation.x = Math.sin(t * 7.5 + ph) * 0.16 * sh; B.head.rotation.x = Math.sin(t * 7.5 + ph + 0.8) * 0.22 * sh;
+    B.neck.rotation.z += 0.18 * sh * Math.max(0, Math.sin(t * 3.1 + ph));
+    // 立ち上がる：とても荒い馬（a 0.8 より上＝気性 38 以下）。周期 11〜16 秒・1.6 秒くらい
+    if (a > 0.8) { const per = 11 + 5 * d.phase0, q = ((t + ph) % per) / 1.6;
+      if (q < 1) { const r = Math.sin(Math.PI * q) * (0.4 + 0.3 * (a - 0.8) / 0.2);
+        B.root.rotation.z += r; B.root.position.y += Math.sin(r) * 0.95;   // うしろ脚を中心に、前を上げる（体のまん中で回すので、そのぶん上げる）
+        for (const L of LEGS) if (L.fore) { B[L.n + '1'].rotation.z = -1.4 * r / 0.7; B[L.n + '2'].rotation.z = -0.9 * r / 0.7; }
+        else B[L.n + '0'].rotation.z -= r * 0.9;
+        B.neck.rotation.z += r * 0.4; d.rear = r;
+        d.jk.rotation.z = r; d.jk.position.x += 1.35 * Math.sin(r); d.jk.position.y += 1.35 * (1 - Math.cos(r)) + Math.sin(r) * 0.95;   // 騎手も馬といっしょにかたむく
+      } else d.rear = 0; }
+  }
+  V.temperInfo = () => horses.map(g => ({ a: +(g.userData.arai || 0).toFixed(2), rear: +(g.userData.rear || 0).toFixed(2) }));   // テスト用
   const MUSB = { FL: 'mShL', FR: 'mShR', HL: 'mThL', HR: 'mThR' };
   function musFlex(b, c) { if (b) b.scale.set(1 - 0.05 * c, 1 + 0.06 * c, 1 + 0.32 * c); }   // c：1＝いちばんちぢむ（ふくらむ）・マイナス＝のびる
   function animHorse(g, v, dt) {
@@ -666,6 +687,8 @@
     if (d.walk && d.look) {   // 8代目：返し馬だけ。のびのび（調子よい＝首を低く大きく）・入れこみ＝首が上がって騎手がおさえる
       const LK = d.look; B.neck.rotation.z += (-0.06 * Math.max(0, LK.g) * nk + 0.2 * LK.x - 0.04 * Math.max(0, LK.g)) * amp; B.head.rotation.z += 0.1 * LK.x * amp;
     }
+    if (d.walk && (d.arai || 0) > 0.3) { const a = d.arai, sh = Math.max(0, Math.sin(d.t * 0.7 + d.phase0 * 20)) ** 3 * a;   // 12代目：返し馬で走りたがる（首を上げてふる）
+      B.neck.rotation.z += 0.22 * sh * amp; B.head.rotation.x = Math.sin(d.t * 6 + d.phase0 * 9) * 0.18 * sh; } else { B.head.rotation.x = 0; B.neck.rotation.x = 0; }
     // たてがみ・しっぽ：体のうごきに少しおくれてついてくる（ばねのように）
     const pv = (pitch - d.pitch) / Math.max(dt, 1e-3); d.pitch = pitch;
     const k = 1 - Math.exp(-dt * 9);
@@ -992,6 +1015,7 @@
 
   // ---- レースをセット ----
   V.load = function (race, fld, result, cb) {
+    if (fallJk) fallJk.visible = false; povI = -1;
     preOff();
     T = result.track; startU = result.startU; res = result; field = fld;
     horses.forEach(h => { scene.remove(h); disposeTree(h); }); horses = [];
@@ -1030,9 +1054,38 @@
       g.position.set(P.x, 0, P.z); g.rotation.y = Math.atan2(-P.tz, P.tx);
       g.userData.push = res.D - s.x < 420 && clockT > 0;   // 直線は騎手が追う
       animHorse(g, clockT > 0 ? s.v : 0, dt);
+      g.userData.jk.visible = !(povOn && i === povI) && !fallOf(i);   // 12代目：騎手の目線のときは自分の騎手をかくす・落馬した騎手は馬の上にいない
+      if (g.userData_mk) g.userData_mk.visible = !(povOn && i === povI);
     });
+    fallPlace();
     return st;
   };
+  // ---- 12代目：落馬（res.rows の dnf・fellT から毎コマ計算する＝seek・リプレイ・setRes でもこわれない）----
+  let fallJk = null, fallKey = null;
+  function fallRow() { if (!res || !res.rows) return null; for (const r of res.rows) if (r.dnf) return r; return null; }
+  function fallOf(i) { const r = fallRow(); return r && r.i === i && clockT >= r.fellT; }
+  function fallPlace() {
+    const r = fallRow(); if (!r || clockT < r.fellT) { if (fallJk) fallJk.visible = false; return; }
+    const g = horses[r.i]; if (!g) return;
+    if (!fallJk || fallKey !== g) { if (fallJk) scene.remove(fallJk); fallJk = new THREE.Group(); g.userData.jk.children.forEach(c => fallJk.add(new THREE.Mesh(c.geometry, c.material))); fallJk.scale.copy(g.scale); scene.add(fallJk); fallKey = g; }
+    // 落ちた所（fellT のときの馬の位置）。はじめの 0.7 秒は馬からころげ落ちる → そのあとは地面にすわりこむ
+    if (!res._fallAt || res._fallAt.r !== r) { const s0 = V.state(r.fellT)[r.i]; res._fallAt = { r, x: s0.x - 2.2, lane: s0.lane, v: s0.v }; }
+    const F = res._fallAt, q = Math.min(1, (clockT - r.fellT) / 0.7), e = 1 - (1 - q) * (1 - q);
+    pos(startU + F.x + F.v * 0.35 * e, F.lane + 0.6 * e, P);
+    fallJk.position.set(P.x, 0.15 * Math.sin(Math.PI * q), P.z); fallJk.rotation.set(0, Math.atan2(-P.tz, P.tx), -1.42 * e);   // 騎手の形は馬の背の高さにあるので、前へたおすと地面に横になる
+    fallJk.visible = true;
+  }
+  // ---- 12代目：騎手の目線（騎手モードの自分の馬）。V3D.setPov(i)：i＝自分の馬（-1 でやめる）・V3D.povLook('f'|'l'|'r'|'b')：見る向き（カメラだけ・レースは変わらない）----
+  let povI = -1, povOn = false, povDir = 'f';
+  V.setPov = i => { povI = i == null ? -1 : i; povDir = 'f'; snapCam = true; };
+  V.povLook = dir => { povDir = dir || 'f'; };
+  V.povState = () => ({ on: povOn, i: povI, dir: povDir });
+  const POVL = { f: [12, 1.5, 0], l: [0.8, 1.9, -12], r: [0.8, 1.9, 12], b: [-12, 1.9, 0] }, PV0 = new THREE.Vector3(), PV1 = new THREE.Vector3();
+  function povUsable(st) {
+    if (povI < 0 || camMode !== 0 || !st[povI] || clockT < -0.5) return false;
+    const r = fallRow(); if (r && r.i === povI && clockT >= r.fellT + 1.2) return false;   // 落馬したら、ふつうの中継にもどす
+    return st[povI].x < res.D + 6;                                                       // ゴールしたら、ふつうの中継（1着のようす）へ
+  }
 
   // ---- カメラ（2026-12-19 作り直し）：テレビ中継のように「カット」を切りかえる ----
   //  ・どのカットにするかは「時間」と「先頭の残り距離」だけで決める（同じ時間なら同じ絵。G.seek でたしかめられる）
@@ -1042,9 +1095,10 @@
   const ROUND = ['lead', 'pack', 'rear', 'head', 'heli'];
   let lastShot = '', baseFov = 45;
   const SV0 = new THREE.Vector3(), SV1 = new THREE.Vector3(), SV2 = new THREE.Vector3();   // 画面の向きを測る入れもの（毎コマ作らない）
-  function pickShot(left) {
+  function pickShot(left, st) {
     if (photoIdx) return 'photo';
-    if (camMode === 1) return 'side';
+    if (povUsable(st)) return 'pov';
+    if (camMode === 1) return 'side';   // （騎手の目線は camMode 0 のときだけ）
     if (camMode === 2) return 'top';
     if (clockT < 3) return 'gate';
     if (left <= -8) return 'win';
@@ -1054,11 +1108,13 @@
     return ROUND[Math.floor((clockT - 3) / 6.5) % ROUND.length];
   }
   function director(st, dt) {
-    const D = res.D, n = st.length;
-    const sorted = st.map((s, i) => i).sort((a, b) => st[b].x - st[a].x), lead = sorted[0];
+    const D = res.D, FR = fallRow(), gone = FR && clockT >= FR.fellT ? FR.i : -1;   // 12代目：落馬した馬はカメラの計算に入れない
+    const sorted = st.map((s, i) => i).filter(i => i !== gone).sort((a, b) => st[b].x - st[a].x), lead = sorted[0], n = sorted.length;
     const avgX = (from, to) => { let s = 0, c = 0; for (let k = Math.max(0, from); k <= Math.min(n - 1, to); k++) { s += st[sorted[k]].x; c++; } return s / c; };
     const front = st[lead].x, left = D - front;
-    const shot = pickShot(left);
+    const shot = pickShot(left, st);
+    povOn = shot === 'pov';
+    { const nr = povOn ? 0.12 : 0.5; if (camera.near !== nr) { camera.near = nr; camera.updateProjectionMatrix(); } }
     let cp, lk, py, ly = 1.5, fov = 1;                  // fov：1＝ふつう、小さいほど望遠（大きく写る）
     const at = (x, lane) => pos(startU + x, lane);
     switch (shot) {
@@ -1077,6 +1133,15 @@
         const dist = l1 - l0 + 15; cp = at(D, l1 + 15); lk = at(D, (l0 + l1) / 2); py = 6.5; ly = 1.2;   // 少し上から見下ろす＝内がわの馬が上にずれて見える
         fov = Math.min(1, 2 * Math.atan(2.4 / dist) * 180 / Math.PI / baseFov); break; }
       case 'side': { const x = avgX(0, 5); cp = at(x + 4, 34); lk = at(x + 2, 5); py = 8.5; break; }
+      case 'pov': {                                     // 12代目：騎手の目線（馬の首と耳ごしに前を見る）
+        const g = horses[povI], d = g.userData; g.updateMatrixWorld();
+        PV0.set(-0.1, 2.42 + (d.B.root.position.y - 1.25) * 0.55 + d.jk.position.y * 0.5, 0); g.localToWorld(PV0);
+        const L = POVL[povDir] || POVL.f; PV1.set(L[0], L[1], L[2]); g.localToWorld(PV1);
+        camera.position.copy(PV0); camPos.copy(PV0); camLook.copy(PV1); camera.lookAt(PV1);
+        const f2 = baseFov * 1.55; if (Math.abs(camera.fov - f2) > 0.01) { camera.fov = f2; camera.updateProjectionMatrix(); }
+        lastShot = shot; snapCam = false;
+        return { lead, sorted, left, shot: '騎手の目線', sx: 1, oy: 1, pov: povDir };
+      }
       default: { const x = avgX(0, 5); cp = at(x, 8); cp.z += 0.1; lk = at(x, 8); py = 140; }   // top
     }
     if (shot !== lastShot) { lastShot = shot; snapCam = true; }
@@ -1297,7 +1362,7 @@
       const g = horses[i], d = g.userData; d.walk = true;
       if (ph === 'paddock') {
         // 8代目：入れこみの馬は、引き手を引っぱって少し前・外へ出たり、もどったりする
-        const lx = d.look ? d.look.x : 0, pull = lx * (0.35 + 0.3 * Math.sin(t * 1.3 + i * 2.1)), sway = lx * 0.28 * Math.sin(t * 2.1 + i);
+        const lx = Math.min(1, (d.look ? d.look.x : 0) + 0.8 * Math.max(0, (d.arai || 0) - 0.25)), pull = lx * (0.35 + 0.3 * Math.sin(t * 1.3 + i * 2.1)), sway = lx * 0.28 * Math.sin(t * 2.1 + i);   // 12代目：荒い馬は引き手を引っぱる
         padAt(t * PAD.v - i * (PAD.len / Math.max(n, 12)) + pull, sway, preP);
         g.position.set(preP.x, 0, preP.z); g.rotation.y = Math.atan2(-preP.tz, preP.tx) + sway * 0.5; g.visible = true; d.jk.visible = false; d.push = false;
         animHorse(g, PAD.v, dt);
@@ -1384,6 +1449,7 @@
   // はじめる：focus＝アップで見せる馬。cb.tick(info)・cb.end()
   //  8代目：opt.seq＝場面の順番（ふつう ['paddock','warm']・馬券を買ったあと ['gate']・馬主 ['paddock','warm','gate']）・opt.loop＝最後まで行ったら最初にもどる（馬券画面のワイプ）
   V.preStart = function (focus, cb, opt) {
+    if (fallJk) fallJk.visible = false;
     opt = opt || {};
     pre = { focus: focus.slice(0, opt.loop ? 99 : 5), cb, paused: false, seq: opt.seq || ['paddock', 'warm'], k: 0, loop: !!opt.loop, loopN: 0 };
     preEnter(pre.seq[0]); playing = true; };

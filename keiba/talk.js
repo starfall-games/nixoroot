@@ -163,6 +163,7 @@
     const ev = (k, extra) => { if (!M.said[k]) { M.said[k] = 1; M.ev.push(Object.assign({ k, real: c.real, t: c.t }, extra || {})); } };
     if (c.t >= 0) ev('start');
     if (c.t > 1.3 && c.late.length) ev('late');
+    if (c.fall && c.t >= c.fall.fellT + 0.2) ev('fall', { i: c.fall.i });   // 12代目：落馬
     if (c.t > 7 && left > 500) ev('hana');
     if (c.split1000 && c.t > c.split1000 && left > 300) ev('1000');
     if (sg !== M.lastSeg) { M.lastSeg = sg; if (c.t > 4 && left > 120) ev('seg_' + sg + (sg === 'c12' && left < c.T.L + 500 ? '_x' : '')); }
@@ -225,6 +226,7 @@
     const { nm, nb, side, gap, left, lead, S, st } = h;
     switch (e.k) {
       case 'start': return pick(M, 'st', ['スタートしました！', 'ゲートが開いて、いっせいにスタート！', 'スタート！各馬いい出です']);
+      case 'fall': return fill(pick(M, 'fall', ['あっと！{X}、落馬！競走中止です', 'ああっと、{X}が落馬！{X}は競走中止です']), { X: nm(e.i) });
       case 'late': return fill(pick(M, 'late', ['あっと、{X}は出遅れました', '{X}、スタートで少しおくれました']), { X: c.late.map(nm).join('、') });
       case 'hana': return fill(pick(M, 'hana', ['ハナを切ったのは{A}、2番手に{B}', '先頭に立ったのは{A}。{B}が2番手', '{A}が先手を取りました、{B}がつづきます']), { A: nb(S[0]), B: nm(S[1]) });
       case '1000': { const t = c.split1000, m = Math.floor(t / 60), sec = (t % 60).toFixed(1).replace('.', '秒'); const p = c.pace > 0.995 ? '速いペースです' : c.pace < 0.975 ? 'ゆったりとしたペース' : '平均的な流れ';
