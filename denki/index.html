@@ -119,8 +119,8 @@ table.st td:last-child{text-align:right}
 .pw{background:var(--bolt)}
 #local .panel{width:min(94vw,460px);max-height:96vh;overflow:auto}
 .lstep{display:none;flex-direction:column;align-items:center;gap:8px;width:100%}
-.qrbox{background:#fff;border:4px solid var(--ink);border-radius:14px;padding:4px;line-height:0}
-.qrbox canvas{width:min(70vw,260px);height:auto;image-rendering:pixelated}
+.qrbox{background:#fff;border:4px solid var(--ink);border-radius:14px;padding:10px;line-height:0}
+.qrbox canvas{image-rendering:pixelated;max-width:none}
 textarea.code{font:12px/1.3 monospace;width:100%;height:54px;border:3px solid var(--ink);border-radius:10px;padding:4px;user-select:text;-webkit-user-select:text;background:#fff;color:var(--ink);resize:none}
 .lnum{display:inline-block;width:26px;height:26px;line-height:26px;border-radius:50%;background:var(--ink);color:#fff;text-align:center;font-size:15px;margin-right:6px}
 #scan{position:fixed;inset:0;z-index:80;background:#000;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px}
@@ -242,7 +242,7 @@ textarea.code{font:12px/1.3 monospace;width:100%;height:54px;border:3px solid va
   <div id="msg"><div id="msgtxt"></div><button class="btn big" id="ok" hidden>けってい！</button></div>
  </section>
 </div>
-<div id="scan"><video id="scanvid" playsinline muted></video><button class="btn" id="scancancel">やめる</button></div>
+<div id="scan"><div style="color:#fff;text-align:center;padding:0 12px;font-size:15px">QR を 画面の まんなかに うつしてね<br>ぴったり ピントが あうまで、すこし はなしてみてね</div><video id="scanvid" playsinline muted></video><button class="btn" id="scancancel">やめる</button></div>
 <div id="flash"></div>
 <div id="bolts"></div>
 <div class="banner" id="banner"></div>
@@ -318,7 +318,12 @@ const SND = (() => {
     round() { [523, 659, 784, 1047].forEach((f, i) => tone(f, i * .1, .2, "triangle", .25)); },
     win() { [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => tone(f, i * .13, .22, "square", .16)); },
     lose() { [392, 349, 311, 262].forEach((f, i) => tone(f, i * .22, .3, "sawtooth", .15, f * .9)); },
-    cover() { tone(300, 0, .12, "sine", .2, 200); }
+    cover() { tone(300, 0, .12, "sine", .2, 200); },
+    thunder() { noise(0, .5, .6, 2500, 200); tone(110, 0, .5, "sawtooth", .25, 55); [0, .1, .2].forEach((t, i) => tone(440 * (1 + i * .25), t, .12, "square", .14)); },
+    speak(t) {
+      if (muted || MUTE_URL || !window.speechSynthesis) return;
+      try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = "ja-JP"; u.rate = 1; u.pitch = 1.05; speechSynthesis.speak(u); } catch (e) {}
+    }
   };
 })();
 
@@ -407,7 +412,7 @@ function openHow() {
    <li>🪑 1〜12ばんの いすが 円くならんでるよ。</li>
    <li>2人が こうたいで <b>しかける人</b> と <b>すわる人</b> になるよ。</li>
    <li>⚡ しかける人は、いすを1つ ひみつで えらんで ビリビリを しかける。</li>
-   <li>🙋 すわる人は、いすを1つ えらんですわる。</li>
+   <li>🙋 すわる人は、<b>しかける人が しかけ終わってから</b>、いすを1つ えらぶ。えらんだら 2人で <b>「ファイナルサンダー！」</b>のボタンを おして けってい！（おすまえなら えらびなおせるよ）</li>
    <li>✅ ビリビリじゃなければ、<b>いすの番号ぶんの点</b>。そのいすは なくなるよ。</li>
    <li>💥 ビリビリなら、それまでに<b>ためた点が ぜんぶ 0</b> に！ ビリビリ回数 +1。ビリビリのいすは なくならないよ。</li>
    <li>🏆 先に <b>40点</b> で勝ち。<b>3回</b> ビリビリになったら負け。</li>
@@ -505,22 +510,35 @@ const myTurnKind = () => null;
 function onChair(n) {
   if (!G.pick) return;
   SND.pick();
-  if (G.sel === n && G.pick.dbl) { $("ok").click(); return; }
+  if (G.sel === n && G.pick.dbl) { $("ok").click(); return; }   // しかけるときだけ：同じいすを もう一度おすと けってい
   G.sel = n;
   document.querySelectorAll(".chair").forEach(e => { e.classList.toggle("sel", +e.dataset.n === n); e.classList.toggle("mytrap", G.pick.kind === "trap" && +e.dataset.n === n); });
-  $("ok").hidden = false; $("ok").textContent = G.pick.kind === "trap" ? `${n}ばんに しかける！` : `${n}ばんに すわる！`;
+  $("ok").hidden = false; $("ok").textContent = G.pick.kind === "trap" ? `${n}ばんに しかける！` : `⚡ ファイナルサンダー！（${n}ばん）`;
 }
 // 人間が いすを1つ えらぶのを まつ
 function pickChair(kind, text) {
   return new Promise(res => {
     const tok = G.token;
-    G.sel = 0; G.pick = { kind, dbl: true };
+    G.sel = 0; G.pick = { kind, dbl: kind === "trap" };
     setMsg(text); $("ok").hidden = true;
     document.querySelectorAll(".chair").forEach(e => { e.disabled = !G.st.chairs[+e.dataset.n]; e.classList.remove("sel", "mytrap"); });
     const done = n => { G.pick = null; $("ok").hidden = true; document.querySelectorAll(".chair").forEach(e => { e.disabled = true; e.classList.remove("sel"); }); res(n); };
     $("ok").onclick = () => { if (G.sel && G.pick) { SND.tap(); const n = G.sel; done(n); } };
     if (AUTO) setTimeout(() => { if (tok === G.token) { const ch = C.left(G.st); done(ch[Math.floor(rng() * ch.length)]); } }, 60);
   });
+}
+// 「ファイナルサンダー！」のボタンを おして まつ（すわる人は いすを えらんで おす／しかけた人は あとから おす）
+function finalThunder(text) {
+  return new Promise(res => {
+    setMsg(text); $("ok").hidden = false; $("ok").textContent = "⚡ ファイナルサンダー！";
+    $("ok").onclick = () => { SND.tap(); $("ok").hidden = true; res(); };
+    if (AUTO) setTimeout(() => { $("ok").hidden = true; res(); }, 60);
+  });
+}
+async function shout() {   // ふたりの かけ声で 席が きまる
+  banner("⚡ ファイナルサンダー！ ⚡"); SND.thunder(); SND.speak("ファイナルサンダー！");
+  setMsg("⚡ <b>ファイナルサンダー！</b> ⚡<br><small>席が けってい！</small>");
+  await sleep(1700);
 }
 function clearMarks() { document.querySelectorAll(".chair").forEach(e => e.classList.remove("sel", "mytrap", "boom", "safe", "last")); }
 
@@ -540,12 +558,16 @@ async function getMoves(tok) {
     if (setter === cpu) {       // CPU がしかける・人間がすわる
       setMsg(`${esc(nm[cpu])} が ビリビリを しかけたよ…`); await sleep(900);
       const trap = C.cpuTrap(st, G.level, rng);
-      const sit = await pickChair("sit", "🪑 すわる いすを えらんでね！<br><small>ビリビリは どこかな…？</small>");
+      const sit = await pickChair("sit", "🪑 すわる いすを えらんでね！<br><small>ビリビリは どこかな…？ おすまえなら えらびなおせるよ<br>えらんだら ファイナルサンダー！</small>");
+      if (tok !== G.token) return null;
+      setMsg(`${esc(nm[cpu])} も「ファイナルサンダー！」`); await sleep(500);
       return [trap, sit];
     }
     const trap = await pickChair("trap", "⚡ ビリビリを しかける いすを えらんでね<br><small>相手には ひみつだよ</small>");
-    setMsg(`${esc(nm[cpu])} が かんがえてる…`); render([, "think"]); await sleep(1000);
-    return [trap, C.cpuSit(st, G.level, rng)];
+    setMsg(`${esc(nm[cpu])} が すわる いすを かんがえてる…`); render([, "think"]); await sleep(1000);
+    const csit = C.cpuSit(st, G.level, rng);
+    await finalThunder(`${esc(nm[cpu])} が いすを えらんだよ！<br><small>しかけた人も ファイナルサンダー！で けってい</small>`);
+    return [trap, csit];
   }
   if (G.mode === "two") {
     await cover(`${esc(nm[setter])} のばん：⚡しかける人<br><small>スマホを ${esc(nm[setter])} にわたして、<br>${esc(nm[sitter])} は 見ないでね！</small>`, `${esc(nm[setter])}：わたされた！`);
@@ -554,20 +576,13 @@ async function getMoves(tok) {
     clearMarks(); document.querySelectorAll(".chair").forEach(e => e.classList.remove("mytrap"));
     await cover(`しかけたよ！<br><small>スマホを ${esc(nm[sitter])} にわたしてね<br>（${esc(nm[setter])} は もう見ないでね）</small>`, `${esc(nm[sitter])}：わたされた！`);
     if (tok !== G.token) return null;
-    const sit = await pickChair("sit", `🪑 ${esc(nm[sitter])}：すわる いすを えらんでね`);
+    const sit = await pickChair("sit", `🪑 ${esc(nm[sitter])}：すわる いすを えらんでね<br><small>えらんだら ファイナルサンダー！（おすまえなら えらびなおせるよ）</small>`);
+    if (tok !== G.token) return null;
+    await finalThunder(`⚡ ${esc(nm[setter])}：しかけた人も<br>ファイナルサンダー！を おしてね`);
     return [trap, sit];
   }
-  if (G.mode === "local") return localMoves(tok);
-  // オンライン：自分の分だけ えらんで、相手の分を まつ
-  const me = G.me, N = G.net, turn = st.turn;
-  const kind = setter === me ? "trap" : "sit";
-  const mine = await pickChair(kind, kind === "trap" ? "⚡ ビリビリを しかける いすを えらんでね<br><small>相手には ひみつだよ</small>" : "🪑 すわる いすを えらんでね！");
-  if (tok !== G.token) return null;
-  N.send(turn, me, mine);
-  setMsg(`${esc(nm[1 - me])} を まっているよ…`);
-  const other = await N.waitMove(turn, 1 - me, tok);
-  if (other == null) return null;
-  return setter === me ? [mine, other] : [other, mine];
+  if (G.mode === "local") return crMoves(tok, LTX);
+  return crMoves(tok, G.net.tx);   // オンライン
 }
 
 function hideWalker() { const w = $("walker"); w.style.display = "none"; w.className = ""; }
@@ -578,6 +593,7 @@ async function turnLoop(tok) {
     if (!mv || tok !== G.token) return;
     const [trap, sit] = mv, setter = st.setter, sitter = 1 - setter;
     clearMarks();
+    await shout(); if (tok !== G.token) return;
     // ---- すわる → ドキドキの間 ----
     const w = $("walker"), pos = chairPos(sit);
     w.innerHTML = avatar(CH_COL[sitter], "think"); w.style.display = "block"; w.style.left = "50%"; w.style.top = "50%";
@@ -715,18 +731,20 @@ function onlineError(e) {
 function makeNet(code, seat) {
   const room = LOCAL_NET ? new LocalRoom(code) : new FBRoom(code);
   const N = { room, code, seat, data: {}, waiters: [], bye: false,
-    send(turn, s, n) { return room.set("m" + turn + "s" + s, n); },
-    waitMove(turn, s, tok) {
-      return new Promise(res => {
-        const key = "m" + turn + "s" + s;
-        const chk = () => {
-          if (tok !== G.token) { res(null); return true; }
-          if (N.data[key] != null) { res(N.data[key]); return true; }
-          if (N.bye) { setMsg("ともだちが いなくなっちゃった…"); res(null); return true; }
-          return false;
-        };
-        if (!chk()) N.waiters.push(chk);
-      });
+    tx: {
+      send(m) { return room.set(m.t + m.turn, JSON.stringify(m)); },      // c=封筒 s=すわる席 r=封筒の中身
+      wait(type, turn, tok) {
+        return new Promise(res => {
+          const key = type + turn;
+          const chk = () => {
+            if (tok !== G.token) { res(null); return true; }
+            if (N.data[key] != null) { try { res(JSON.parse(N.data[key])); } catch (e) { res(null); } return true; }
+            if (N.bye) { setMsg("ともだちが いなくなっちゃった…"); res(null); return true; }
+            return false;
+          };
+          if (!chk()) N.waiters.push(chk);
+        });
+      }
     },
     finish() { if (seat === 0) setTimeout(() => room.remove(), 8000); },
     close() { try { room.set("bye" + seat, 1); } catch (e) {} room.close(); }
@@ -840,7 +858,15 @@ function extractCode(t, key) {
   t = (t || "").trim(); const i = t.indexOf("#" + key + "="); if (i >= 0) t = t.slice(i + 3);
   return t.replace(/[^A-Za-z0-9_-]/g, "");
 }
-function showCode(cv, ta, url) { LK.drawQR($(cv), url); $(ta).value = url; }
+function showCode(cv, ta, url) {   // QR は「1マスが ぴったり整数ピクセル」で、できるだけ大きく出す（ぼやけると読みにくい）
+  const dpr = window.devicePixelRatio || 1, target = Math.min(innerWidth * 0.84, innerHeight * 0.5, 420);
+  const q = LK.qrMatrix(Array.from(new TextEncoder().encode(url))), n = q.size + 8;
+  const m = Math.max(3, Math.floor(target * dpr / n)), c = $(cv);
+  c.width = c.height = n * m; c.style.width = c.style.height = (n * m / dpr) + "px";
+  const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.fillStyle = "#000";
+  for (let y = 0; y < q.size; y++) for (let x = 0; x < q.size; x++) if (q.get(x, y)) g.fillRect((x + 4) * m, (y + 4) * m, m, m);
+  $(ta).value = url; c.dataset.v = q.version;
+}
 function armTimeout() { clearTimeout(L.timer); L.timer = setTimeout(() => { if (!L.connected) lFail("じかんぎれ"); }, 25000); }
 function lFail(e) {
   console.warn("link fail", e); const tok = L.role; lClose();
@@ -899,9 +925,15 @@ async function scanQR(cb) {
   }
   try {
     const det = new BarcodeDetector({ formats: ["qr_code"] });
-    scanStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+    scanStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } } });
+    try { await scanStream.getVideoTracks()[0].applyConstraints({ advanced: [{ focusMode: "continuous" }] }); } catch (e) {}
     const v = $("scanvid"); v.srcObject = scanStream; await v.play(); $("scan").classList.add("on");
-    scanTimer = setInterval(async () => { try { const r = await det.detect(v); if (r.length) { const t = r[0].rawValue; stopScan(); cb(t); } } catch (e) {} }, 250);
+    let busy = false;   // 読めるまで ずっと よみつづける（ひとつ読めたら おわり）
+    scanTimer = setInterval(async () => {
+      if (busy) return; busy = true;
+      try { const r = await det.detect(v); if (r.length && r[0].rawValue) { const t = r[0].rawValue; stopScan(); try { navigator.vibrate && navigator.vibrate(60); } catch (e) {} SND.coin(3); cb(t); } } catch (e) {}
+      busy = false;
+    }, 120);
   } catch (e) { stopScan(); lStatus("カメラが つかえなかったよ。コードを ペーストしてね"); }
 }
 $("scancancel").onclick = stopScan;
@@ -956,7 +988,9 @@ function showDrop() {
   $("dr2").onclick = () => { closeModal(); lClose(); startGame("two", { names: G.names }); };
   $("dr3").onclick = () => { closeModal(); go("title"); };
 }
-// 手を えらぶ（封筒方式）
+// 手を えらぶ（封筒方式・完全ターン制）
+//  しかける人：えらぶ → 封筒(c)をおくる → すわる人の席(s)を まつ → ファイナルサンダー → 封筒をあける(r)
+//  すわる人　：封筒(c)を まつ → 席を えらぶ → ファイナルサンダー(s) → 封筒の中身(r)を まって 答え合わせ
 const randHex = () => Array.from({ length: 16 }, () => Math.floor(Math.random() * 256).toString(16).padStart(2, "0")).join("");
 function lwait(type, turn, tok) {
   return new Promise(res => {
@@ -969,25 +1003,28 @@ function lwait(type, turn, tok) {
     if (!chk()) L.waiters.push(chk);
   });
 }
-async function localMoves(tok) {
+const LTX = { send: lsend, wait: lwait };
+async function crMoves(tok, tx) {
   const st = G.st, me = G.me, turn = st.turn, nm = G.names, other = esc(nm[1 - me]);
   if (st.setter === me) {
     const trap = await pickChair("trap", "⚡ ビリビリを しかける いすを えらんでね<br><small>番号は 相手に おくらないよ（ひみつ）</small>");
     if (tok !== G.token) return null;
     const nonce = randHex();
-    lsend({ t: "c", turn, h: LK.sha256(trap + ":" + nonce) });          // 封筒だけ おくる
-    setMsg(`${other} が すわるのを まっているよ…`);
-    const s = await lwait("s", turn, tok); if (!s || !st.chairs[s.sit]) return null;
-    lsend({ t: "r", turn, trap, nonce });                               // すわったあとで 封筒を あける
+    tx.send({ t: "c", turn, h: LK.sha256(trap + ":" + nonce) });          // 封筒だけ おくる
+    setMsg(`${other} が すわる いすを えらぶのを まっているよ…`);
+    const s = await tx.wait("s", turn, tok); if (!s || !st.chairs[s.sit]) return null;
+    await finalThunder(`${other} が いすを えらんだよ！<br><small>しかけた人も ファイナルサンダー！で けってい</small>`);
+    if (tok !== G.token) return null;
+    tx.send({ t: "r", turn, trap, nonce });                               // すわったあとで 封筒を あける
     return [trap, s.sit];
   }
-  const sit = await pickChair("sit", "🪑 すわる いすを えらんでね！");
+  setMsg(`${other} が ビリビリを しかけているよ…<br><small>しかけが おわるまで まってね</small>`);
+  const c = await tx.wait("c", turn, tok); if (!c) return null;
+  const sit = await pickChair("sit", "🪑 すわる いすを えらんでね！<br><small>えらんだら ファイナルサンダー！（おすまえなら えらびなおせるよ）</small>");
   if (tok !== G.token) return null;
-  setMsg(`${other} が しかけるのを まっているよ…`);
-  const c = await lwait("c", turn, tok); if (!c) return null;
-  lsend({ t: "s", turn, sit });
-  setMsg(`${other} が ひみつを あけるよ…`);
-  const r = await lwait("r", turn, tok); if (!r) return null;
+  tx.send({ t: "s", turn, sit });
+  setMsg(`${other} の ファイナルサンダーを まっているよ…`);
+  const r = await tx.wait("r", turn, tok); if (!r) return null;
   if (!st.chairs[r.trap] || LK.sha256(r.trap + ":" + r.nonce) !== c.h) {   // 封筒の中身が ちがう → ずる
     G.token++; lClose(); modal(`<h2>🚫 ずるを 見つけたよ</h2><p>相手の しかけが、さいしょに おくられた 封筒と ちがったよ。しあいを やめるね。</p><div class="menu"><button class="btn" id="zz">タイトルへ</button></div>`);
     $("zz").onclick = () => { closeModal(); go("title"); }; return null;

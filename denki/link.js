@@ -134,14 +134,24 @@
     const g = re => { const m = sdp.match(re); return m ? m[1] : null; };
     const ufrag = g(/a=ice-ufrag:(\S+)/), pwd = g(/a=ice-pwd:(\S+)/), fp = g(/a=fingerprint:sha-256 (\S+)/);
     if (!ufrag || !pwd || !fp) throw new Error('つなぐ情報が足りない');
-    const out = [ufrag.length, ...strBytes(ufrag), pwd.length, ...strBytes(pwd), ...fp.split(':').map(h => parseInt(h, 16))];
+    const AB = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+    const fpb = fp.split(':').map(h => parseInt(h, 16));
+    let out;
+    const cs = ufrag + pwd;
+    if ([...cs].every(c => AB.includes(c)) && ufrag.length <= 15 && pwd.length >= 16 && pwd.length <= 31) {   // ふつうの形：6ビットずつ つめて みじかくする
+      out = [2, (ufrag.length << 4) | (pwd.length - 16)];
+      let acc = 0, nb = 0;
+      for (const c of cs) { acc = (acc << 6) | AB.indexOf(c); nb += 6; while (nb >= 8) { out.push((acc >>> (nb - 8)) & 255); nb -= 8; } acc &= (1 << nb) - 1; }
+      if (nb) out.push((acc << (8 - nb)) & 255);
+      out.push(...fpb);
+    } else out = [ufrag.length, ...strBytes(ufrag), pwd.length, ...strBytes(pwd), ...fpb];
     const cands = [];
     for (const m of sdp.matchAll(/a=candidate:\S+ 1 udp \d+ (\S+) (\d+) typ host/g)) {
       const host = m[1], port = +m[2]; let e = null;
       if (/^\d+\.\d+\.\d+\.\d+$/.test(host)) e = [0, ...host.split('.').map(Number)];
       else { const u = host.match(/^([0-9a-f]{8})-([0-9a-f]{4})-([0-9a-f]{4})-([0-9a-f]{4})-([0-9a-f]{12})\.local$/i); if (u) { const hex = u.slice(1).join(''); e = [1]; for (let i = 0; i < 32; i += 2) e.push(parseInt(hex.substr(i, 2), 16)); } }
       if (e) cands.push([...e, port >> 8, port & 255]);
-      if (cands.length >= 3) break;
+      if (cands.length >= 2) break;
     }
     if (!cands.length) throw new Error('つながる場所が見つからない');
     out.push(cands.length); cands.forEach(c => out.push(...c));
@@ -150,8 +160,15 @@
   function codeToSdp(code, role) {   // role: 'offer' か 'answer'
     const b = unb64(code); let i = 0;
     const str = n => { const s = String.fromCharCode(...b.slice(i, i + n)); i += n; return s; };
-    const ufrag = str(b[i++]), pwd = str(b[i++]);
-    const fp = b.slice(i, i + 32).map(x => x.toString(16).padStart(2, '0').toUpperCase()).join(':'); i += 32;
+    let ufrag, pwd, fp;
+    if (b[0] === 2) {
+      const AB = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+      const ul = b[1] >> 4, pl = (b[1] & 15) + 16, nch = ul + pl, nbytes = Math.ceil(nch * 6 / 8); i = 2;
+      let acc = 0, nb = 0, cs = '';
+      for (let k = 0; k < nbytes && cs.length < nch; k++) { acc = (acc << 8) | b[i + k]; nb += 8; while (nb >= 6 && cs.length < nch) { cs += AB[(acc >>> (nb - 6)) & 63]; nb -= 6; } acc &= (1 << nb) - 1; }
+      i += nbytes; ufrag = cs.slice(0, ul); pwd = cs.slice(ul);
+    } else { ufrag = str(b[i++]); pwd = str(b[i++]); }
+    fp = b.slice(i, i + 32).map(x => x.toString(16).padStart(2, '0').toUpperCase()).join(':'); i += 32;
     const n = b[i++], lines = [];
     for (let c = 0; c < n; c++) {
       const t = b[i++]; let host;
