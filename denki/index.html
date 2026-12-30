@@ -117,6 +117,27 @@ table.st td:last-child{text-align:right}
  text-shadow:-2px -2px 0 var(--ink),2px -2px 0 var(--ink),-2px 2px 0 var(--ink),2px 2px 0 var(--ink)}
 @keyframes flt{0%{transform:translate(-50%,0) scale(.5);opacity:0}20%{transform:translate(-50%,-20px) scale(1.2);opacity:1}100%{transform:translate(-50%,-80px) scale(1);opacity:0}}
 .pw{background:var(--bolt)}
+#msg .row2{display:flex;gap:8px;width:100%;justify-content:center}
+#cancelbtn,#ask{min-height:50px;font-size:19px}
+#cancelbtn{background:#ffd1d1;max-width:200px;min-width:0;flex:1}
+#ask{background:#ffe27a;width:100%;max-width:340px}
+#ask[hidden],#cancelbtn[hidden]{display:none}
+#chatbtn{position:fixed;right:max(10px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));z-index:55;width:52px;height:52px;border-radius:50%;background:#fff;border:3px solid var(--ink);font-size:24px;box-shadow:0 3px 0 var(--ink);padding:0;display:none}
+body.inchat #msg{padding-left:58px;padding-right:58px}
+body.inchat #chatbtn{display:block}
+#chatbtn .dotn{position:absolute;right:-2px;top:-2px;width:16px;height:16px;border-radius:50%;background:#ff4d6d;border:2px solid #fff;display:none}
+#chat{position:fixed;left:0;right:0;bottom:0;z-index:66;background:var(--card);border-top:4px solid var(--ink);border-radius:22px 22px 0 0;padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:none;flex-direction:column;gap:8px;max-height:72vh;overflow:auto;box-shadow:0 -6px 0 rgba(58,42,90,.25)}
+#chat.on{display:flex}
+#chat .ph{display:flex;flex-wrap:wrap;gap:6px}
+#chat .ph button{background:#fff;border:3px solid var(--ink);border-radius:14px;padding:6px 10px;font-size:15px;box-shadow:0 3px 0 var(--ink)}
+#chat .ph.st button{font-size:24px;padding:2px 8px}
+#chatlog{font-size:14px;max-height:96px;overflow:auto;background:#fff;border:2px solid var(--ink);border-radius:10px;padding:4px 8px;min-height:30px}
+#chatlog div{margin:2px 0}
+#chat .inrow{display:flex;gap:6px}
+#chat .inrow input{flex:1;font:inherit;font-size:16px;border:3px solid var(--ink);border-radius:12px;padding:6px 8px;user-select:text;-webkit-user-select:text}
+#chat .note{font-size:13px;background:#fff3b0;border:2px dashed var(--ink);border-radius:10px;padding:6px 8px}
+.bubble{position:fixed;z-index:56;max-width:min(60vw,240px);background:#fff;border:3px solid var(--ink);border-radius:16px;padding:4px 10px;font-size:17px;pointer-events:none;animation:bub 5s forwards;transform:translateX(-50%)}
+@keyframes bub{0%{opacity:0;margin-top:8px}8%{opacity:1;margin-top:0}85%{opacity:1}100%{opacity:0}}
 #local .panel{width:min(94vw,460px);max-height:96vh;overflow:auto}
 .lstep{display:none;flex-direction:column;align-items:center;gap:8px;width:100%}
 .qrbox{background:#fff;border:4px solid var(--ink);border-radius:14px;padding:10px;line-height:0}
@@ -250,9 +271,11 @@ textarea.code{font:12px/1.3 monospace;width:100%;height:54px;border:3px solid va
   <div class="pcard p0" id="p0"></div>
   <div class="pcard p1" id="p1"></div>
   <div id="ringwrap"><div id="ring"><div id="hub"></div><div id="walker"></div></div></div>
-  <div id="msg"><div id="msgtxt"></div><button class="btn big" id="ok" hidden>けってい！</button></div>
+  <div id="msg"><div id="msgtxt"></div><button class="btn big" id="ok" hidden>けってい！</button><button class="btn" id="ask" hidden>⚡ ファイナルサンダー？</button><div class="row2"><button class="btn" id="cancelbtn" hidden>↩ キャンセル</button></div></div>
  </section>
 </div>
+<button id="chatbtn" aria-label="チャット">💬<span class="dotn" id="chatdot"></span></button>
+<div id="chat"></div>
 <div id="scan"><div style="color:#fff;text-align:center;padding:0 12px;font-size:15px">QR を 画面の まんなかに うつしてね<br>ぴったり ピントが あうまで、すこし はなしてみてね</div><video id="scanvid" playsinline muted></video><button class="btn" id="scancancel">やめる</button></div>
 <div id="flash"></div>
 <div id="bolts"></div>
@@ -281,7 +304,7 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;",
 // ---------------- セーブ（localStorage: chair-save-v1）----------------
 const SAVE_KEY = "chair-save-v1";
 function defSave() {
-  return { plays: 0, wins: 0, losses: 0, streak: 0, bestStreak: 0, maxScore: 0, shocksTaken: 0, shocksGiven: 0, safeSits: 0,
+  return { chatOk: false, plays: 0, wins: 0, losses: 0, streak: 0, bestStreak: 0, maxScore: 0, shocksTaken: 0, shocksGiven: 0, safeSits: 0,
     cpu: { 1: { w: 0, l: 0 }, 2: { w: 0, l: 0 }, 3: { w: 0, l: 0 } }, two: 0, online: { w: 0, l: 0 }, local: { w: 0, l: 0 }, names: ["", ""], mute: false, level: 2 };
 }
 let save = defSave();
@@ -423,7 +446,8 @@ function openHow() {
    <li>🪑 1〜12ばんの いすが 円くならんでるよ。</li>
    <li>2人が こうたいで <b>しかける人</b> と <b>すわる人</b> になるよ。</li>
    <li>⚡ しかける人は、いすを1つ ひみつで えらんで ビリビリを しかける。</li>
-   <li>🙋 すわる人は、<b>しかける人が しかけ終わってから</b>、いすを1つ えらぶ。えらんだら 2人で <b>「ファイナルサンダー！」</b>のボタンを おして けってい！（おすまえなら えらびなおせるよ）</li>
+   <li>🙋 すわる人は、<b>しかける人が しかけ終わってから</b>、いすを1つ えらんで「すわる」。しかける人には すわった ようすが 見えるよ。</li>
+   <li>⚡ しかける人が <b>「ファイナルサンダー？」</b>と きいて、すわる人が <b>「ファイナルサンダー！」</b>と こたえたら けってい！ こたえる前なら <b>キャンセル</b>して たちあがって、えらびなおせるよ。</li>
    <li>✅ ビリビリじゃなければ、<b>いすの番号ぶんの点</b>。そのいすは なくなるよ。</li>
    <li>💥 ビリビリなら、それまでに<b>ためた点が ぜんぶ 0</b> に！ ビリビリ回数 +1。ビリビリのいすは なくならないよ。</li>
    <li>🏆 先に <b>40点</b> で勝ち。<b>3回</b> ビリビリになったら負け。</li>
@@ -452,7 +476,7 @@ function openStats() {
 }
 
 // ---------------- ゲームの始まり ----------------
-function stopGame() { G.token++; G.busy = false; G.pick = null; if (G.net) { G.net.close(); G.net = null; } $("cover").classList.remove("on"); hideWalker(); }
+function stopGame() { G.token++; G.busy = false; G.pick = null; endSessions(); chatStop(); if (G.net) { G.net.close(); G.net = null; } $("cover").classList.remove("on"); hideWalker(); }
 function startGame(mode, o) {
   stopGame();
   G.mode = mode; G.level = o.level || 0;
@@ -519,6 +543,7 @@ function render(moods) {
 // ---------------- ターンの流れ ----------------
 const myTurnKind = () => null;
 function onChair(n) {
+  if (G.sitses && !G.sitses.fin) { G.sitses.choose(n); return; }
   if (!G.pick) return;
   SND.pick();
   if (G.sel === n && G.pick.dbl) { $("ok").click(); return; }   // しかけるときだけ：同じいすを もう一度おすと けってい
@@ -561,24 +586,123 @@ async function cover(text, btn) {   // 2人で1台：相手に見えないよう
   c.classList.remove("on");
 }
 
+// ---- すわる → ファイナルサンダー？ → ファイナルサンダー！ のやりとり ----
+//  すわる人：いすを えらぶ →「すわる」→（キャンセルで たてる）→ しかける人から「ファイナルサンダー？」→「ファイナルサンダー！」で こたえる
+//  しかける人：すわる人の ようすが リアルタイムで見える（しかけた いすは すわる人には見えない）→「ファイナルサンダー？」ときく
+function showSitter(chair) {
+  const w = $("walker");
+  if (!chair) { hideWalker(); return; }
+  const sitter = 1 - G.st.setter, pos = chairPos(chair);
+  if (w.style.display !== "block") { w.innerHTML = avatar(CH_COL[sitter], "think"); w.style.display = "block"; w.style.left = "50%"; w.style.top = "50%"; void w.offsetWidth; }
+  w.style.left = pos.x; w.style.top = pos.y; w.className = "pulse";
+}
+function endSessions() {
+  if (G.sitses) G.sitses.fin = true; if (G.askses) G.askses.fin = true;
+  G.sitses = G.askses = null;
+  for (const id of ["ok", "ask", "cancelbtn"]) $(id).hidden = true;
+  document.querySelectorAll(".chair").forEach(e => { e.disabled = true; e.classList.remove("sel"); });
+}
+function sitSession(o) {
+  const st = G.st, tok = G.token, ok = $("ok"), cb = $("cancelbtn");
+  const ses = { sel: 0, seat: 0, asked: 0, fin: false };
+  G.sitses = ses; G.pick = null;
+  const chairs = () => document.querySelectorAll(".chair");
+  const refresh = () => {
+    if (ses.fin) return;
+    chairs().forEach(e => { const n = +e.dataset.n; e.disabled = !!ses.seat || !st.chairs[n]; e.classList.toggle("sel", !ses.seat && ses.sel === n); });
+    if (!ses.seat) { ok.hidden = !ses.sel; ok.textContent = `🪑 ${ses.sel}ばんに すわる`; cb.hidden = true; setMsg(o.hint); }
+    else {
+      cb.hidden = false; cb.textContent = "↩ キャンセル（たつ）";
+      if (ses.asked && ses.asked === ses.seat) { ok.hidden = false; ok.textContent = "⚡ ファイナルサンダー！"; setMsg(o.msgAsked(ses.seat)); }
+      else { ok.hidden = true; setMsg(o.msgSeat(ses.seat)); }
+    }
+    if (AUTO) {
+      if (!ses.seat && !ses.a) { ses.a = 1; setTimeout(() => { ses.a = 0; if (tok === G.token && !ses.fin && !ses.seat) { const ch = C.left(st); ses.choose(ch[Math.floor(rng() * ch.length)]); ok.click(); } }, 60); }
+      else if (ses.seat && ses.asked === ses.seat && !ses.b) { ses.b = 1; setTimeout(() => { ses.b = 0; if (tok === G.token && !ses.fin) ok.click(); }, 60); }
+    }
+  };
+  ses.choose = n => { if (ses.fin || ses.seat || !st.chairs[n]) return; SND.pick(); ses.sel = n; refresh(); };
+  ses.setAsked = c => { if (ses.fin) return; const v = (c && c === ses.seat) ? c : 0; if (v !== ses.asked) { ses.asked = v; if (v) { banner("⚡ ファイナルサンダー？"); SND.pick(); } refresh(); } };
+  ok.onclick = () => {
+    if (ses.fin) return;
+    if (!ses.seat) { if (!ses.sel) return; ses.seat = ses.sel; SND.tap(); showSitter(ses.seat); o.onSeat && o.onSeat(ses.seat); refresh(); }
+    else if (ses.asked === ses.seat) { SND.tap(); ses.fin = true; ok.hidden = cb.hidden = true; chairs().forEach(e => { e.disabled = true; }); ses.res(ses.seat); }
+  };
+  cb.onclick = () => { if (ses.fin || !ses.seat) return; SND.tap(); ses.seat = 0; ses.asked = 0; hideWalker(); o.onCancel && o.onCancel(); refresh(); };
+  ses.promise = new Promise(res => { ses.res = res; });
+  refresh();
+  return ses;
+}
+function askSession(o) {
+  const tok = G.token, ask = $("ask");
+  const ses = { seat: 0, k: 0, asked: 0, fin: false };
+  G.askses = ses;
+  const refresh = () => {
+    if (ses.fin) return;
+    if (!ses.seat) { ask.hidden = true; !o.noMsg && setMsg(o.msgWait); }
+    else if (ses.asked && ses.asked === ses.k) { ask.hidden = true; !o.noMsg && setMsg(o.msgAsked(ses.seat)); }
+    else {
+      ask.hidden = false; ask.textContent = "⚡ ファイナルサンダー？"; !o.noMsg && setMsg(o.msgSeat(ses.seat));
+      if (AUTO && !ses.a) { ses.a = 1; setTimeout(() => { ses.a = 0; if (tok === G.token && !ses.fin && !ask.hidden) ask.click(); }, 60); }
+    }
+  };
+  ses.setSeat = (c, k) => {
+    if (ses.fin) return;
+    if (k !== ses.k || c !== ses.seat) { ses.asked = 0; }
+    const changed = c !== ses.seat; ses.seat = c; ses.k = k; if (changed) showSitter(c); refresh();
+  };
+  ask.onclick = () => { if (ses.fin || !ses.seat) return; ses.asked = ses.k; SND.tap(); SND.speak("ファイナルサンダー？"); banner("⚡ ファイナルサンダー？"); o.onAsk(ses.seat, ses.k); refresh(); };
+  refresh();
+  return ses;
+}
+// 手をまつ道具：token が かわったら null
+function raceTok(p, tok, tx) {
+  return Promise.race([p, new Promise(res => { const t = setInterval(() => { if (tok !== G.token || (tx && !tx.alive())) { clearInterval(t); res(null); } }, 150); p.then(() => clearInterval(t)); })]);
+}
+function until(tok, tx, fn) {
+  return new Promise(res => {
+    const t = setInterval(() => {
+      if (tok !== G.token || !tx.alive()) { clearInterval(t); res(null); return; }
+      let v = null; try { v = fn(); } catch (e) {}
+      if (v) { clearInterval(t); res(v); }
+    }, 100);
+  });
+}
+
 async function getMoves(tok) {
   const st = G.st, setter = st.setter, sitter = 1 - setter, nm = G.names;
-  clearMarks(); render();
+  endSessions(); clearMarks(); hideWalker(); render();
   if (G.mode === "cpu") {
-    const cpu = 1;
+    const cpu = 1, cn = esc(nm[cpu]);
     if (setter === cpu) {       // CPU がしかける・人間がすわる
-      setMsg(`${esc(nm[cpu])} が ビリビリを しかけたよ…`); await sleep(900);
+      setMsg(`${cn} が ビリビリを しかけたよ…`); await sleep(900);
       const trap = C.cpuTrap(st, G.level, rng);
-      const sit = await pickChair("sit", "🪑 すわる いすを えらんでね！<br><small>ビリビリは どこかな…？ おすまえなら えらびなおせるよ<br>えらんだら ファイナルサンダー！</small>");
-      if (tok !== G.token) return null;
-      setMsg(`${esc(nm[cpu])} も「ファイナルサンダー！」`); await sleep(500);
+      let tm = 0;
+      const ses = sitSession({
+        hint: "🪑 すわる いすを えらんでね！<br><small>ビリビリは どこかな…？<br>えらんで「すわる」→ すわったあとも キャンセルできるよ</small>",
+        msgSeat: c => `${c}ばんに すわったよ…<br><small>${cn} の ようすを みてるよ（キャンセルも できる）</small>`,
+        msgAsked: c => `⚡ ${cn}：「ファイナルサンダー？」<br><small>こたえる？ それとも キャンセル？</small>`,
+        onSeat: c => { clearTimeout(tm); tm = setTimeout(() => { if (!ses.fin && ses.seat === c) { SND.speak("ファイナルサンダー？"); ses.setAsked(c); } }, 900 + Math.random() * 900); },
+        onCancel: () => clearTimeout(tm)
+      });
+      const sit = await raceTok(ses.promise, tok); clearTimeout(tm); endSessions();
+      if (sit == null || tok !== G.token) return null;
       return [trap, sit];
     }
     const trap = await pickChair("trap", "⚡ ビリビリを しかける いすを えらんでね<br><small>相手には ひみつだよ</small>");
-    setMsg(`${esc(nm[cpu])} が すわる いすを かんがえてる…`); render([, "think"]); await sleep(1000);
+    if (tok !== G.token) return null;
+    setMsg(`${cn} が すわる いすを かんがえてる…`); render([, "think"]); await sleep(1000);
     const csit = C.cpuSit(st, G.level, rng);
-    await finalThunder(`${esc(nm[cpu])} が いすを えらんだよ！<br><small>しかけた人も ファイナルサンダー！で けってい</small>`);
-    return [trap, csit];
+    let resolveAns; const ans = new Promise(r => { resolveAns = r; });
+    const as = askSession({
+      msgWait: `${cn} が いすを えらんでるよ…`, msgSeat: c => `${cn} が ${c}ばんに すわったよ！<br><small>「ファイナルサンダー？」と きいてみよう</small>`,
+      msgAsked: c => `${cn} に「ファイナルサンダー？」と きいたよ…`,
+      onAsk: () => { setTimeout(() => { setMsg(`${cn}：「ファイナルサンダー！」`); resolveAns(csit); }, 900); }
+    });
+    as.setSeat(csit, 1);
+    const r = await raceTok(ans, tok); endSessions();
+    if (r == null || tok !== G.token) return null;
+    return [trap, r];
   }
   if (G.mode === "two") {
     await cover(`${esc(nm[setter])} のばん：⚡しかける人<br><small>スマホを ${esc(nm[setter])} にわたして、<br>${esc(nm[sitter])} は 見ないでね！</small>`, `${esc(nm[setter])}：わたされた！`);
@@ -587,13 +711,68 @@ async function getMoves(tok) {
     clearMarks(); document.querySelectorAll(".chair").forEach(e => e.classList.remove("mytrap"));
     await cover(`しかけたよ！<br><small>スマホを ${esc(nm[sitter])} にわたしてね<br>（${esc(nm[setter])} は もう見ないでね）</small>`, `${esc(nm[sitter])}：わたされた！`);
     if (tok !== G.token) return null;
-    const sit = await pickChair("sit", `🪑 ${esc(nm[sitter])}：すわる いすを えらんでね<br><small>えらんだら ファイナルサンダー！（おすまえなら えらびなおせるよ）</small>`);
-    if (tok !== G.token) return null;
-    await finalThunder(`⚡ ${esc(nm[setter])}：しかけた人も<br>ファイナルサンダー！を おしてね`);
+    let k = 0, ss = null;
+    const as = askSession({ noMsg: true, onAsk: c => ss.setAsked(c) });
+    ss = sitSession({
+      hint: `🪑 ${esc(nm[sitter])}：すわる いすを えらんで「すわる」`,
+      msgSeat: c => `🪑 ${esc(nm[sitter])} が ${c}ばんに すわったよ！<br><small>⚡ ${esc(nm[setter])}：「ファイナルサンダー？」を おしてね（${esc(nm[sitter])} は キャンセルも できるよ）</small>`,
+      msgAsked: c => `⚡ ${esc(nm[setter])}：ファイナルサンダー？<br><small>🪑 ${esc(nm[sitter])}：こたえる？ それとも キャンセル？</small>`,
+      onSeat: c => as.setSeat(c, ++k), onCancel: () => as.setSeat(0, ++k)
+    });
+    const sit = await raceTok(ss.promise, tok); endSessions();
+    if (sit == null || tok !== G.token) return null;
     return [trap, sit];
   }
-  if (G.mode === "local") return crMoves(tok, LTX);
-  return crMoves(tok, G.net.tx);   // オンライン
+  return crMoves(tok, G.mode === "local" ? LTX : G.net.tx);   // ちかくの2人・オンライン
+}
+
+// 手を えらぶ（封筒方式・完全ターン制・ようすが見える）
+//  c=封筒  p=すわる人の いま（いす・k）  q=「ファイナルサンダー？」  s=「ファイナルサンダー！」(さいごの席)  r=封筒の中身
+const randHex = () => Array.from({ length: 16 }, () => Math.floor(Math.random() * 256).toString(16).padStart(2, "0")).join("");
+async function crMoves(tok, tx) {
+  const st = G.st, me = G.me, turn = st.turn, nm = G.names, other = esc(nm[1 - me]);
+  if (st.setter === me) {
+    const trap = await pickChair("trap", "⚡ ビリビリを しかける いすを えらんでね<br><small>番号は 相手に おくらないよ（ひみつ）</small>");
+    if (tok !== G.token) return null;
+    const nonce = randHex();
+    tx.send({ t: "c", turn, h: LK.sha256(trap + ":" + nonce) });          // 封筒だけ おくる
+    let ans = null;
+    const as = askSession({
+      msgWait: `${other} が すわる いすを えらんでいるよ…`,
+      msgSeat: c => `${other} が ${c}ばんに すわったよ！<br><small>「ファイナルサンダー？」と きいてみよう（キャンセルされることも あるよ）</small>`,
+      msgAsked: c => `${other} に「ファイナルサンダー？」と きいたよ<br><small>こたえを まっているよ…</small>`,
+      onAsk: (c, k) => tx.send({ t: "q", turn, sit: c, k })
+    });
+    const ok = await until(tok, tx, () => {
+      const p = tx.get("p", turn); if (p) as.setSeat(p.chair, p.k);
+      const s = tx.get("s", turn);
+      if (s && as.asked && s.k === as.k && s.sit === as.seat && st.chairs[s.sit]) { ans = s; return true; }
+      return false;
+    });
+    endSessions(); if (!ok || tok !== G.token) return null;
+    tx.send({ t: "r", turn, trap, nonce });                               // すわったあとで 封筒を あける
+    return [trap, ans.sit];
+  }
+  setMsg(`${other} が ビリビリを しかけているよ…<br><small>しかけが おわるまで まってね</small>`);
+  const c = await until(tok, tx, () => tx.get("c", turn)); if (!c) return null;
+  let k = 0;
+  const ses = sitSession({
+    hint: "🪑 すわる いすを えらんでね！<br><small>えらんで「すわる」→ すわったあとも キャンセルできるよ</small>",
+    msgSeat: x => `${x}ばんに すわったよ…<br><small>${other} が ようすを みてるよ（キャンセルも できる）</small>`,
+    msgAsked: x => `⚡ ${other}：「ファイナルサンダー？」<br><small>こたえる？ それとも キャンセル？</small>`,
+    onSeat: x => tx.send({ t: "p", turn, chair: x, k: ++k }), onCancel: () => tx.send({ t: "p", turn, chair: 0, k: ++k })
+  });
+  const watch = setInterval(() => { const q = tx.get("q", turn); ses.setAsked(q && q.k === k && q.sit === ses.seat ? q.sit : 0); }, 100);
+  const sit = await raceTok(ses.promise, tok, tx); clearInterval(watch);
+  if (sit == null || tok !== G.token) { endSessions(); return null; }
+  tx.send({ t: "s", turn, sit, k });
+  endSessions(); setMsg(`${other} が ひみつを あけるよ…`);
+  const r = await until(tok, tx, () => tx.get("r", turn)); if (!r) return null;
+  if (!st.chairs[r.trap] || LK.sha256(r.trap + ":" + r.nonce) !== c.h) {   // 封筒の中身が ちがう → ずる
+    G.token++; lClose(); modal(`<h2>🚫 ずるを 見つけたよ</h2><p>相手の しかけが、さいしょに おくられた 封筒と ちがったよ。しあいを やめるね。</p><div class="menu"><button class="btn" id="zz">タイトルへ</button></div>`);
+    $("zz").onclick = () => { closeModal(); go("title"); }; return null;
+  }
+  return [r.trap, sit];
 }
 
 function hideWalker() { const w = $("walker"); w.style.display = "none"; w.className = ""; }
@@ -607,8 +786,8 @@ async function turnLoop(tok) {
     await shout(); if (tok !== G.token) return;
     // ---- すわる → ドキドキの間 ----
     const w = $("walker"), pos = chairPos(sit);
-    w.innerHTML = avatar(CH_COL[sitter], "think"); w.style.display = "block"; w.style.left = "50%"; w.style.top = "50%";
-    void w.offsetWidth; w.style.left = pos.x; w.style.top = pos.y; w.className = "pulse";
+    if (w.style.display !== "block") { w.innerHTML = avatar(CH_COL[sitter], "think"); w.style.display = "block"; w.style.left = "50%"; w.style.top = "50%"; void w.offsetWidth; }
+    w.style.left = pos.x; w.style.top = pos.y; w.className = "pulse";
     chairEl(sit).classList.add("sel");
     render(sitter === 0 ? ["think"] : [, "think"]);
     setMsg(`${esc(G.names[sitter])} は ${sit}ばんに すわるよ…<br><b>ドキドキ…</b>`);
@@ -743,19 +922,9 @@ function makeNet(code, seat) {
   const room = LOCAL_NET ? new LocalRoom(code) : new FBRoom(code);
   const N = { room, code, seat, data: {}, waiters: [], bye: false,
     tx: {
-      send(m) { return room.set(m.t + m.turn, JSON.stringify(m)); },      // c=封筒 s=すわる席 r=封筒の中身
-      wait(type, turn, tok) {
-        return new Promise(res => {
-          const key = type + turn;
-          const chk = () => {
-            if (tok !== G.token) { res(null); return true; }
-            if (N.data[key] != null) { try { res(JSON.parse(N.data[key])); } catch (e) { res(null); } return true; }
-            if (N.bye) { setMsg("ともだちが いなくなっちゃった…"); res(null); return true; }
-            return false;
-          };
-          if (!chk()) N.waiters.push(chk);
-        });
-      }
+      send(m) { return room.set(m.t + m.turn, JSON.stringify(m)); },      // c p q s r（手番つき・うわがき）
+      get(type, turn) { const v = N.data[type + turn]; if (v == null) return null; try { return JSON.parse(v); } catch (e) { return null; } },
+      alive() { return !N.bye; }
     },
     finish() { if (seat === 0) setTimeout(() => room.remove(), 8000); },
     close() { try { room.set("bye" + seat, 1); } catch (e) {} room.close(); }
@@ -823,7 +992,7 @@ function startGameOnline(N, me, names, first) {
   stopGame(); G.net = N;
   G.mode = "online"; G.names = names; G.me = me; G.level = 0;
   G.st = C.newGame({ first }); $("modal").classList.remove("on");
-  buildRing(); show("game"); render(); turnLoop(++G.token);
+  buildRing(); show("game"); render(); chatStart(); turnLoop(++G.token);
 }
 
 
@@ -835,7 +1004,7 @@ function startGameOnline(N, me, names, first) {
 //  ・切れたら、つなぎなおして 手のきろく(hist)を くらべて 続きから
 // =====================================================
 const LK = ChairLink;
-const L = { role: null, pc: null, dc: null, queue: [], waiters: [], connected: false, reconnecting: false, first: 0, names: null, hb: 0, lastRx: 0, timer: 0, gotHi: false, dropping: false, peerName: "" };
+const L = { last: {}, role: null, pc: null, dc: null, queue: [], waiters: [], connected: false, reconnecting: false, first: 0, names: null, hb: 0, lastRx: 0, timer: 0, gotHi: false, dropping: false, peerName: "" };
 const $q = id => $(id);
 const lStatus = t => { $("lstatus").textContent = t; };
 function lShow(step) {
@@ -847,7 +1016,7 @@ function lClose() {
   if (L.dc) { L.dc.onopen = L.dc.onmessage = L.dc.onclose = null; try { L.dc.close(); } catch (e) {} }
   if (L.pc) { L.pc.onconnectionstatechange = null; try { L.pc.close(); } catch (e) {} }
   if (L.room) { try { L.room.remove(); } catch (e) {} try { L.room.close(); } catch (e) {} L.room = null; }
-  L.pc = L.dc = null; L.connected = false; L.gotHi = false; L.queue = []; L.dropping = false;
+  L.pc = L.dc = null; L.connected = false; L.gotHi = false; L.queue = []; L.last = {}; L.dropping = false;
   L.waiters.forEach(f => f()); L.waiters = [];
 }
 function waitGather(pc) {
@@ -1019,7 +1188,8 @@ function onLinkMsg(ev) {
   L.lastRx = Date.now();
   if (m.t === "ping") return;
   if (m.t === "hi") { handleHi(m); return; }
-  L.queue.push(m); L.waiters = L.waiters.filter(f => !f());
+  if (m.t === "m") { chatRecv(m.text); return; }
+  L.last[m.t + m.turn] = m;
 }
 function handleHi(m) {
   if (L.gotHi) return; L.gotHi = true; L.peerName = m.name || "ともだち";
@@ -1032,12 +1202,12 @@ function handleHi(m) {
     L.names = me === 0 ? [mine, theirs] : [theirs, mine];
     stopGame();   // 前のしあいを かたづける（つなぎは そのまま）
     G.mode = "local"; G.names = L.names; G.me = me; G.level = 0; G.st = C.newGame({ first: L.first });
-    $("modal").classList.remove("on"); buildRing(); show("game"); render(); turnLoop(++G.token);
+    $("modal").classList.remove("on"); buildRing(); show("game"); render(); chatStart(); turnLoop(++G.token);
     return;
   }
   try { for (let i = G.st.hist.length; i < m.hist.length; i++) C.resolve(G.st, m.hist[i][0], m.hist[i][1]); }   // おくれてた方が追いつく
   catch (e) { lFail("しあいの きろくが ずれたよ"); return; }
-  G.token++; hideWalker(); $("modal").classList.remove("on"); show("game"); render(); turnLoop(G.token);
+  G.token++; hideWalker(); $("modal").classList.remove("on"); show("game"); render(); document.body.classList.add("inchat"); turnLoop(G.token);
 }
 function onLinkDrop() {
   if (L.dropping) return; L.dropping = true;
@@ -1054,52 +1224,75 @@ function showDrop() {
   $("dr2").onclick = () => { closeModal(); lClose(); startGame("two", { names: G.names }); };
   $("dr3").onclick = () => { closeModal(); go("title"); };
 }
-// 手を えらぶ（封筒方式・完全ターン制）
-//  しかける人：えらぶ → 封筒(c)をおくる → すわる人の席(s)を まつ → ファイナルサンダー → 封筒をあける(r)
-//  すわる人　：封筒(c)を まつ → 席を えらぶ → ファイナルサンダー(s) → 封筒の中身(r)を まって 答え合わせ
-const randHex = () => Array.from({ length: 16 }, () => Math.floor(Math.random() * 256).toString(16).padStart(2, "0")).join("");
-function lwait(type, turn, tok) {
-  return new Promise(res => {
-    const chk = () => {
-      if (tok !== G.token || !L.connected) { res(null); return true; }
-      const i = L.queue.findIndex(m => m.t === type && m.turn === turn);
-      if (i >= 0) { res(L.queue.splice(i, 1)[0]); return true; }
-      return false;
-    };
-    if (!chk()) L.waiters.push(chk);
-  });
-}
-const LTX = { send: lsend, wait: lwait };
-async function crMoves(tok, tx) {
-  const st = G.st, me = G.me, turn = st.turn, nm = G.names, other = esc(nm[1 - me]);
-  if (st.setter === me) {
-    const trap = await pickChair("trap", "⚡ ビリビリを しかける いすを えらんでね<br><small>番号は 相手に おくらないよ（ひみつ）</small>");
-    if (tok !== G.token) return null;
-    const nonce = randHex();
-    tx.send({ t: "c", turn, h: LK.sha256(trap + ":" + nonce) });          // 封筒だけ おくる
-    setMsg(`${other} が すわる いすを えらぶのを まっているよ…`);
-    const s = await tx.wait("s", turn, tok); if (!s || !st.chairs[s.sit]) return null;
-    await finalThunder(`${other} が いすを えらんだよ！<br><small>しかけた人も ファイナルサンダー！で けってい</small>`);
-    if (tok !== G.token) return null;
-    tx.send({ t: "r", turn, trap, nonce });                               // すわったあとで 封筒を あける
-    return [trap, s.sit];
-  }
-  setMsg(`${other} が ビリビリを しかけているよ…<br><small>しかけが おわるまで まってね</small>`);
-  const c = await tx.wait("c", turn, tok); if (!c) return null;
-  const sit = await pickChair("sit", "🪑 すわる いすを えらんでね！<br><small>えらんだら ファイナルサンダー！（おすまえなら えらびなおせるよ）</small>");
-  if (tok !== G.token) return null;
-  tx.send({ t: "s", turn, sit });
-  setMsg(`${other} の ファイナルサンダーを まっているよ…`);
-  const r = await tx.wait("r", turn, tok); if (!r) return null;
-  if (!st.chairs[r.trap] || LK.sha256(r.trap + ":" + r.nonce) !== c.h) {   // 封筒の中身が ちがう → ずる
-    G.token++; lClose(); modal(`<h2>🚫 ずるを 見つけたよ</h2><p>相手の しかけが、さいしょに おくられた 封筒と ちがったよ。しあいを やめるね。</p><div class="menu"><button class="btn" id="zz">タイトルへ</button></div>`);
-    $("zz").onclick = () => { closeModal(); go("title"); }; return null;
-  }
-  return [r.trap, sit];
-}
+// ちかくの2人の つうしん口（最新のメッセージを 手番ごとに おぼえる）
+const LTX = { send: lsend, get: (t, turn) => L.last[t + turn] || null, alive: () => L.connected };
 // ---- 友だちのQRを カメラアプリで ひらいたとき（#j= で ひらく・#a= は 元のタブに わたす）----
 const BC = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel("chair-rtc") : null;
 if (BC) BC.onmessage = e => { if (e.data && e.data.a && L.role === "host" && L.pc && !L.pc.remoteDescription) lHostApply(e.data.a); };
+
+
+// =====================================================
+//  チャット（ちかくの2人・オンラインだけ）  子ども向けの あんぜんな しくみ
+//   ・よく使うことば と スタンプ が中心。自由に打つ文字は 30文字まで
+//   ・ひどいことばは ＊（送るときと 受けとるとき 両方で フィルター）
+//   ・はじめに「なまえ・じゅうしょ・でんわ・LINE の ID は かかない」の ちゅうい
+//   ・あいてのチャットを 消す（ミュート）ボタン
+//   ・チャットは 保存しない（RTDB の へやごと 試合が おわると 消える）
+// =====================================================
+const CHAT_PH = ["よろしく！", "そこ？", "ドキドキ…", "ナイス！", "ありがとう", "ざんねん！", "いい勝負！", "まけないよ！", "もういっかい！", "ビリビリこわい〜"];
+const CHAT_ST = ["😀", "😆", "😭", "😱", "⚡", "👍", "🎉", "🤔", "🙏", "💦"];
+const CH = { log: [], muted: false, last: 0, seq: 0, seen: {}, timer: 0 };
+const chatEnabled = () => G.mode === "local" || G.mode === "online";
+function chatStart() {
+  CH.log = []; CH.seq = 0; CH.seen = {}; CH.muted = false; clearInterval(CH.timer);
+  document.body.classList.toggle("inchat", chatEnabled());
+  if (G.mode === "online") CH.timer = setInterval(() => {   // RTDB：あいての m<席>_<番号> を ひろう
+    if (!G.net) return;
+    for (const k of Object.keys(G.net.data || {})) { const m = k.match(/^m(\d)_(\d+)$/); if (m && +m[1] === 1 - G.me && !CH.seen[k]) { CH.seen[k] = 1; chatRecv(G.net.data[k]); } }
+  }, 400);
+}
+function chatStop() { clearInterval(CH.timer); document.body.classList.remove("inchat"); $("chat").classList.remove("on"); }
+function chatSend(text) {
+  text = LK.chatFilter(text).trim(); if (!text || !chatEnabled()) return;
+  if (Date.now() - CH.last < 1000) return; CH.last = Date.now();
+  if (G.mode === "local") lsend({ t: "m", text });
+  else if (G.net) G.net.room.set("m" + G.me + "_" + (++CH.seq), text);
+  chatShow(G.me, text, false);
+}
+function chatRecv(text) { chatShow(1 - G.me, LK.chatFilter(String(text)), true); }
+function chatShow(seat, text, incoming) {
+  if (incoming && CH.muted) return;
+  CH.log.push([seat, text]); if (CH.log.length > 30) CH.log.shift();
+  const card = $("p" + seat), r = card.getBoundingClientRect();
+  const b = document.createElement("div"); b.className = "bubble"; b.textContent = text;
+  b.style.left = (r.left + r.width / 2) + "px"; b.style.top = (r.top + r.height * .55) + "px";
+  document.body.appendChild(b); setTimeout(() => b.remove(), 5100);
+  if (incoming && !$("chat").classList.contains("on")) $("chatdot").style.display = "block";
+  chatDrawLog();
+}
+function chatDrawLog() {
+  const el = $("chatlog"); if (!el) return;
+  el.innerHTML = CH.log.map(([s, t]) => `<div><b style="color:${CH_COL[s]}">${esc(G.names[s])}</b>：${esc(t)}</div>`).join("") || "<div style='opacity:.5'>まだ なにも ないよ</div>";
+  el.scrollTop = el.scrollHeight;
+}
+function chatOpen() {
+  $("chatdot").style.display = "none";
+  const c = $("chat");
+  c.innerHTML = `${save.chatOk ? "" : `<div class="note" id="chnote">📝 <b>ちゅうい</b>：なまえ・がっこう・じゅうしょ・でんわ・LINE などの ID は かかないでね。<br><button class="btn small" id="chnoteok" style="margin-top:4px">わかった！</button></div>`}
+    <div class="ph">${CHAT_PH.map(t => `<button data-t="${esc(t)}">${esc(t)}</button>`).join("")}</div>
+    <div class="ph st">${CHAT_ST.map(t => `<button data-t="${t}">${t}</button>`).join("")}</div>
+    <div class="inrow"><input id="chin" maxlength="30" placeholder="ひとこと（30もじまで）"><button class="btn small" id="chsend" style="min-width:0">おくる</button></div>
+    <div id="chatlog"></div>
+    <div class="row"><button class="btn small" id="chmute">${CH.muted ? "🔔 あいてのチャットを 見る" : "🔇 あいてのチャットを けす"}</button><button class="btn small" id="chclose">とじる</button></div>`;
+  c.classList.add("on"); chatDrawLog();
+  c.querySelectorAll(".ph button").forEach(b => b.onclick = () => { if (save.chatOk) chatSend(b.dataset.t); else $("chnote").style.outline = "3px solid #ff4d6d"; });
+  const send = () => { if (!save.chatOk) { $("chnote").style.outline = "3px solid #ff4d6d"; return; } chatSend($("chin").value); $("chin").value = ""; };
+  $("chsend").onclick = send; $("chin").onkeydown = e => { if (e.key === "Enter") send(); };
+  if ($("chnoteok")) $("chnoteok").onclick = () => { save.chatOk = true; doSave(); $("chnote").remove(); };
+  $("chmute").onclick = () => { CH.muted = !CH.muted; $("chmute").textContent = CH.muted ? "🔔 あいてのチャットを 見る" : "🔇 あいてのチャットを けす"; };
+  $("chclose").onclick = () => c.classList.remove("on");
+}
+$("chatbtn").onclick = () => { if ($("chat").classList.contains("on")) $("chat").classList.remove("on"); else chatOpen(); };
 
 // ---------------- テスト用の道具 ----------------
 G.sim = (lv0, lv1) => { const st = C.newGame({}); const r = C.mulberry32(5); while (!st.over) C.resolve(st, C.cpuTrap(st, lv0, r), C.cpuSit(st, lv1, r)); return st; };

@@ -183,6 +183,29 @@
       'a=setup:' + (role === 'offer' ? 'actpass' : 'active'), 'a=mid:0', 'a=sctp-port:5000', 'a=max-message-size:262144', ...lines, 'a=end-of-candidates', ''].join('\r\n');
   }
 
-  root.ChairLink = { qrMatrix, drawQR, sha256, sdpToCode, codeToSdp, b64, unb64 };
+  // ---------- 4) チャットの ひどいことばフィルター（子ども向け）----------
+  // ひらがな・全角半角・大文字小文字・すきま(空白や記号)を ならして さがし、見つけた文字を ＊ に する。30文字まで。
+  const BAD = ['しね', '死ね', 'ころす', '殺す', 'しんで', 'きもい', 'きしょい', 'うざい', 'うぜえ', 'うぜぇ', 'ばか', 'ばーか', 'あほ', 'くそ', 'くたばれ', 'ぶす', 'でぶ', 'ごみ', 'まぬけ', 'だまれ', 'きえろ', 'むかつく', 'fuck', 'shit', 'bitch', 'ちんこ', 'まんこ', 'せっくす', 'sex', 'ぶっころ'];
+  const norm1 = c => { let n = c.normalize('NFKC').toLowerCase(); n = n[0] || c; const k = n.charCodeAt(0); if (k >= 0x30A1 && k <= 0x30F6) n = String.fromCharCode(k - 0x60); return n; };
+  const SEP = /[\s\u3000・\-_.,，。、!！?？~〜*＊'"`´ー]/;
+  function chatFilter(text) {
+    const chars = Array.from(String(text == null ? '' : text)).slice(0, 30);
+    const mask = new Array(chars.length).fill(false);
+    const comp = [], idx = [];
+    chars.forEach((c, i) => { const n = norm1(c); if (!SEP.test(n) && !SEP.test(c)) { comp.push(n); idx.push(i); } });
+    const cs = comp.join('');
+    for (const w of BAD) {
+      const wn = Array.from(w).map(norm1).join(''); if (!wn) continue;
+      let at = 0; while ((at = cs.indexOf(wn, at)) >= 0) { for (let j = idx[at]; j <= idx[at + wn.length - 1]; j++) mask[j] = true; at += 1; }
+    }
+    // 名前・電話・ID・URL などの もとに なりそうなもの：5けた以上の数字・@・http / www
+    const full = chars.map(norm1).join('');
+    for (const re of [/[0-9][0-9\-]{4,}/g, /@\S*/g, /(https?:|www\.)\S*/g, /line\s*(id|あいでぃー?)?\s*[:：]?\s*[a-z0-9._-]{3,}/g]) {
+      let m; while ((m = re.exec(full)) !== null) { for (let j = m.index; j < m.index + m[0].length; j++) mask[j] = true; if (m[0].length === 0) re.lastIndex++; }
+    }
+    return chars.map((c, i) => (mask[i] ? '＊' : c)).join('');
+  }
+
+  root.ChairLink = { qrMatrix, drawQR, sha256, sdpToCode, codeToSdp, b64, unb64, chatFilter };
   if (typeof module !== 'undefined') module.exports = root.ChairLink;
 })(typeof window !== 'undefined' ? window : globalThis);
