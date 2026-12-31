@@ -115,9 +115,20 @@
   // ---------- 新しいゲーム ----------
   function newState(startId, opts) {
     var st = D.starts.filter(function (s) { return s.id === startId; })[0] || D.starts[0];
+    var su = opts && opts.setup, f = (su && su.f) || {};
+    function fv(k, d, lo, hi) { var v = f[k]; return (v == null || isNaN(+v)) ? d : clamp(Math.round(+v), lo, hi); }
+    // プレイヤーがえらんだ区間（始点・終点）。まちがいのときは、決まった始まり
+    var pair = st.line, custom = false;
+    if (su && su.pick && su.pick.length === 2 && su.pick[0] !== su.pick[1] && P[su.pick[0]] && P[su.pick[1]]) { pair = su.pick.slice(); custom = true; }
+    var boost = st.boost || 1;
+    if (custom) { // 決まった始まりと同じ区間ならそのまま、ちがう区間は ふつうの追い風
+      var same = D.starts.filter(function (s) { return (s.line[0] === pair[0] && s.line[1] === pair[1]) || (s.line[0] === pair[1] && s.line[1] === pair[0]); })[0];
+      boost = same ? same.boost : 1.3;
+    }
+    var year = fv('year', 1946, 1946, 1965);
     var S = {
-      v: 1, year: 1946, half: 0, name: (opts && opts.name) || 'あけぼの電鉄', start: st.id,
-      cash: 3000, debt: 0, credit: 40, staff: 28, eng: 0, tech: 20, morale: 60, wage: 1, fare: 1,
+      v: 1, year: year, half: 0, name: (opts && opts.name) || 'あけぼの電鉄', start: st.id,
+      cash: fv('cash', 3000, 0, 1000000), debt: 0, credit: 40, staff: fv('staff', 28, 3, 500), eng: 0, tech: 20, morale: 60, wage: 1, fare: 1,
       veh: { n: 3, q: 45 }, mat: 25, adBoost: 0, saveMode: 0, priceMul: 1,
       rel: { gov: 0.3, union: 0.3, bank: 0.3 }, relRival: {}, opp: {}, surveyed: {}, stations: {}, lines: [], dev: {}, popAdj: {},
       rivals: {}, shocks: [], flags: { ghq: true, laborHot: 3, car: false, tv: false, expo: false }, dispute: 0, fareWar: null,
@@ -125,10 +136,50 @@
     };
     D.places.forEach(function (p) { S.opp[p.id] = p.opp; });
     D.rivals.forEach(function (r) { S.rivals[r.id] = { lines: r.lines.map(function (e) { return e.slice(); }) }; S.relRival[r.id] = 0.2; });
-    var a = st.line[0], b = st.line[1], km = distKm(a, b);
-    S.lines.push({ id: S.nextLine++, a: a, b: b, km: km, st: 'open', left: 0, dbl: 0, elec: 0, exp: 0, shin: 0, q: 55, dmg: 0, stops: [], cost: km * 60, boost: st.boost || 1 });
+    // 1946年より あとから始めたときは、それまでの歴史（フラグ・人口・地図のできごと）を先に反映する
+    if (year > 1946) {
+      D.events.forEach(function (ev) {
+        if (ev.y >= year) return;
+        if (ev.ghqEnd) S.flags.ghq = false;
+        if (ev.laborHot) S.flags.laborHot = ev.laborHot;
+        if (ev.carStart) S.flags.car = true;
+        if (ev.tvAge) S.flags.tv = true;
+        if (ev.expo) S.flags.expo = true;
+        if (ev.priceJump) S.priceMul = (S.priceMul || 1) * ev.priceJump;
+        if (ev.boom) Object.keys(ev.boom).forEach(function (c) { S.popAdj[c] = (S.popAdj[c] || 1) * ev.boom[c]; });
+      });
+      EXTRA.forEach(function (ev) {
+        if (ev.y >= year || !P[ev.near]) return;
+        S.extra.push({ id: ev.id, name: ev.name, lon: P[ev.near].lon + ev.dx, lat: P[ev.near].lat + ev.dy, kind: ev.kind, near: ev.near, body: ev.body, since: ev.y });
+        S.popAdj[ev.near] = (S.popAdj[ev.near] || 1) * ev.boost;
+      });
+      S.tech = 20 + Math.min(20, Math.round((year - 1946) * 1.2)); S.credit = 45;
+    }
+    var a = pair[0], b = pair[1], km = distKm(a, b);
+    S.lines.push({ id: S.nextLine++, a: a, b: b, km: km, st: 'open', left: 0, dbl: 0, elec: 0, exp: 0, shin: 0, q: 55, dmg: 0, stops: [], cost: km * 60, boost: boost });
     S.stations[a] = { lvl: 1 }; S.stations[b] = { lvl: 1 };
     return S;
+  }
+  // ---------- 「世界のじゅんび」画面のための説明 ----------
+  function setupSpecRail() {
+    var yrs0 = []; [1946, 1950, 1955, 1960, 1965].forEach(function (y) { yrs0.push({ v: y, t: y + '年' + (y === 1946 ? '（はじまり・焼け野原）' : y === 1964 ? '' : '') }); });
+    var fields = [
+      { id: 'year', label: 'はじめる年（おわりは 1975年）', type: 'select', def: 1946, options: yrs0 },
+      { id: 'cash', label: '最初のお金（万円）', type: 'range', def: 3000, min: 500, max: 20000, step: 500, unit: '万円' },
+      { id: 'staff', label: '最初の社員', type: 'range', def: 28, min: 5, max: 150, step: 1, unit: '人' }
+    ];
+    return {
+      mode: 'pair', labels: ['始点', '終点'], label: '最初の区間', geo: true, land: D.land, landColor: '#efe5c8', sea: '#bcd5de', views: D.views, fields: fields,
+      points: function () { return D.places.map(function (p) { return { id: p.id, name: p.name, x: p.lon, y: p.lat, w: p.pop, color: '#6a5a44', sub: p.isl }; }); },
+      fromStart: function (id) { var s0 = D.starts.filter(function (s) { return s.id === id; })[0] || D.starts[0], f = {}; fields.forEach(function (fl) { f[fl.id] = fl.def; }); return { pick: s0.line.slice(), f: f }; },
+      check: function (su) {
+        if (su.pick.length < 2 || !su.pick[0] || !su.pick[1]) return '始点と終点を、地図から1つずつえらんでね。';
+        if (su.pick[0] === su.pick[1]) return '始点と終点は、ちがう町にしてね。';
+        if (P[su.pick[0]].isl !== P[su.pick[1]].isl) return '最初の線は、同じ島の町どうしにしてね（海をこえる線は、あとから技術がそろえばできる）。';
+        return '';
+      },
+      info: function (su) { if (su.pick.length < 2 || !su.pick[0] || !su.pick[1] || su.pick[0] === su.pick[1]) return ''; return P[su.pick[0]].name + '〜' + P[su.pick[1]].name + '（約' + distKm(su.pick[0], su.pick[1]) + 'km）'; }
+    };
   }
 
   // ---------- 読み取り（キーワード辞書）----------
@@ -953,7 +1004,7 @@
   var world = {
     id: 'rail46', title: '戦後の日本で、鉄道会社を作って広げる', short: '戦後の鉄道',
     intro: '1946年4月。戦争が終わって1年たたない日本は、焼け野原から立ち直ろうとしている。あなたは、小さな鉄道会社の社長。1本の線から、日本じゅうに線路を広げよう。指示を書いて「完了」を押すと、半年がすぎる。',
-    places: D.places, starts: D.starts, land: D.land, views: D.views, rivals: D.rivals, natEdges: natEdges, ferries: D.ferries,
+    setup: setupSpecRail(), places: D.places, starts: D.starts, land: D.land, views: D.views, rivals: D.rivals, natEdges: natEdges, ferries: D.ferries,
     newState: newState, parse: parse, execute: execute, advance: advance, slots: slots, describe: describe, suggest: suggest, examples: EXAMPLES,
     helpers: { fm: fm, era: era, pop: pop, distKm: distKm, dateLabel: dateLabel, lineName: lineName, totalKm: totalKm, stationCount: stationCount, score: score, ending: ending, rivalEdges: rivalEdges, openLines: openLines, assetValue: assetValue, loanLimit: loanLimit, nearestOwned: nearestOwned, REGNAME: REGNAME, P: P, RIV: RIV, yrs: yrs },
     outcomeLabel: { success: '成功', partial: '一部成功', fail: '失敗', refuse: 'ことわられた' },

@@ -55,7 +55,7 @@
     cal: { style: 'year', y0: 1560, step: 0.5 },
     hard: 1.9, maxTurns: 80, init: { money: 320, power: 30, support: 52, talent: 0 },
     nodes: nodes, edges: E.map(function (s) { return s.split('-'); }), factions: factions, starts: starts,
-    land: RD.land, landColor: '#e8dfbc', box: [129.4, 42.0, 141.9, 31.1], blobs: [],
+    land: RD.land, setupViews: RD.views, landColor: '#e8dfbc', box: [129.4, 42.0, 141.9, 31.1], blobs: [],
     icons: { dev: '🌾', dev2: '🏯', fort: '🏯', port: '⛵', town: '🏘', hit: '🔥' },
     newNames: ['新田村', '城下の新町', '湊町', '宿場町', '市場町', '門前町', '開墾の里', '楽市の里', '街道ぞいの町', '川べの里'], spawnDist: 0.28,
     loseText: { none: '領地をすべて失い、家は旅に出ることになった…。', money: '金銀がつづかず、家臣たちが去っていき、家は立ちゆかなくなった…。', support: '人望を失って、国じゅうの人が離れていった…。' },

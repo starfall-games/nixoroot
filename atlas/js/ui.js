@@ -42,38 +42,129 @@
   function openWorlds() { show('ovStart', false); show('ovCreate', false); show('ovMenu', false); renderWorlds(); show('ovWorld', true); }
   $('bNew').onclick = function () { openCreate(); };
 
-  // ---------- 世界ごとの はじまり画面 ----------
+  // ---------- 世界ごとの はじまり画面（世界のじゅんび）----------
+  // はじめる場所・年・お金などは、ぜんぶプレイヤーが決める。「おまかせ」は、世界が決めた始まりのまま。
+  var su = null, pkSlot = 0, pkPts = [], pkView = 'all', pkT = null;
   function openStart(id) {
     W = worldOf(id); if (!W) return;
-    startId = W.starts[0].id;
-    $('stTitle').textContent = W.short || W.title; initStart(); show('ovWorld', false); show('ovStart', true);
+    startId = W.starts[0].id; su = W.setup ? W.setup.fromStart(startId) : null; pkSlot = 0; pkView = 'all'; $('coName').dataset.touched = '';
+    $('stTitle').textContent = W.short || W.title; show('ovWorld', false); show('ovStart', true); initStart();
   }
   function initStart() {
     $('stIntro').textContent = W.intro;
     var box = $('startlist'); box.innerHTML = '';
     W.starts.forEach(function (s) {
       var b = el('button', s.id === startId ? 'on' : '', ''); b.innerHTML = '<b></b><br><small></small>'; b.firstChild.textContent = s.name + '：' + s.text; b.lastChild.textContent = s.rivalNote;
-      b.onclick = function () { startId = s.id; setDefName(); initStart(); }; box.appendChild(b);
+      b.onclick = function () { startId = s.id; if (W.setup) su = W.setup.fromStart(startId); pkSlot = 0; $('coName').dataset.touched = ''; setDefName(); initStart(); }; box.appendChild(b);
     });
     $('nameLabel').textContent = W.nameLabel || '名前';
     if (!$('coName').dataset.touched) setDefName();
     var sv = Core.load(W.id);
     $('bResume').style.display = sv && !sv.over ? 'block' : 'none';
+    renderSetup();
   }
   function setDefName() {
     var st = W.starts.filter(function (s) { return s.id === startId; })[0];
     $('coName').value = (st && st.defName) || W.defName || 'わたしたち';
   }
   $('coName').addEventListener('input', function () { $('coName').dataset.touched = '1'; });
-  function begin(start, name, seed) {
-    S = Core.newGame(W, { start: start, seed: seed, name: name }); queue = []; pick = null; view = W.defaultView(S);
+  function setupErr() { return W && W.setup && su ? W.setup.check(su) : ''; }
+  function renderSetup() {
+    var sp = W.setup, has = !!sp; ['pkHint', 'pkSlots', 'pkViews', 'pkMap', 'pkSel', 'pkFields', 'pkErr'].forEach(function (i) { $(i).style.display = has ? '' : 'none'; });
+    if (!has) { $('bBegin').disabled = false; return; }
+    pkPts = sp.points();
+    $('pkHint').textContent = sp.mode === 'pair' ? '地図の町をタップして、「' + sp.labels.join('」と「') + '」を決めよう。いま えらぶほうを下のボタンで切りかえられる。' : '地図の' + sp.label + 'をタップしてえらぼう（' + sp.min + '〜' + sp.max + 'か所。さいしょの1つが本拠地）。もう一度タップするとはずれる。';
+    var sl = $('pkSlots'); sl.innerHTML = '';
+    if (sp.mode === 'pair') sp.labels.forEach(function (lb, i) {
+      var nm = su.pick[i] ? (pkPts.filter(function (p) { return p.id === su.pick[i]; })[0] || {}).name : '（まだ）';
+      var b = el('button', i === pkSlot ? 'on' : '', lb + '：' + nm); b.type = 'button'; b.onclick = function () { pkSlot = i; renderSetup(); }; sl.appendChild(b);
+    });
+    var vv = $('pkViews'); vv.innerHTML = '';
+    var views = { all: { name: '全体', box: boundsOf(pkPts) } }; if (sp.views) Object.keys(sp.views).forEach(function (k) { if (k !== 'all') views[k] = sp.views[k]; });
+    if (!views[pkView]) pkView = 'all';
+    if (Object.keys(views).length > 1) Object.keys(views).forEach(function (k) { var b = el('button', k === pkView ? 'on' : '', views[k].name); b.type = 'button'; b.onclick = function () { pkView = k; renderSetup(); }; vv.appendChild(b); });
+    var se = $('pkSel'); se.innerHTML = '';
+    if (sp.mode === 'nodes') su.pick.forEach(function (id, i) {
+      var p = pkPts.filter(function (q) { return q.id === id; })[0]; if (!p) return;
+      var c = el('span', '', (i === 0 ? '★本拠地 ' : '') + p.name), x = el('i', '', '✕'); x.onclick = function () { su.pick.splice(i, 1); renderSetup(); }; c.appendChild(x); se.appendChild(c);
+    });
+    var inf = sp.info(su); if (inf) se.appendChild(el('span', '', inf));
+    var fb = $('pkFields'); fb.innerHTML = '';
+    sp.fields.forEach(function (fl) {
+      var d = el('div', 'pkf'), lb = el('label', '', fl.label); d.appendChild(lb);
+      if (fl.type === 'select') {
+        var sel = document.createElement('select'); fl.options.forEach(function (o) { var op = el('option', '', o.t); op.value = o.v; sel.appendChild(op); }); sel.value = su.f[fl.id] != null ? su.f[fl.id] : fl.def;
+        sel.onchange = function () { su.f[fl.id] = +sel.value; }; d.appendChild(sel);
+      } else {
+        var r = document.createElement('input'); r.type = 'range'; r.min = fl.min; r.max = fl.max; r.step = fl.step; r.value = su.f[fl.id] != null ? su.f[fl.id] : fl.def;
+        var out = el('span', '', ' ' + r.value + fl.unit); lb.appendChild(out);
+        r.oninput = function () { su.f[fl.id] = +r.value; out.textContent = ' ' + r.value + fl.unit; }; d.appendChild(r);
+      }
+      fb.appendChild(d);
+    });
+    var er = setupErr(); $('pkErr').textContent = er; $('bBegin').disabled = !!er;
+    pkDraw(views[pkView].box);
+  }
+  function boundsOf(pts) {
+    var x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; pts.forEach(function (n) { x0 = Math.min(x0, n.x); x1 = Math.max(x1, n.x); y0 = Math.min(y0, n.y); y1 = Math.max(y1, n.y); });
+    var mx = Math.max(0.4, (x1 - x0) * 0.06), my = Math.max(0.4, (y1 - y0) * 0.06); return [x0 - mx, y1 + my, x1 + mx, y0 - my];
+  }
+  function pkDraw(vw) {
+    var c = $('pkMap'), g = c.getContext('2d'), sp = W.setup, r = window.devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight; if (!w || !h) return;
+    c.width = Math.round(w * r); c.height = Math.round(h * r); g.setTransform(r, 0, 0, r, 0, 0);
+    var lat0 = (vw[1] + vw[3]) / 2, kx = sp.geo ? Math.cos(lat0 * Math.PI / 180) : 1, sw = (vw[2] - vw[0]) * kx, sh = vw[1] - vw[3], s = Math.min(w / sw, h / sh) * 0.96;
+    var ox = w / 2 - ((vw[0] + vw[2]) / 2) * kx * s, oy = h / 2 + ((vw[1] + vw[3]) / 2) * s;
+    pkT = { x: function (v) { return ox + v * kx * s; }, y: function (v) { return oy - v * s; } };
+    g.fillStyle = sp.sea; g.fillRect(0, 0, w, h); g.lineJoin = 'round';
+    if (sp.land) Object.keys(sp.land).forEach(function (k) { g.beginPath(); sp.land[k].forEach(function (p, i) { var x = pkT.x(p[0]), y = pkT.y(p[1]); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.closePath(); g.fillStyle = sp.landColor; g.fill(); g.strokeStyle = 'rgba(0,0,0,.28)'; g.lineWidth = 1; g.stroke(); });
+    else { g.fillStyle = sp.landColor; pkPts.forEach(function (p) { g.beginPath(); g.arc(pkT.x(p.x), pkT.y(p.y), 22, 0, 7); g.fill(); }); }
+    var boxes = [], sel = su.pick;
+    pkPts.forEach(function (p) { p._x = pkT.x(p.x); p._y = pkT.y(p.y); });
+    pkPts.forEach(function (p) {
+      if (p._x < -8 || p._y < -8 || p._x > w + 8 || p._y > h + 8) return;
+      g.beginPath(); g.arc(p._x, p._y, 3.5 + Math.min(4, Math.sqrt(p.w || 1) * 0.6), 0, 7); g.fillStyle = p.color; g.fill();
+    });
+    g.textBaseline = 'middle'; g.textAlign = 'left';
+    var order = pkPts.slice().sort(function (a, b) { return ((sel.indexOf(b.id) >= 0) - (sel.indexOf(a.id) >= 0)) || ((b.w || 0) - (a.w || 0)); });
+    order.forEach(function (p) {
+      if (p._x < -8 || p._y < -8 || p._x > w + 8 || p._y > h + 8) return;
+      var on = sel.indexOf(p.id) >= 0; g.font = (on ? 'bold ' : '') + '11px sans-serif';
+      var tw = g.measureText(p.name).width, lx = p._x + 7, ly = p._y - 7, rc = [lx - 1, ly - 7, lx + tw + 1, ly + 7];
+      if (!on && boxes.some(function (b) { return !(rc[2] < b[0] || rc[0] > b[2] || rc[3] < b[1] || rc[1] > b[3]); })) return;
+      boxes.push(rc); g.lineWidth = 3; g.strokeStyle = 'rgba(255,255,255,.8)'; g.strokeText(p.name, lx, ly); g.fillStyle = on ? '#a3261b' : '#3a2f20'; g.fillText(p.name, lx, ly);
+    });
+    sel.forEach(function (id, i) {
+      var p = pkPts.filter(function (q) { return q.id === id; })[0]; if (!p) return;
+      g.beginPath(); g.arc(p._x, p._y, 11, 0, 7); g.strokeStyle = '#c0392b'; g.lineWidth = 3; g.stroke();
+      g.fillStyle = '#c0392b'; g.font = 'bold 11px sans-serif'; g.textAlign = 'center'; g.fillText(W.setup.mode === 'pair' ? (i === 0 ? '始' : '終') : (i === 0 ? '★' : String(i + 1)), p._x, p._y - 19); g.textAlign = 'left';
+    });
+  }
+  $('pkMap').addEventListener('click', function (e) {
+    if (!W || !W.setup || !su) return;
+    var rc = $('pkMap').getBoundingClientRect(), x = e.clientX - rc.left, y = e.clientY - rc.top, best = null, bd = 30;
+    pkPts.forEach(function (p) { var d = Math.hypot(p._x - x, p._y - y); if (d < bd) { bd = d; best = p; } });
+    if (!best) return;
+    if (W.setup.mode === 'pair') {
+      su.pick = [su.pick[0] || '', su.pick[1] || ''];
+      var other = 1 - pkSlot; if (su.pick[other] === best.id) su.pick[other] = '';
+      su.pick[pkSlot] = best.id; if (!su.pick[other]) pkSlot = other; else if (pkSlot === 0 && su.pick[1]) pkSlot = 1; else pkSlot = 0;
+    } else {
+      var i = su.pick.indexOf(best.id);
+      if (i >= 0) su.pick.splice(i, 1); else { if (su.pick.length >= W.setup.max) su.pick.pop(); su.pick.push(best.id); }
+    }
+    renderSetup();
+  });
+  function begin(start, name, seed, setup) {
+    S = Core.newGame(W, { start: start, seed: seed, name: name, setup: setup }); queue = []; pick = null; view = W.defaultView(S);
     Core.save(S); enterGame();
   }
   function enterGame() { show('ovStart', false); show('ovWorld', false); show('ovReport', false); refresh(); }
-  $('bBegin').onclick = function () { begin(startId, $('coName').value.trim() || W.defName, params.get('seed')); };
+  $('bBegin').onclick = function () { if (setupErr()) return; begin(startId, $('coName').value.trim() || W.defName, params.get('seed'), su && W.setup ? JSON.parse(JSON.stringify(su)) : null); };
+  $('bOmakase').onclick = function () { var st = W.starts.filter(function (s) { return s.id === startId; })[0]; begin(startId, st.defName || W.defName, params.get('seed'), null); };
   $('bResume').onclick = function () { S = Core.load(W.id); queue = []; pick = null; view = W.defaultView(S); enterGame(); };
   $('bHelp0').onclick = showHelp;
   $('bBack0').onclick = openWorlds;
+  window.addEventListener('resize', function () { if ($('ovStart').classList.contains('on') && W && W.setup) renderSetup(); });
 
   // ---------- 数字 ----------
   function chip(c) {

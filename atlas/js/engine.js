@@ -66,7 +66,7 @@
     function atkDef(S, n) { return (n.owner ? defOf(n) + S.fac[n.owner].power * 0.25 : defOf(n) * 0.7) * (def.hard || 1); }
     function dateLabel(S) {
       var c = def.cal;
-      if (c.style === 'year') { var y = c.y0 + Math.floor(S.turn * c.step); return (c.prefix || '') + y + '年' + (c.step === 0.5 ? (S.turn % 2 ? '・後半' : '・前半') : ''); }
+      if (c.style === 'year') { var y = (S.y0 != null ? S.y0 : c.y0) + Math.floor(S.turn * c.step); return (c.prefix || '') + y + '年' + (c.step === 0.5 ? (S.turn % 2 ? '・後半' : '・前半') : ''); }
       return '第' + (S.turn + 1) + (c.termName || '期');
     }
     function news(rep, head, body, tone) { rep.news.push({ head: head, body: body, tone: tone || 'info' }); }
@@ -82,21 +82,58 @@
     function supportFx(S) { return { v: (S.support - 50) / 250, t: V.support + (S.support < 50 ? 'が低い' : 'が高い') }; }
 
     // ---------- 新しいゲーム ----------
+    function maxT(S) { return S.maxT != null ? S.maxT : def.maxTurns; }
     function newState(startId, opts) {
       var st = def.starts.filter(function (s) { return s.id === startId; })[0] || def.starts[0];
+      var su = opts && opts.setup, f = (su && su.f) || {}, ini = def.init;
+      function fv(k, d, lo, hi) { var v = f[k]; return (v == null || isNaN(+v)) ? d : clamp(Math.round(+v), lo, hi); }
       var S = {
         v: 1, name: (opts && opts.name) || def.defName, start: st.id, turn: 0,
-        money: def.init.money, power: def.init.power, support: def.init.support, talent: def.init.talent || 0,
+        money: fv('money', ini.money, -100000, 1e6), power: fv('power', ini.power, 0, 1e5), support: fv('support', ini.support, 1, 100), talent: fv('talent', ini.talent || 0, 0, 9),
         nodes: def.nodes.map(function (n) { return { id: n.id, name: n.name, x: n.x, y: n.y, owner: n.owner || null, pop: n.pop, dev: n.dev, def: n.def == null ? 1 : n.def, fort: 0, loy: n.loy == null ? 55 : n.loy, coast: n.coast ? 1 : 0, alias: n.alias || [] }; }),
         edges: def.edges.map(function (e) { return [e[0], e[1]]; }), fac: {}, marks: [], flags: {}, ach: {}, cashNeg: 0, last: { income: 0, upkeep: 0, net: 0 }, hist: [], over: null, ended: false, newTowns: 0, lastRep: null
       };
-      st.mine.forEach(function (id, i) { var n = nodeOf(S, id); if (n) { n.owner = 'me'; n.loy = 60; n.def = Math.max(n.def, 2); if (i === 0) n.fort = 1; } });
-      if (st.boost) { var n0 = nodeOf(S, st.mine[0]); n0.pop = Math.max(n0.pop, 2); }
+      // プレイヤーがえらんだ「はじめる場所」（ない・まちがいのときは、世界の決まった始まり）
+      var ids = {}; def.nodes.forEach(function (n) { ids[n.id] = 1; });
+      var mineIds = st.mine, custom = false;
+      if (su && su.pick && su.pick.length) { var pk = su.pick.filter(function (id, i, a) { return ids[id] && a.indexOf(id) === i; }).slice(0, 3); if (pk.length) { mineIds = pk; custom = true; } }
+      // はじめる年（暦が「年」の世界だけ）。終わりの年は同じなので、あとの年にすると期がへる
+      if (def.cal && def.cal.style === 'year' && f.year != null && !isNaN(+f.year)) {
+        var y0 = def.cal.y0, last = y0 + def.maxTurns * def.cal.step, yy = clamp(Math.round(+f.year), y0, last - 10 * def.cal.step * 2);
+        S.y0 = yy; S.maxT = Math.max(10, def.maxTurns - Math.round((yy - y0) / def.cal.step));
+      }
+      if (custom) S.nodes.forEach(function (n) { if (n.owner === 'me') n.owner = null; }); // 世界データがはじめから決めていた自分の場所は、はずす
+      mineIds.forEach(function (id, i) { var n = nodeOf(S, id); if (n) { n.owner = 'me'; n.loy = 60; n.def = Math.max(n.def, 2); if (i === 0) n.fort = 1; } });
+      if (st.boost || custom) { var n0 = nodeOf(S, mineIds[0]); n0.pop = Math.max(n0.pop, 2); }
       def.factions.forEach(function (f) {
         var has = facNodes(S, f.id).length > 0;
         S.fac[f.id] = { power: has ? (f.power || 30) : 0, rel: 30, ally: 0, alive: has };
       });
       return S;
+    }
+    // ---------- 「世界のじゅんび」画面のための説明 ----------
+    function setupSpec() {
+      var ini = def.init, V0 = def.V || {}, fields = [], cal = def.cal;
+      function rg(id, label, d, lo, hi, step, unit) { fields.push({ id: id, label: label, type: 'range', def: d, min: lo, max: hi, step: step, unit: unit || '' }); }
+      if (cal && cal.style === 'year') {
+        var opts = [], y0 = cal.y0, last = y0 + def.maxTurns * cal.step;
+        for (var y = y0; y <= last - 20 * cal.step * 2 + 0.01; y += 10) opts.push({ v: y, t: (cal.prefix || '') + y + '年' + (y === y0 ? '（はじまり）' : '') });
+        if (opts.length > 1) fields.push({ id: 'year', label: 'はじめる年（おわりは ' + (cal.prefix || '') + last + '年）', type: 'select', def: y0, options: opts });
+      }
+      var u = V0.moneyU || '', step = ini.money >= 100 ? 10 : 5;
+      rg('money', '最初の' + (V0.money || 'お金'), ini.money, Math.round(ini.money * 0.3 / step) * step, ini.money * 4, step, u);
+      rg('power', '最初の' + (V0.power || '力'), ini.power, 5, ini.power * 3, 5, V0.powerU || '');
+      rg('support', '最初の' + (V0.support || '人気'), ini.support, 20, 90, 5, '');
+      rg('talent', '最初の' + (V0.talent || '仲間'), ini.talent || 0, 0, 4, 1, '人');
+      var fcol = {}; def.factions.forEach(function (f) { fcol[f.id] = f.color; });
+      return {
+        mode: 'nodes', min: 1, max: 3, label: 'はじめる' + (V0.node || '場所'), geo: !!def.geo, land: def.land || null, landColor: def.landColor || '#efe5c8', sea: def.sea || '#bcd5de',
+        views: def.setupViews || null, fields: fields,
+        points: function () { return def.nodes.map(function (n) { var fo = def.factions.filter(function (f) { return f.id === n.owner; })[0]; return { id: n.id, name: n.name, x: n.x, y: n.y, w: n.pop, color: fcol[n.owner] || '#8a8574', sub: fo ? fo.name : '' }; }); },
+        fromStart: function (id) { var s0 = def.starts.filter(function (s) { return s.id === id; })[0] || def.starts[0], f = {}; fields.forEach(function (fl) { f[fl.id] = fl.def; }); return { pick: s0.mine.slice(), f: f }; },
+        check: function (su) { return su.pick.length < 1 ? (V0.node || '場所') + 'を、地図から1つ以上えらんでね。' : ''; },
+        info: function () { return ''; }
+      };
     }
 
     // ---------- 読み取り ----------
@@ -409,7 +446,7 @@
       S.hist.push({ t: S.turn, nodes: my, money: S.money, power: S.power }); if (S.hist.length > 90) S.hist.shift();
       S.turn++;
       rep.table = [[V.money + 'の収入', '+' + fmt(inc) + V.moneyU], [V.power + 'の維持費', '−' + fmt(up) + V.moneyU], ['この期の増えかた', (S.last.net >= 0 ? '+' : '') + fmt(S.last.net) + V.moneyU], ['いまの' + V.money, fmt(S.money) + V.moneyU], ['いまの' + V.power, fmt(S.power) + V.powerU], ['自分の' + V.node, my + ' / ' + tot]];
-      if (!S.ended && !S.over && S.turn >= def.maxTurns) { S.ended = true; rep.ending = ending(S); }
+      if (!S.ended && !S.over && S.turn >= maxT(S)) { S.ended = true; rep.ending = ending(S); }
       S.lastRep = { news: rep.news.slice(0, 12) };
       return rep;
     }
@@ -497,7 +534,7 @@
     }
     function hud(S) {
       var m = mine(S).length, devAvg = m ? mine(S).reduce(function (s, n) { return s + n.dev; }, 0) / m : 0, al = aliveFacs(S).filter(function (f) { return S.fac[f.id].ally > 0; }).map(function (f) { return f.name; });
-      var left = def.kind === 'survive' ? 'のこり' + Math.max(0, def.maxTurns - S.turn) + '期' : (S.turn >= def.maxTurns ? '延長中' : 'あと' + (def.maxTurns - S.turn) + '期');
+      var left = def.kind === 'survive' ? 'のこり' + Math.max(0, maxT(S) - S.turn) + '期' : (S.turn >= maxT(S) ? '延長中' : 'あと' + (maxT(S) - S.turn) + '期');
       return [
         { k: V.money, v: fmt(S.money) + V.moneyU, neg: S.money < 0 },
         { k: V.power, v: Math.round(S.power) + V.powerU + '（上限' + powerCap(S) + '）' },
@@ -527,7 +564,7 @@
       id: def.id, title: def.title, short: def.short || def.title, intro: def.intro, kind: def.kind, def: def, custom: !!def.custom,
       starts: def.starts, nameLabel: def.nameLabel, defName: def.defName, geo: !!def.geo,
       newState: newState, parse: parse, execute: execute, advance: advance, slots: slots, describe: describe, suggest: suggest, examples: EXAMPLES,
-      outcomeLabel: OUT, dateLabel: dateLabel, hud: hud, mapData: mapData, viewList: viewList, nodeInfo: nodeInfo, menuList: menuList, reportRows: reportRows,
+      setup: setupSpec(), outcomeLabel: OUT, dateLabel: dateLabel, hud: hud, mapData: mapData, viewList: viewList, nodeInfo: nodeInfo, menuList: menuList, reportRows: reportRows,
       defaultView: function (S) { return 'mine'; },
       sea: def.sea || '#bcd5de', landColor: def.landColor || '#efe5c8', score: score, ending: ending,
       helpers: { mine: mine, nodeOf: nodeOf, foes: foes, aliveFacs: aliveFacs, facName: facName, powerCap: powerCap, totalIncome: totalIncome, defOf: defOf, neighbors: neighbors, score: score, V: V }

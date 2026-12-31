@@ -64,7 +64,7 @@
     cal: { style: 'year', y0: 1, step: 0.5, prefix: '統一暦' },
     aggrMul: 0.7, maxTurns: 80, init: { money: 320, power: 30, support: 52, talent: 0 },
     nodes: nodes, edges: E.map(function (s) { return s.split('-'); }), factions: factions, starts: starts,
-    land: RD.land, blobs: [{ x: 128.95, y: 30.95, r: 0.32 }], box: [128.2, 45.6, 145.9, 30.4], landColor: '#e8e2c4',
+    land: RD.land, setupViews: RD.views, blobs: [{ x: 128.95, y: 30.95, r: 0.32 }], box: [128.2, 45.6, 145.9, 30.4], landColor: '#e8e2c4',
     icons: { dev: '🏭', dev2: '🏙', fort: '🚧', port: '⚓', town: '🏘', hit: '⚠' },
     newNames: ['あさひ新町', 'ひので台', 'みどり野', 'さくら台', 'つばさ町', 'なぎさ町', 'ひかり野', 'あおば台', 'こもれび町', 'ほし野'], spawnDist: 0.5,
     loseText: { none: 'すべての県を失って、リーダーの座をおりた…。', money: '予算がつづかず、県の仕事がまわらなくなってしまった…。', support: '県民の支持がなくなり、リーダーをやめることになった…。' },
