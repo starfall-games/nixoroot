@@ -77,6 +77,16 @@ table.fin{width:100%;border-collapse:collapse;font-size:14px}table.fin td{paddin
 #typeSel button.on{background:#3b2c1f;color:#fff}
 .prevcard{background:#fffaf0;border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin-top:8px}.prevcard h3{border:0}.prevcard p{margin:5px 0;line-height:1.55;font-size:14px}
 .hintbox{background:#eef4ff;border-radius:8px;padding:6px 10px;color:#1f4a7a;font-size:13px;line-height:1.55}.hintbox p{margin:3px 0}
+.note{font-size:13px;color:#7a6a52;line-height:1.55;margin:2px 0 6px}
+#pkMap{display:block;width:100%;height:300px;border-radius:10px;border:1px solid var(--line);touch-action:manipulation;background:var(--sea)}
+#pkViews,#pkSlots,#pkSel{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0}
+#pkViews button,#pkSlots button,#pkSel span{border:1px solid var(--line);background:#fff;border-radius:14px;padding:4px 10px;font-size:13px}
+#pkViews button.on,#pkSlots button.on{background:#3b2c1f;color:#fff;border-color:#3b2c1f}
+#pkSel span{background:#fff3d6;border-color:#c8962a}#pkSel span i{font-style:normal;margin-left:6px;cursor:pointer;color:var(--bad)}
+.pkf{margin:8px 0}.pkf label{display:block;font-size:13px;font-weight:700;margin-bottom:2px}.pkf input[type=range]{width:100%}.pkf select{width:100%;font-size:16px;padding:8px;border:2px solid var(--line);border-radius:8px;font-family:inherit;background:#fff}
+#pkErr{color:var(--bad);font-size:13px;line-height:1.5;min-height:0}
+#bBegin:disabled{opacity:.4}
+@media (orientation:landscape) and (max-height:500px){#pkMap{height:240px}}
 @media (orientation:landscape) and (min-width:720px){
  main{grid-template-columns:1.15fr 1fr;grid-template-rows:auto 1fr}
  #hud{grid-column:1/3}#mapwrap{grid-column:1;grid-row:2}#cmd{grid-column:2;grid-row:2;overflow:auto}
@@ -105,7 +115,11 @@ table.fin{width:100%;border-collapse:collapse;font-size:14px}table.fin td{paddin
 </div>
 <div class="ov" id="ovWorld"><div class="card"><div class="logo">ATLAS <span>ORDER</span></div><p class="tag2">TYPE YOUR ORDERS. THE WORLD MOVES.</p><p style="line-height:1.6;margin:0">指示を打つと、世界が動く。好きな世界をえらんで、はじめよう。</p><div id="worldlist"></div><button class="newcard" id="bNew">＋ 新しい世界を作る</button></div></div>
 <div class="ov" id="ovCreate"><div class="card"><h2>新しい世界を作る</h2><p style="line-height:1.6;margin:0 0 6px">テーマを書くと、ことばを読みとって世界ができます（AIは使いません）。</p><input id="themeIn" maxlength="16" placeholder="例：宇宙の植民地を生きのびる"><div id="themeEx"></div><h3>型（おまかせでOK）</h3><div id="typeSel"></div><button class="btn" id="bMake">世界を作ってみる</button><div id="createPrev"></div><button class="btn" id="bSaveWorld" style="display:none">この世界を保存して、世界えらびにのせる</button><button class="btn sub" id="bCancelCreate">もどる</button></div></div>
-<div class="ov" id="ovStart"><div class="card"><div class="logo" style="font-size:22px">ATLAS <span>ORDER</span></div><h2 id="stTitle" style="margin-top:8px">—</h2><p id="stIntro" style="line-height:1.6"></p><h3>はじまり</h3><div id="startlist"></div><h3 id="nameLabel">名前</h3><input class="nm" id="coName" value="" maxlength="14"><button class="btn" id="bBegin">この世界ではじめる</button><button class="btn sub" id="bResume" style="display:none">つづきから</button><button class="btn sub" id="bHelp0">遊び方</button><button class="btn sub" id="bBack0">← 世界えらびへ</button></div></div>
+<div class="ov" id="ovStart"><div class="card"><div class="logo" style="font-size:22px">ATLAS <span>ORDER</span></div><h2 id="stTitle" style="margin-top:8px">—</h2><p id="stIntro" style="line-height:1.6"></p>
+<h3>おまかせ（決まった始まり）</h3><p class="note">どれかをタップすると、下の「じゅんび」にその始まりが入る。そのまま始めてもいいし、自由に変えてもいい。</p><div id="startlist"></div><button class="btn sub" id="bOmakase">🎲 おまかせで、決まった始まりのまま はじめる</button>
+<h3>世界のじゅんび（ぜんぶ自分で決める）</h3>
+<div id="pkHint" class="note"></div><div id="pkSlots"></div><div id="pkViews"></div><canvas id="pkMap"></canvas><div id="pkSel"></div><div id="pkFields"></div><div id="pkErr"></div>
+<h3 id="nameLabel">名前</h3><input class="nm" id="coName" value="" maxlength="14"><button class="btn" id="bBegin">この じゅんびで はじめる</button><button class="btn sub" id="bResume" style="display:none">つづきから</button><button class="btn sub" id="bHelp0">遊び方</button><button class="btn sub" id="bBack0">← 世界えらびへ</button></div></div>
 <div class="ov" id="ovReport"><div class="card" id="repCard"></div></div>
 <div class="ov" id="ovMenu"><div class="card"><h2>メニュー</h2><button class="btn sub" id="mHelp">遊び方・指示の例</button><button class="btn sub" id="mLines">リスト（路線・領地）</button><button class="btn sub" id="mWorlds">世界えらびにもどる</button><button class="btn sub" id="mRetry">はじめからやりなおす</button><button class="btn" id="mClose">とじる</button></div></div>
 <div class="ov" id="ovHelp"><div class="card help" id="helpCard"></div></div>
